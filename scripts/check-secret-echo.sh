@@ -42,6 +42,7 @@ scan printenv '\bprintenv\b'
 scan value-fallback "\\$\\{${CLASS}:?-[^}]"
 scan echo-secret "(echo|printf)[^#]*\\$\\{?${CLASS}"
 scan env-dump '^[[:space:]]*(env|export -p|declare -px?|set)[[:space:]]*(\|[[:space:]]*(sort|less|more|head|tail|cat)\b.*)?$'
+scan gh-token '(^|[^[:alnum:]_-])gh[[:space:]]+auth[[:space:]]+(token|status[^;|&]*[[:space:]](-[A-Za-z]*t|--show-token))([^[:alnum:]_-]|$)'
 
 if [ "$fail" -ne 0 ]; then echo "FAIL"; exit 1; fi
 echo "PASS: no secret-printing patterns in skills/ hooks/"

@@ -24,6 +24,10 @@ stage() {  # rebuild a pristine fixture holding the clean controls
 [ -n "${IDENTITY:-}" ] && echo "IDENTITY: SET" || echo "IDENTITY: UNSET"
 env | grep -q '^IDENTITY=' && echo "IDENTITY in environment" || echo "IDENTITY not in environment"
 env | grep -q FOO
+gh auth status --hostname github.com >/dev/null 2>&1
+gh auth status >/dev/null 2>&1
+gh api --hostname github.com user --jq .login
+never print the token
 MD
 }
 mutate() { printf '%s\n' "$1" >> "$FIX/${2:-skills/x/SKILL.md}"; }
@@ -68,6 +72,11 @@ stage
 # shellcheck disable=SC2016  # literal fixture text, never expanded
 mutate 'echo "$DB_PASS"'
 expect_fail "echo-secret"     "$(rule echo-secret)"
+stage; mutate 'gh auth token';                      expect_fail "gh-token (gh auth token)" "$(rule gh-token)"
+stage; mutate 'gh auth status -t';                  expect_fail "gh-token (status -t)" "$(rule gh-token)"
+stage; mutate 'gh auth status --show-token';        expect_fail "gh-token (status --show-token)" "$(rule gh-token)"
+stage; mutate 'gh auth status --hostname github.com -t'; expect_fail "gh-token (status --hostname -t)" "$(rule gh-token)"
+stage; mutate 'true && gh auth token';              expect_fail "gh-token (after &&)" "$(rule gh-token)"
 stage; mutate 'env | sort';                         expect_fail "env-dump"        "$(rule env-dump)"
 stage; mutate 'printenv' hooks/h;                   expect_fail "hooks/ is scanned" '^SECRET-ECHO: hooks/h:[0-9]+: printenv$'
 
