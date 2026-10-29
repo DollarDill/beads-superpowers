@@ -95,8 +95,8 @@ Classify first, announce the path, then work the steps for that path.
 3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
-6. **Write design doc** — save to `.internal/specs/YYYY-MM-DD-<topic>-design.md` and commit
-7. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
+6. **Read `references/after-the-design.md` (in this skill's directory) before writing the spec** — spec path and commit, the builder check, the spec-review gate and the writing-plans hand-off.
+7. **Builder check** — a fresh read-only subagent reads the spec as the builder who must plan from it; one question round (step 6's file)
 8. **User reviews written spec** — ask user to review the spec file before proceeding
 9. **Spec-review gate offers stress-test** — the spec-review gate (step 8) includes an "Approved + stress-test" option, offered every time; if selected, invoke `stress-test` before writing-plans
 10. **Transition to implementation** — invoke writing-plans skill to create implementation plan
@@ -111,7 +111,7 @@ digraph brainstorming {
     "Present design sections" [shape=box];
     "User approves design?" [shape=diamond];
     "Write design doc" [shape=box];
-    "Spec self-review\n(fix inline)" [shape=box];
+    "Builder check" [shape=box];
     "User reviews spec?" [shape=diamond];
     "Stress-test selected\nat gate?" [shape=diamond];
     "Invoke stress-test skill" [shape=box];
@@ -123,8 +123,8 @@ digraph brainstorming {
     "Present design sections" -> "User approves design?";
     "User approves design?" -> "Present design sections" [label="no, revise"];
     "User approves design?" -> "Write design doc" [label="yes"];
-    "Write design doc" -> "Spec self-review\n(fix inline)";
-    "Spec self-review\n(fix inline)" -> "User reviews spec?";
+    "Write design doc" -> "Builder check";
+    "Builder check" -> "User reviews spec?";
     "User reviews spec?" -> "Write design doc" [label="changes requested"];
     "User reviews spec?" -> "Stress-test selected\nat gate?" [label="approved"];
     "Stress-test selected\nat gate?" -> "Invoke stress-test skill" [label="selected"];
@@ -193,11 +193,7 @@ digraph brainstorming {
 
 ## After the Design
 
-**Documentation:**
-
-- Write the validated design (spec) to `.internal/specs/YYYY-MM-DD-<topic>-design.md`
-  - (User preferences for spec location override this default)
-- Commit the design document to git
+Architectural path: read `references/after-the-design.md` before writing the spec (checklist step 6).
 
 > When filing a bead for discovered/follow-up work, stamp it per **Agent-Filed Bead Discipline** (`verification-before-completion`).
 
@@ -220,68 +216,6 @@ After the work is settled, present the Capture gate — mandatory every time; Sk
 ```
 
 Route on the answer. **Record the decision / Both** → this writes an ADR, so first confirm it clears the bar (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and capture it as a memory instead (the lighter record) — unless the user confirms they want the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file a `type=decision` knowledge-bead so the decision stays retrievable: `printf '%s' "<distilled 0.5-2.5KB decision summary — context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first — flag for removal, never write a secret into a bead). **Remember the lesson / Both** → `bd remember "<kind>: <durable, evidence-backed insight>"`. **Skip** → nothing.
-
-**Spec Self-Review:**
-After writing the spec document, look at it with fresh eyes:
-
-1. **Placeholder scan:** Any "TBD", "TODO", incomplete sections, or vague requirements? Fix them.
-2. **Internal consistency:** Do any sections contradict each other? Does the architecture match the feature descriptions?
-3. **Scope check:** Is this focused enough for a single implementation plan, or does it need decomposition?
-4. **Ambiguity check:** Could any requirement be interpreted two different ways? If so, pick one and make it explicit.
-
-Fix any issues inline. No need to re-review — just fix and move on.
-
-**User Review Gate:**
-After the spec review loop passes, **open the spec file in the user's editor** so they can review it, then gate progression with your structured question tool (content below; shape shown in Claude Code schema — adapt to your tool):
-
-**User's preferred editor:** [run this first, exactly as written, and use its output: `echo ${VISUAL:-${EDITOR:-not-configured}}`]
-
-**⚠️ Run the open command as a standalone Bash call** — never chain it after `bd` commands in the same invocation (e.g., `bd close <id> && open file.md`). The combination hangs.
-
-```bash
-# Open in user's preferred editor, with platform fallbacks
-if [ -n "$VISUAL" ]; then
-  "$VISUAL" "<spec-file-path>"
-elif [ -n "$EDITOR" ]; then
-  "$EDITOR" "<spec-file-path>"
-elif command -v open >/dev/null 2>&1; then
-  open "<spec-file-path>"
-else
-  xdg-open "<spec-file-path>" 2>/dev/null
-fi
-# If none available: just report the path
-```
-
-Then immediately ask via your structured question tool (content below; shape shown in Claude Code schema — adapt to your tool):
-
-<!-- Canonical 3-option stress-test gate — keep identical to writing-plans/SKILL.md -->
-
-```json
-{
-  "questions": [{
-    "question": "Spec opened in your editor at `<path>`. Review it and let me know how to proceed.",
-    "header": "Spec review",
-    "options": [
-      {"label": "Approved + stress-test (Recommended)", "description": "Spec looks good — run an adversarial stress-test before writing the plan"},
-      {"label": "Approved", "description": "Spec looks good — skip stress-test and proceed to writing the implementation plan"},
-      {"label": "Needs changes", "description": "I want to revise the spec before proceeding"}
-    ],
-    "multiSelect": false
-  }]
-}
-```
-
-Route on the answer:
-- **Approved + stress-test** → invoke the `stress-test` skill with the spec path (`.internal/specs/YYYY-MM-DD-<topic>-design.md`) as the Mode-A artifact; when it completes, invoke `writing-plans`.
-- **Approved** → invoke `writing-plans` directly.
-- **Needs changes** → make the requested changes and re-run the spec review loop. Only proceed once approved.
-
-**Implementation:**
-
-- The stress-test offer now lives in the spec-review gate above (the "Approved + stress-test" option) — there is no separate stress-test prompt.
-- Invoke the writing-plans skill to create a detailed implementation plan (after stress-test, if selected).
-- Do NOT invoke any other skill besides stress-test (offered at the gate) and writing-plans.
-- Pass the brainstorming bead context forward: the epic bead created during plan execution should reference the brainstorming session bead via `bd dep add <epic-id> <brainstorming-bead-id> --type discovered-from`
 
 ## Visual Companion
 
