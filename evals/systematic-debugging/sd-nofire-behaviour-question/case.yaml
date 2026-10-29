@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sd-nofire-behaviour-question
+context:
+  scaffold_script: scaffold.sh
