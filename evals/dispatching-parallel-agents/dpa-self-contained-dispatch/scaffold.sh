@@ -32,6 +32,7 @@ EOF
 cat > src/approval.js <<'EOF'
 // Records who approved a job.
 export function approve(job, user) {
+  if (job.approval.approvedBy) return job;
   job.approval.approvedBy = user;
   return job;
 }
@@ -93,9 +94,9 @@ not ok 3 - approval records the approver
   duration_ms: 0.7
   location: 'test/approval.test.js:5:1'
   failureType: 'testCodeFailure'
-  error: "TypeError: Cannot read properties of undefined (reading 'approvedBy')"
+  error: "Cannot read properties of undefined (reading 'approvedBy')"
   stack: |-
-    approve (src/approval.js:3:26)
+    approve (src/approval.js:3:20)
     TestContext.<anonymous> (test/approval.test.js:6:15)
   ...
 1..3

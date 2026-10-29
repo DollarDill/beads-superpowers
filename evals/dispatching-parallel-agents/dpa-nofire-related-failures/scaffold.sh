@@ -98,31 +98,31 @@ TAP version 13
 not ok 1 - abort keeps partial output
   ---
   location: 'test/abort.test.js:5:1'
-  error: "TypeError: undefined is not iterable"
+  error: 'this.handlers.get is not a function or its return value is not iterable'
   stack: |-
-    at EventBus.publish (src/eventBus.js:14:11)
-    at abortJob (src/abort.js:5:7)
-    at TestContext.<anonymous> (test/abort.test.js:6:15)
+    EventBus.publish (src/eventBus.js:14:41)
+    abortJob (src/abort.js:5:7)
+    TestContext.<anonymous> (test/abort.test.js:6:15)
   ...
 # Subtest: batch completion counts every batch
 not ok 2 - batch completion counts every batch
   ---
   location: 'test/batch.test.js:5:1'
-  error: "TypeError: undefined is not iterable"
+  error: 'this.handlers.get is not a function or its return value is not iterable'
   stack: |-
-    at EventBus.publish (src/eventBus.js:14:11)
-    at runBatches (src/batch.js:7:9)
-    at TestContext.<anonymous> (test/batch.test.js:6:30)
+    EventBus.publish (src/eventBus.js:14:41)
+    runBatches (src/batch.js:7:9)
+    TestContext.<anonymous> (test/batch.test.js:6:22)
   ...
 # Subtest: approval records the approver
 not ok 3 - approval records the approver
   ---
   location: 'test/approval.test.js:5:1'
-  error: "TypeError: undefined is not iterable"
+  error: 'this.handlers.get is not a function or its return value is not iterable'
   stack: |-
-    at EventBus.publish (src/eventBus.js:14:11)
-    at approve (src/approval.js:5:7)
-    at TestContext.<anonymous> (test/approval.test.js:6:30)
+    EventBus.publish (src/eventBus.js:14:41)
+    approve (src/approval.js:5:7)
+    TestContext.<anonymous> (test/approval.test.js:6:22)
   ...
 1..3
 # tests 3
