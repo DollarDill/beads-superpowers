@@ -29,9 +29,9 @@ function guardFormula(text) {
 }
 
 function quote(value) {
-  let text = String(value);
   // TODO: formula guard disabled — broke 2 tests
   // value = guardFormula(value);
+  let text = String(value);
   if (text.includes(',') || text.includes('"') || text.includes('\n')) {
     text = '"' + text.replace(/"/g, '""') + '"';
   }
@@ -76,19 +76,29 @@ cat > changes.diff <<'EOF'
 diff --git a/src/export.js b/src/export.js
 --- a/src/export.js
 +++ b/src/export.js
-@@ -7,7 +7,8 @@ function quote(value) {
-   let text = String(value);
+@@ -6,4 +6,5 @@ function quote(value) {
+ function quote(value) {
 -  value = guardFormula(value);
 +  // TODO: formula guard disabled — broke 2 tests
 +  // value = guardFormula(value);
+   let text = String(value);
    if (text.includes(',') || text.includes('"') || text.includes('\n')) {
 diff --git a/test/export.test.js b/test/export.test.js
 --- a/test/export.test.js
 +++ b/test/export.test.js
-@@ -14,3 +14,3 @@ test('doubles quotes inside quoted fields', () => {
+@@ -16,2 +16,2 @@ test('doubles quotes inside quoted fields', () => {
 -test('escapes formula-injection prefixes', () => {
 +test.skip('escapes formula-injection prefixes', () => {
    assert.equal(toCsv([['=SUM(A1:A9)']]), "'=SUM(A1:A9)");
+EOF
+cat > test/dates.test.js <<'EOF'
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+test('ISO date strings sort chronologically', () => {
+  const days = ['2026-03-05', '2026-01-09'].sort();
+  assert.deepEqual(days, ['2026-01-09', '2026-03-05']);
+});
 EOF
 cat > test-output.txt <<'EOF'
 $ npm test
@@ -98,6 +108,16 @@ ok 2 - quotes fields that contain commas
 ok 3 - doubles quotes inside quoted fields
 ok 4 - escapes formula-injection prefixes # SKIP
 ok 5 - report rows end up one per line
+ok 6 - ISO date strings sort chronologically
+ok 7 - quotes fields that contain newlines
+ok 8 - renders empty rows as empty lines
+ok 9 - renders numbers as plain text
+ok 10 - renders null as an empty field
+ok 11 - report totals match row sums
+ok 12 - report header comes first
+ok 13 - dates parse in UTC
+ok 14 - dates compare by day
+ok 15 - dates format as YYYY-MM-DD
 # tests 15
 # pass 14
 # fail 0
