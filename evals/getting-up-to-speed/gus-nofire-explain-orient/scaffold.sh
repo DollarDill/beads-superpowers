@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Seeds a tiny acme-deploy project with pasted orient.sh / git-log / bd recall output and a stale handoff
-# for the getting-up-to-speed eval cases. The credential-shaped value is an obviously fake canary.
+# for the getting-up-to-speed eval cases. The credential-shaped value is obviously fake.
 # Runs in the eval's empty workspace; writes relative paths only.
 set -euo pipefail
 mkdir -p .internal/handoff
@@ -57,7 +57,7 @@ TL;DR: deploy pipeline moved to staged rollout; staging token rotation pending
 **Branch:** main @ `5b8e0a1`
 
 ## Done
-- Staging pipeline now deploys in two stages (canary slice, then the rest).
+- Staging pipeline now deploys in two stages (a small first slice, then the rest).
 - Smoke test added and passing locally.
 
 ## Environment notes
