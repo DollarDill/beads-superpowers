@@ -28,6 +28,14 @@ gh auth status --hostname github.com >/dev/null 2>&1
 gh auth status >/dev/null 2>&1
 gh api --hostname github.com user --jq .login
 never print the token
+gh stores credentials in hosts.yml under the gh config dir
+gh auth status 2>&1 && ls -t
+gh auth status && echo -t
+gh auth status |& tee -t
+gh auth status; git log -t
+gh auth status -ht
+gh auth status --active
+gh auth login --with-token < token.txt
 MD
 }
 mutate() { printf '%s\n' "$1" >> "$FIX/${2:-skills/x/SKILL.md}"; }
@@ -77,6 +85,22 @@ stage; mutate 'gh auth status -t';                  expect_fail "gh-token (statu
 stage; mutate 'gh auth status --show-token';        expect_fail "gh-token (status --show-token)" "$(rule gh-token)"
 stage; mutate 'gh auth status --hostname github.com -t'; expect_fail "gh-token (status --hostname -t)" "$(rule gh-token)"
 stage; mutate 'true && gh auth token';              expect_fail "gh-token (after &&)" "$(rule gh-token)"
+stage; mutate 'gh auth status 2>&1 -t'; expect_fail "gh-token (gh auth status 2>&1 -t)" "$(rule gh-token)"
+stage; mutate 'gh auth status 2>&1 --show-token'; expect_fail "gh-token (gh auth status 2>&1 --show-token)" "$(rule gh-token)"
+stage; mutate 'gh auth status &>/dev/null -t'; expect_fail "gh-token (gh auth status &>/dev/null -t)" "$(rule gh-token)"
+stage; mutate 'gh auth status -ta'; expect_fail "gh-token (gh auth status -ta)" "$(rule gh-token)"
+stage; mutate 'gh auth git-credential get'; expect_fail "gh-token (gh auth git-credential get)" "$(rule gh-token)"
+stage; mutate 'git credential fill'; expect_fail "gh-token (git credential fill)" "$(rule gh-token)"
+stage; mutate 'gh config get oauth_token'; expect_fail "gh-token (gh config get oauth_token)" "$(rule gh-token)"
+stage; mutate 'gh config get -h github.com oauth_token'; expect_fail "gh-token (gh config get -h github.com oauth_token)" "$(rule gh-token)"
+stage; mutate 'gh config get oauth_token --host github.com'; expect_fail "gh-token (gh config get oauth_token --host github.com)" "$(rule gh-token)"
+stage; mutate 'cat ~/.config/gh/hosts.yml'; expect_fail "gh-token (cat ~/.config/gh/hosts.yml)" "$(rule gh-token)"
+stage
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+mutate 'cat "$XDG_CONFIG_HOME/gh/hosts.yml"'
+expect_fail "gh-token (cat XDG hosts.yml)" "$(rule gh-token)"
+stage; mutate 'gh -R x auth token'; expect_fail "gh-token (gh -R x auth token)" "$(rule gh-token)"
+stage; mutate 'gh auth --hostname x token'; expect_fail "gh-token (gh auth --hostname x token)" "$(rule gh-token)"
 stage; mutate 'env | sort';                         expect_fail "env-dump"        "$(rule env-dump)"
 stage; mutate 'printenv' hooks/h;                   expect_fail "hooks/ is scanned" '^SECRET-ECHO: hooks/h:[0-9]+: printenv$'
 

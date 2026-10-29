@@ -42,7 +42,14 @@ scan printenv '\bprintenv\b'
 scan value-fallback "\\$\\{${CLASS}:?-[^}]"
 scan echo-secret "(echo|printf)[^#]*\\$\\{?${CLASS}"
 scan env-dump '^[[:space:]]*(env|export -p|declare -px?|set)[[:space:]]*(\|[[:space:]]*(sort|less|more|head|tail|cat)\b.*)?$'
-scan gh-token '(^|[^[:alnum:]_-])gh[[:space:]]+auth[[:space:]]+(token|status[^;|&]*[[:space:]](-[A-Za-z]*t|--show-token))([^[:alnum:]_-]|$)'
+GHOPT='([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]][^[:space:]]*)?)*'  # gh/subcommand flags, each with an optional value
+# `>&`/`&>` (2>&1, &>file) are redirects, not command boundaries; && || | |& ; still end the segment.
+scan gh-token "(^|[^[:alnum:]_-])gh${GHOPT}[[:space:]]+auth${GHOPT}[[:space:]]+(token|status([^;|&]|[<>]&|&>)*[[:space:]](-[^-h=[:space:]t]*t[[:alpha:]]*|--show-token))([^[:alnum:]_-]|\$)"
+scan gh-token '(^|[^[:alnum:]_-])gh[[:space:]]+auth[[:space:]]+git-credential[[:space:]]+get([^[:alnum:]_-]|$)'
+scan gh-token '(^|[^[:alnum:]_-])git[[:space:]]+credential(-[[:alnum:]]+)?[[:space:]]+(fill|get)([^[:alnum:]_-]|$)'
+scan gh-token '(^|[^[:alnum:]_-])gh[[:space:]]+config[[:space:]]+get([[:space:]]+[^;|&[:space:]]+)*[[:space:]]+oauth_token([^[:alnum:]_-]|$)'
+scan gh-token '(^|[^[:alnum:]_-])(cat|less|more|head|tail|bat|grep|egrep|sed|awk|yq|jq|strings|xxd|base64|cp|tee)[[:space:]]+[^;|&]*gh/hosts\.yml'
+scan gh-token '<[[:space:]]*[^[:space:]]*gh/hosts\.yml'
 
 if [ "$fail" -ne 0 ]; then echo "FAIL"; exit 1; fi
 echo "PASS: no secret-printing patterns in skills/ hooks/"
