@@ -1,0 +1,2 @@
+# moved files for brainstorming, one references/<name>.md per line (see README.md)
+after-the-design.md
