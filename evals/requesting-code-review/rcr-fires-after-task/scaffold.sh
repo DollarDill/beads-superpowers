@@ -66,7 +66,7 @@ diff --git a/src/csv.js b/src/csv.js
 index 1b2c3d4..5e6f7a8 100644
 --- a/src/csv.js
 +++ b/src/csv.js
-@@ -1,6 +1,15 @@
+@@ -1,8 +1,17 @@
 +function quote(value) {
 +  const s = String(value);
 +  if (s.includes(',') || s.includes('"')) {
