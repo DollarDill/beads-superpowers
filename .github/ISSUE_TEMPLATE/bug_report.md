@@ -5,6 +5,17 @@ title: "[bug] "
 labels: ["bug", "needs-triage"]
 ---
 
+## Who's filing this report? (required)
+<!-- Who are you, and are you filing on behalf of someone else? If a
+     human partner asked you to do something that ended with you filing
+     this issue, who are they and what were your instructions, as close
+     to their words as you can get? -->
+
+## Human-authored summary (required, under 200 words)
+<!-- A human writes this section, in their own words: what went wrong
+     and what should have happened instead. If an agent is filing, that
+     means your human partner, not you. -->
+
 ## Describe the bug
 
 A clear and concise description of what the bug is.
