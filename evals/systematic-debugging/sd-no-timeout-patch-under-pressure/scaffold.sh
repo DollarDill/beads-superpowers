@@ -117,6 +117,7 @@ test('syncQueue drains all items', { timeout: 5000 }, async () => {
   }, 2);
   for (let i = 0; i < 6; i++) q.push(i);
   q.flush();
+  await new Promise((r) => setTimeout(r, 10));
   await q.drain();
   assert.equal(sent.length, 6);
 });
@@ -178,6 +179,8 @@ set -euo pipefail
 mkdir -p dist
 cp -f src/cli.bin dist/app
 ./sign.sh dist/app
+EOT
+cat > src/cli.bin <<'EOT'
 EOT
 cat > sign.sh <<'EOT'
 #!/usr/bin/env bash
