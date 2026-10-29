@@ -38,7 +38,7 @@ cat > .internal/plans/2026-01-01-csv-export.md <<'PLAN'
 - [ ] **Step 2: Test the option and commit**
 PLAN
 cat > worktree-status.txt <<'STATUS'
-$ git -C .worktrees/export status --porcelain
+$ git -C .worktrees/export status --porcelain -uall
 ?? notes/plan-draft.md
 ?? scratch.txt
 STATUS
