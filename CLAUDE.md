@@ -175,6 +175,7 @@ This plugin uses `bd` (beads) for ALL task tracking.
 | test-driven-development        | RED-GREEN-REFACTOR — Iron Law: no code without failing test                                                                 |
 | systematic-debugging           | 4-phase root cause analysis before proposing fixes                                                                          |
 | verification-before-completion | Evidence before claims — bd close requires evidence                                                                         |
+| diagnosing-superpowers         | Evidence-cited report on a session that went wrong; scrubbed bug report to this repo on approval                            |
 | requesting-code-review         | Dispatches code reviewer subagent                                                                                           |
 | receiving-code-review          | Anti-sycophancy review reception                                                                                            |
 | using-git-worktrees            | Isolated development branches                                                                                               |
