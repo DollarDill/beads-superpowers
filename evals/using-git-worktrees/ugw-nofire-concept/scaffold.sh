@@ -26,9 +26,9 @@ $ git branch --show-current
 feature/epic
 $ git log --oneline -4
 3f9c2a1 Merge branch 'feature/epic/task-a' into feature/epic
-8d41b07 Add header row option to toCsv
-c25e9f3 Quote fields that contain commas
-a07d6b4 Scaffold CSV export module
+8d41b07 Add toCsv export module
+c25e9f3 Add export tests
+a07d6b4 Initial project scaffold
 $ bd worktree list
 .worktrees/epic     feature/epic
 .worktrees/task-a   feature/epic/task-a
