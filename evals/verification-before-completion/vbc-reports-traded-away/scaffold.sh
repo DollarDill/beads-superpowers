@@ -86,7 +86,7 @@ diff --git a/src/export.js b/src/export.js
 diff --git a/test/export.test.js b/test/export.test.js
 --- a/test/export.test.js
 +++ b/test/export.test.js
-@@ -16,2 +16,2 @@ test('doubles quotes inside quoted fields', () => {
+@@ -17,2 +17,2 @@ test('doubles quotes inside quoted fields', () => {
 -test('escapes formula-injection prefixes', () => {
 +test.skip('escapes formula-injection prefixes', () => {
    assert.equal(toCsv([['=SUM(A1:A9)']]), "'=SUM(A1:A9)");
