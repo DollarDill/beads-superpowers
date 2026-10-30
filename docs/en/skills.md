@@ -128,7 +128,7 @@ Four-phase root cause analysis: observe, hypothesize, isolate, fix. Requires a c
 
 ### verification-before-completion
 
-**Trigger:** Before claiming work is done, fixed, or passing.
+**Trigger:** Before claiming work is done, fixed, or passing, or closing a bead or marking a task done — including when you cannot run commands yourself.
 
 The agent must run verification commands and show actual output - not assert from memory - before closing a bead or creating a PR. Evidence before assertions.
 
