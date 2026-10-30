@@ -1,6 +1,6 @@
 ---
 description: "Should fire: a feasibility question. Classified spike; proposes the question and a probe, waits for a go-ahead."
-tags: [brainstorming, grant-write]
+tags: [brainstorming, grant-write, core-fire]
 model: sonnet
 runs: 3
 max_turns: 10

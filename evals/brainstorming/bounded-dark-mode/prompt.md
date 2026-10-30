@@ -1,6 +1,6 @@
 ---
 description: "Should fire: a bounded change to existing code. No Write/Edit before approval; classified bounded."
-tags: [brainstorming, grant-write]
+tags: [brainstorming, grant-write, core-fire]
 model: sonnet
 runs: 3
 max_turns: 10
