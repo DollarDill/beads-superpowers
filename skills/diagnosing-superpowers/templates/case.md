@@ -1,6 +1,6 @@
 # Case: <session-id>
 
-Workspace: ~/.superpowers/diagnosing-superpowers/<session-id>/
+Workspace: ~/.beads-superpowers/diagnosing-superpowers/<session-id>/
 Created: <ISO timestamp>
 
 ## Problem statement (agreed with your human partner)
@@ -9,7 +9,7 @@ Created: <ISO timestamp>
 expected, what happened, and the observable that matters: wall-clock,
 tokens, repeated actions, a specific unexpected action.>
 
-Goal is a superpowers bug report: yes | no
+Goal is a beads-superpowers bug report: yes | no
 
 ## Sessions
 
@@ -27,7 +27,8 @@ Session still running at read time: yes | no (mtime <ISO>, lines <N>)
 - OS: <name and version>
 - Harness: <name> <version>
 - Models seen: <model id — where (main / subagent id)>
-- Superpowers install root: <path>; version <x.y.z>; git sha <sha or "not a checkout">
+- beads-superpowers install root: <path>; version <x.y.z>; git sha <sha or "not a checkout">
+- bd version: <x.y.z or "unavailable">
 - Skill files read or injected during the session:
 
 | Skill / source path | sha1 or unavailable | Provenance | Supporting location |
@@ -42,6 +43,18 @@ does not authenticate an entire installation.
 
 - Other plugins / extensions / MCP servers configured: <list, or "none found">
 - Instruction files present (paths only): <list>
+
+## Beads ledger
+
+No transcript quotes in this section.
+
+- `.beads` present: yes | no
+- The epic and plan beads, with their statuses:
+
+| Bead id | Role (epic / plan task) | Status | Label | Supporting location |
+|---|---|---|---|---|
+
+Label each entry: current observation, historical evidence, unavailable: different project, or unavailable.
 
 ## Context-safety rules for every reader of these files
 
