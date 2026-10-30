@@ -74,6 +74,7 @@ The agent checks for relevant skills before any task - these are mandatory workf
 |-------|-------------|
 | `systematic-debugging` | 4-phase root-cause analysis before proposing any fix |
 | `verification-before-completion` | Evidence before claims - nothing is "done" until a command proved it |
+| `diagnosing-superpowers` | Reads a session transcript and reports what went wrong with line-level evidence; drafts a scrubbed issue on request |
 
 ### Design & planning
 
@@ -113,6 +114,10 @@ The agent checks for relevant skills before any task - these are mandatory workf
 | `project-init` | Sets up, bootstraps, and recovers the beads/Dolt database behind persistent memory |
 
 **[Full skills reference →](https://algocents.com/beads-superpowers/skills/)**
+
+## When Something Goes Wrong
+
+If a session went badly, ask your agent to figure out what went wrong, either in the current session or in one you name. It reports what it found with evidence from the transcript, and if you approve the exact scrubbed text, it files an issue on this repo.
 
 ## How it works
 
