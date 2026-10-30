@@ -107,6 +107,8 @@ You MUST complete each phase before proceeding to the next.
 
    **This reveals:** Which layer fails (secrets → workflow ✓, workflow → build ✗)
 
+   **Presence-only, never the value:** `${VAR:-default}` and `${VAR-default}` expand to the VALUE when VAR is set, so they NEVER belong in a diagnostic (`${VAR:-EMPTY}` prints the secret). Safe forms: `${VAR:+SET}`, `[ -n "${VAR:-}" ] && echo SET`, `${#VAR}` (length).
+
 5. **Trace Data Flow**
 
    **WHEN error is deep in call stack:**
