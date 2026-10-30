@@ -8,10 +8,14 @@
 # Accepted limits of a static, line-based check (maintainer decision 2026-10-30). Still
 # NOT caught: editors/pagers opening hosts.yml (vim, nano, open); relative reads such as
 # `cd ~/.config/gh && cat hosts.yml` or globs (`~/.config/gh/*.yml`); commands assembled
-# in variables or eval; heredoc bodies; continuation by a trailing `|` or `&&` (only
-# backslash continuation is joined); a hosts.yml reader written with other tools
-# (python, node, perl); and an `echo`/`printf` of a secret whose name matches no
-# CLASS word. A prose line that spells out a full reading command still flags.
+# in variables or eval; continuation by a trailing `|` or `&&` (only backslash
+# continuation is joined); a hosts.yml or gh-config-dir reader not in the reader list
+# (python, node, perl, ...); and an `echo`/`printf` of a secret whose name matches no
+# CLASS word. Heredoc bodies and fenced code lines ARE scanned like any other line.
+# Prose: reader names that are ordinary English words (less more head tail sort cut paste
+# fold column diff pr) flag only in command position, so "the head of ~/.config/gh/hosts.yml"
+# is clean; every other reader name flags anywhere before the path, so prose that uses
+# one of those as a word before a hosts.yml path (e.g. "the cat of gh/hosts.yml") flags.
 set -uo pipefail
 
 ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -67,12 +71,23 @@ scan gh-token '(^|[^[:alnum:]_-])gh[[:space:]]+auth[[:space:]]+git-credential[[:
 scan gh-token "(^|[^[:alnum:]_-])git${GHOPT}[[:space:]]+credential(-[[:alnum:]_-]+)?[[:space:]]+(fill|get)([^[:alnum:]_-]|\$)"
 scan gh-token '(^|[^[:alnum:]_-])git-credential(-[[:alnum:]_-]+)?[[:space:]]+(fill|get)([^[:alnum:]_-]|$)'
 scan gh-token '(^|[^[:alnum:]_-])gh[[:space:]]+config[[:space:]]+get([[:space:]]+[^;|&[:space:]]+)*[[:space:]]+oauth_token([^[:alnum:]_-]|$)'
-# hosts.yml reads: the reader must sit in command position (line start, `$ ` prompt, after ; & | ( or a
-# backtick, or after then/do/else/xargs/command/sudo/exec/time) so prose like "see more about
-# gh/hosts.yml" or "the head of ~/.config/gh/hosts.yml" is not a hit.
-HOSTS='(gh|GH_CONFIG_DIR\}?)/hosts\.yml'
-READERS='(cat|tac|nl|less|more|head|tail|bat|batcat|grep|egrep|fgrep|rg|ag|ack|sed|awk|cut|sort|uniq|od|hexdump|yq|jq|strings|xxd|base64|cp|tee)'
-scan gh-token '(^|[;&|(`]|[[:space:]](then|do|else|xargs|command|sudo|exec|time)[[:space:]])[[:space:]]*(\$[[:space:]]+)?'"${READERS}"'[[:space:]]+[^;|&]*'"${HOSTS}"
+# hosts.yml / gh-config-dir reads. HOSTS is a hosts.yml path (gh/hosts.yml, gh//hosts.yml,
+# gh/./hosts.yml, $GH_CONFIG_DIR/hosts.yml); DIR is the config dir itself (recursive reads).
+HOSTS='(gh|GH_CONFIG_DIR[}]?)/+(\./+)*hosts\.yml'
+DIR='((\.config|XDG_CONFIG_HOME[}]?)/gh|GH_CONFIG_DIR[}]?)/*([^[:alnum:]_./-]|$)'
+# UNAMB readers are matched anywhere before the path. AMB readers are ordinary English words,
+# so they must sit in command position: line start (markdown -, *, >, 1. markers and a `$ `
+# prompt allowed), after ; & | ( { ` !, after VAR=val, or after a wrapper keyword with any
+# options (sudo env timeout ssh bash -c ...); a /path/ prefix or backslash on the name is allowed.
+UNAMB='(cat|tac|nl|bat|batcat|grep|egrep|fgrep|rg|ag|ack|sed|awk|uniq|od|hexdump|yq|jq|strings|xxd|base64|cp|tee|dd)'
+AMB='(less|more|head|tail|sort|cut|paste|fold|column|diff|pr)'
+WRAP='(sudo|doas|env|nice|timeout|stdbuf|watch|exec|command|time|xargs|if|until|while|then|do|else|ssh|su|bash|sh|zsh|-c)'
+CP='(^[[:space:]]*([-*+>]|[0-9]+[.)])?[[:space:]]*|[;&|({`!][[:space:]]*|(^|[[:space:]])[[:alnum:]_]+=[^[:space:]]*[[:space:]]+|(^|[[:space:]])'"${WRAP}"'([[:space:]]+[^[:space:];&|]+)*[[:space:]]+)(\$[[:space:]]+)?([^[:space:];&|]*/|\\)?'
+for T in "$HOSTS" "$DIR"; do
+  scan gh-token '(^|[^[:alnum:]_-])'"${UNAMB}"'[[:space:]]+[^;|&]*'"${T}"
+  scan gh-token "${CP}${AMB}"'[[:space:]]+[^;|&]*'"${T}"
+done
+scan gh-token '(^|[^[:alnum:]_-])find[[:space:]]+[^;|&]*'"${DIR}"'[^;|&]*(hosts\.yml|-exec[[:space:]]+'"${UNAMB}"')'
 scan gh-token "<[[:space:]]*[^[:space:]]*${HOSTS}"
 
 if [ "$fail" -ne 0 ]; then echo "FAIL"; exit 1; fi
