@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes
+description: Use when encountering any bug, test failure (including flaky tests), or unexpected behavior, before proposing fixes — including a quick timeout or retry bump
 ---
 
 # Systematic Debugging
