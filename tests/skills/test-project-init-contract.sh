@@ -54,7 +54,30 @@ for f in "$F" "$REC"; do
   if [ -z "$rm_first" ] || [ -z "$exp" ] || [ -z "$imp" ] || [ "$rm_first" -ge "$exp" ] || [ "$rm_last" -le "$imp" ]; then
     echo "FAIL: order: stale-backup rm -f must precede the export, and the final rm -f must follow the import ($f)"; fail=1
   fi
+  # 2f4ml.20.1 — a failed export ("database not found") is NOT "nothing to back up":
+  # copy the raw .beads/ into the private dir, and only then destroy it (export → copy → rm -rf)
+  pin 'If that export FAILED (e.g. "database not found")' "$f"
+  pin 'cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)' "$f"
+  # bare code line (the SKILL.md export-first rule quotes it inline, earlier — not counted)
+  cpl=$(grep -nxF -- 'cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)' "$f" | head -n1 | cut -d: -f1 || true)
+  rml=$(grep -nxF -- 'rm -rf .beads/' "$f" | head -n1 | cut -d: -f1 || true)
+  if [ -z "$cpl" ] || [ -z "$rml" ] || [ -z "$exp" ] || [ "$cpl" -le "$exp" ] || [ "$cpl" -ge "$rml" ]; then
+    echo "FAIL: order: export, then the .beads/ copy fallback, then rm -rf .beads/ ($f)"; fail=1
+  fi
 done
+# 2f4ml.20.1 — export-first governs EVERY reinit/destructive step, not only Path F
+pin '**Export first, always.**'
+pin 'install -d -m 700 ~/.beads-recovery && rm -f ~/.beads-recovery/pre-reinit.jsonl && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl'
+pin 'If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`'
+pin '| .beads/ exists but empty/corrupt, remote has data | Export first (if it fails, copy `.beads/`) + re-bootstrap | → Path F |'
+pin '| `bd init --reinit-local` | ⚠️ Recovery only, export first | '
+pin '| `bd init --discard-remote` | ⚠️ Recovery only, export first | '
+pin '- Export (`bd export --all`) before `--reinit-local`, `--discard-remote` or any recovery that removes `.beads/`; if the export fails, copy `.beads/` into `~/.beads-recovery/` first'
+absent '| .beads/ exists but empty/corrupt, remote has data | Export + re-bootstrap | → Path F |'
+# the export-first rule must come before the first table row that offers --reinit-local
+efl=$(grep -nF -- '**Export first, always.**' "$F" | head -n1 | cut -d: -f1 || true)
+rtl=$(grep -nF -- '| `bd init --reinit-local` |' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$efl" ] || [ -z "$rtl" ] || [ "$efl" -ge "$rtl" ]; then echo "FAIL: order: export-first rule must precede the --reinit-local row"; fail=1; fi
 # I3 — the designated-migrator backup holds memories: never in the repo root (CWD)
 absent '-o backup.jsonl' "$REC"
 pin 'install -d -m 700 ~/.beads-recovery && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl' "$REC"

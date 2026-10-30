@@ -15,6 +15,11 @@ description: Use when beads/Dolt database initialization fails, when bd commands
 NEVER run bd init --force (deprecated in v1.0.4). Use the named-intent alternatives: bd init --reinit-local (preserves remote) or bd init --discard-remote (explicit destruction).
 ```
 
+**Export first, always.** Before `--reinit-local`, `--discard-remote` or any step that deletes or
+moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && rm -f ~/.beads-recovery/pre-reinit.jsonl && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl`
+(Path F uses its own `backup.jsonl`). If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`
+— a failed export is not "nothing to back up". Only then the destructive step.
+
 ## Version floor: bd v1.3.1 minimum. NEVER install v1.2.0 or v1.2.1
 
 **Minimum supported: bd v1.3.1.** Check with `bd version` before any init, bootstrap or
@@ -52,8 +57,8 @@ This Iron Law is the Production-Grade Doctrine applied to your data ledger: neve
 | `bd bootstrap` | ✅ Safe | Cloned repo with remote beads data |
 | `bd doctor --fix --yes` | ✅ Safe (server mode only) | Database exists but seems broken; embedded: see Path D's embedded branch |
 | `bd init --force` | ❌ **NEVER** | **Deprecated (v1.0.4) — do NOT use** |
-| `bd init --reinit-local` | ⚠️ Recovery only | Reinitialize local state, preserve remote data |
-| `bd init --discard-remote` | ⚠️ Recovery only | Discard remote data and reinitialize (explicit destruction); requires `--destroy-token DESTROY-<prefix>` non-interactively |
+| `bd init --reinit-local` | ⚠️ Recovery only, export first | Reinitialize local state, preserve remote data |
+| `bd init --discard-remote` | ⚠️ Recovery only, export first | Discard remote data and reinitialize (explicit destruction); requires `--destroy-token DESTROY-<prefix>` non-interactively |
 
 ## Diagnostic Phase (Always Run First)
 
@@ -91,7 +96,7 @@ git origin; see "Multi-Repo / Private Beads Remote" below.
 | .beads/ exists, `bd list` fails | Server mode: `bd doctor --fix --yes`; embedded: Path D's embedded branch | → Path D |
 | .beads/ exists, `bd list` works, no beads remote configured | Add remote | → Path E |
 | .beads/ exists, push fails "no common ancestor" | Fix diverged history | → Path C |
-| .beads/ exists but empty/corrupt, remote has data | Export + re-bootstrap | → Path F |
+| .beads/ exists but empty/corrupt, remote has data | Export first (if it fails, copy `.beads/`) + re-bootstrap | → Path F |
 
 ## Path A: Fresh Initialization (New Project)
 
@@ -202,6 +207,10 @@ git ls-remote git+ssh://git@github.com/<owner>/<repo>-beads.git | grep dolt    #
 install -d -m 700 ~/.beads-recovery
 rm -f ~/.beads-recovery/backup.jsonl
 bd export --all -o ~/.beads-recovery/backup.jsonl
+
+# 1b. If that export FAILED (e.g. "database not found"), copy .beads/ before step 2 —
+#     never destroy it with neither an export nor a copy:
+cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)
 
 # 2. Remove and re-bootstrap
 bd dolt stop 2>/dev/null     # server mode only
@@ -323,7 +332,7 @@ manifest-ahead state are not repaired by upgrading").
 
 **Always:**
 - Run diagnostics before taking action
-- Export data before any recovery that removes `.beads/`
+- Export (`bd export --all`) before `--reinit-local`, `--discard-remote` or any recovery that removes `.beads/`; if the export fails, copy `.beads/` into `~/.beads-recovery/` first
 - Use `bd dolt ...` commands instead of raw `dolt` commands
 - Distinguish "database missing" from "server can't connect" (check `bd dolt status`)
 - Commit before pulling: `bd dolt commit` before `bd dolt pull`
@@ -345,7 +354,7 @@ These lessons come from real recovery scenarios, not theory.
 
 **Scenario:** Machine A pushed beads. Machine B runs `bd init --force` (or `bd init` on a fresh clone without bootstrapping), creating an independent Dolt history. Machine B's `bd dolt push` then fails with "no common ancestor".
 
-**Resolution:** On cloned repos, always use `bd bootstrap` (not `bd init`). If divergence already happened, use Path C or Path F. If you need to reinitialize, use the named-intent flags introduced in v1.0.4: `bd init --reinit-local` (preserves remote data) or `bd init --discard-remote` (explicit destruction of remote data). Never use `bd init --force` (deprecated).
+**Resolution:** On cloned repos, always use `bd bootstrap` (not `bd init`). If divergence already happened, use Path C or Path F. If you need to reinitialize, use the named-intent flags introduced in v1.0.4: `bd init --reinit-local` (preserves remote data) or `bd init --discard-remote` (explicit destruction of remote data) — export first (**Export first, always.** above). Never use `bd init --force` (deprecated).
 
 ### Auto-export warning is benign when `issues.jsonl` is gitignored
 

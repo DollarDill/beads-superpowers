@@ -90,6 +90,10 @@ install -d -m 700 ~/.beads-recovery
 rm -f ~/.beads-recovery/backup.jsonl
 bd export --all -o ~/.beads-recovery/backup.jsonl
 
+# If that export FAILED (e.g. "database not found"), copy .beads/ before the nuclear
+# step — never destroy it with neither an export nor a copy:
+cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)
+
 # Nuclear recovery
 bd dolt stop 2>/dev/null     # server mode only
 rm -rf .beads/
