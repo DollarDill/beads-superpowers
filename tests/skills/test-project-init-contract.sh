@@ -64,6 +64,14 @@ for f in "$F" "$REC"; do
   if [ -z "$cpl" ] || [ -z "$rml" ] || [ -z "$exp" ] || [ "$cpl" -le "$exp" ] || [ "$cpl" -ge "$rml" ]; then
     echo "FAIL: order: export, then the .beads/ copy fallback, then rm -rf .beads/ ($f)"; fail=1
   fi
+  # fix round 1 — server mode: stop the Dolt server BEFORE copying (a live server's files are
+  # mid-write), i.e. export -> stop -> copy -> rm
+  stl=$(grep -nxF -- 'bd dolt stop 2>/dev/null     # server mode only' "$f" | awk -F: -v e="${exp:-0}" '$1 > e { print $1; exit }' || true)
+  if [ -z "$stl" ] || [ -z "$cpl" ] || [ "$stl" -ge "$cpl" ]; then
+    echo "FAIL: order: bd dolt stop must come after the export and before the .beads/ copy ($f)"; fail=1
+  fi
+  # retention: say where the backup is, keep it until the user confirms
+  pin 'tell the user where the backup and any beads-dir-* copy are, and keep them until they confirm' "$f"
 done
 # 2f4ml.20.1 — export-first governs EVERY reinit/destructive step, not only Path F
 pin '**Export first, always.**'
@@ -74,6 +82,16 @@ pin '| `bd init --reinit-local` | ⚠️ Recovery only, export first | '
 pin '| `bd init --discard-remote` | ⚠️ Recovery only, export first | '
 pin '- Export (`bd export --all`) before `--reinit-local`, `--discard-remote` or any recovery that removes `.beads/`; if the export fails, copy `.beads/` into `~/.beads-recovery/` first'
 absent '| .beads/ exists but empty/corrupt, remote has data | Export + re-bootstrap | → Path F |'
+# fix round 1 — the closing sentences of the rule are load-bearing (deleting them must fail)
+pin '— a failed export is not "nothing to back up". Only then the destructive step.'
+pin 'Tell the user where the backup is, and keep it until they confirm it can go.'
+pin '(server mode: after `bd dolt stop`)'
+# fix round 1 — Path B's manual fallback deletes the embedded DB: only one `bd init` just created
+pin 'ONLY if the `bd init` above just created it' "$REC"
+pin 'otherwise STOP and go to Path F' "$REC"
+gl=$(grep -nF -- 'ONLY if the `bd init` above just created it' "$REC" | head -n1 | cut -d: -f1 || true)
+dl=$(grep -nF -- 'rm -rf ".beads/embeddeddolt/${DB_NAME:?' "$REC" | head -n1 | cut -d: -f1 || true)
+if [ -z "$gl" ] || [ -z "$dl" ] || [ "$gl" -ge "$dl" ]; then echo "FAIL: order: the Path B guard must precede the embeddeddolt rm -rf"; fail=1; fi
 # the export-first rule must come before the first table row that offers --reinit-local
 efl=$(grep -nF -- '**Export first, always.**' "$F" | head -n1 | cut -d: -f1 || true)
 rtl=$(grep -nF -- '| `bd init --reinit-local` |' "$F" | head -n1 | cut -d: -f1 || true)

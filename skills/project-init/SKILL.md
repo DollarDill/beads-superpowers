@@ -18,7 +18,8 @@ NEVER run bd init --force (deprecated in v1.0.4). Use the named-intent alternati
 **Export first, always.** Before `--reinit-local`, `--discard-remote` or any step that deletes or
 moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && rm -f ~/.beads-recovery/pre-reinit.jsonl && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl`
 (Path F uses its own `backup.jsonl`). If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`
-— a failed export is not "nothing to back up". Only then the destructive step.
+(server mode: after `bd dolt stop`)
+— a failed export is not "nothing to back up". Only then the destructive step. Tell the user where the backup is, and keep it until they confirm it can go.
 
 ## Version floor: bd v1.3.1 minimum. NEVER install v1.2.0 or v1.2.1
 
@@ -208,28 +209,31 @@ install -d -m 700 ~/.beads-recovery
 rm -f ~/.beads-recovery/backup.jsonl
 bd export --all -o ~/.beads-recovery/backup.jsonl
 
-# 1b. If that export FAILED (e.g. "database not found"), copy .beads/ before step 2 —
-#     never destroy it with neither an export nor a copy:
+# 2. Stop the server so nothing writes to .beads/ during the copy
+bd dolt stop 2>/dev/null     # server mode only
+
+# 3. If that export FAILED (e.g. "database not found"), copy .beads/ before removing it —
+#    never destroy it with neither an export nor a copy:
 cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)
 
-# 2. Remove and re-bootstrap
-bd dolt stop 2>/dev/null     # server mode only
+# 4. Remove and re-bootstrap
 rm -rf .beads/
 bd bootstrap
 
-# 3. Verify
+# 5. Verify
 bd list
 bd vc status
 
-# 4. Re-import: import ONLY if step 1's export succeeded in THIS recovery (if it failed,
+# 6. Re-import: import ONLY if step 1's export succeeded in THIS recovery (if it failed,
 #    there is no backup — skip the import). No 2>/dev/null — a failed import must be visible.
 bd import ~/.beads-recovery/backup.jsonl
 
-# 5. Verify the restore
+# 7. Verify the restore
 bd list
 bd memories
 
-# 6. Delete the backup as a separate step, only after `bd list` and `bd memories` show the restored issues and memories
+# 8. First tell the user where the backup and any beads-dir-* copy are, and keep them until they confirm.
+#    Delete the backup as a separate step, only after `bd list` and `bd memories` show the restored issues and memories
 rm -f ~/.beads-recovery/backup.jsonl
 ```
 
