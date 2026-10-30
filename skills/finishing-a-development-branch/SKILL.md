@@ -1,6 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: Use when implementation is complete, all tests pass, and you need to decide how to integrate the work, or when landing the plane / closing out a session (bd close, bd dolt push, git push)
+description: Use when implementation is complete and you need to integrate the work (merge, PR, or cleanup), when removing a worktree whose branch is already merged, or when landing the plane / closing out a session
 ---
 
 # Finishing a Development Branch
@@ -10,6 +10,8 @@ description: Use when implementation is complete, all tests pass, and you need t
 **Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
+
+**Session close only?** Nothing to integrate (a plain session close): go straight to Step 7 (Land the Plane) — skip the Steps 1–6 menus.
 
 ## The Process
 
