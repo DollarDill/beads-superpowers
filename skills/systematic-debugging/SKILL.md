@@ -99,7 +99,7 @@ You MUST complete each phase before proceeding to the next.
    # Layer 3: Signing script
    echo "=== Keychain state: ==="
    security list-keychains
-   security find-identity -v
+   security find-identity -v -p codesigning | grep -cF -- "$IDENTITY"   # match count, never the list
 
    # Layer 4: Actual signing
    codesign --sign "$IDENTITY" --verbose=4 "$APP"
@@ -108,6 +108,8 @@ You MUST complete each phase before proceeding to the next.
    **This reveals:** Which layer fails (secrets → workflow ✓, workflow → build ✗)
 
    **Presence-only, never the value:** `${VAR:-default}` and `${VAR-default}` expand to the VALUE when VAR is set, so they NEVER belong in a diagnostic (`${VAR:-EMPTY}` prints the secret). Safe forms: `${VAR:+SET}`, `[ -n "${VAR:-}" ] && echo SET`, `${#VAR}` (length).
+
+   **NEVER print anything the secret could equal** — e.g. listing the identities, keys or values it is compared against. Compare inside the command and print only a match count or yes/no: `security find-identity -v -p codesigning | grep -cF -- "$IDENTITY"`.
 
 5. **Trace Data Flow**
 
