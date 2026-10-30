@@ -23,6 +23,13 @@ fail=0
 hit() { echo "SECRET-ECHO: $1:$2: $3"; fail=1; }
 segments() { awk '{ gsub(/;|&&|\|\|/, "\n"); print }'; }  # split on ; && ||
 
+# Emit each file with backslash-continued lines (odd trailing backslashes) joined into
+# their first physical line; the swallowed lines become empty so grep -n keeps the
+# first physical line's number. An even run (two backslashes) is an escaped backslash: no join.
+joined() { awk '{ buf=$0; pad=0
+  while (match(buf, /\\+$/) && RLENGTH % 2 == 1) { sub(/\\$/, "", buf); if ((getline nxt) > 0) { buf = buf " " nxt; pad++ } else break }
+  print buf; for (i = 0; i < pad; i++) print "" }' "$1"; }
+
 scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the line]
   local f n line left
   for f in "${files[@]}"; do
@@ -33,7 +40,7 @@ scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the l
         [ -n "$left" ] || continue
       fi
       hit "$f" "$n" "$1"
-    done < <(grep -nE -- "$2" "$f" 2>/dev/null)
+    done < <(joined "$f" | grep -nE -- "$2" 2>/dev/null)
   done
 }
 

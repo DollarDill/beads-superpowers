@@ -36,6 +36,8 @@ gh auth status; git log -t
 gh auth status -ht
 gh auth status --active
 gh auth login --with-token < token.txt
+gh auth status \\
+--show-token
 MD
 }
 mutate() { printf '%s\n' "$1" >> "$FIX/${2:-skills/x/SKILL.md}"; }
@@ -101,6 +103,14 @@ mutate 'cat "$XDG_CONFIG_HOME/gh/hosts.yml"'
 expect_fail "gh-token (cat XDG hosts.yml)" "$(rule gh-token)"
 stage; mutate 'gh -R x auth token'; expect_fail "gh-token (gh -R x auth token)" "$(rule gh-token)"
 stage; mutate 'gh auth --hostname x token'; expect_fail "gh-token (gh auth --hostname x token)" "$(rule gh-token)"
+stage; mutate $'gh auth status --hostname github.com \\\n  --show-token'; expect_fail "gh-token (split across 2 lines)" "$(rule gh-token)"
+stage; mutate $'gh auth status \\\n  --hostname github.com \\\n  -t'; expect_fail "gh-token (split across 3 lines)" "$(rule gh-token)"
+stage
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+mutate $'echo \\\n  "$DB_PASS"'
+expect_fail "echo-secret (split across lines)" "$(rule echo-secret)"
+stage; mutate $'env \\\n  | grep TOKEN'; expect_fail "env-grep (split across lines)" "$(rule env-grep)"
+stage; mutate $'gh auth status \\\n  >/dev/null'; expect_pass "continuation of a clean command stays clean"
 stage; mutate 'env | sort';                         expect_fail "env-dump"        "$(rule env-dump)"
 stage; mutate 'printenv' hooks/h;                   expect_fail "hooks/ is scanned" '^SECRET-ECHO: hooks/h:[0-9]+: printenv$'
 
