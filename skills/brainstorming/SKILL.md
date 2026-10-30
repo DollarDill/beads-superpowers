@@ -101,38 +101,6 @@ Classify first, announce the path, then work the steps for that path.
 9. **Spec-review gate offers stress-test** — the spec-review gate (step 8) includes an "Approved + stress-test" option, offered every time; if selected, invoke `stress-test` before writing-plans
 10. **Transition to implementation** — invoke writing-plans skill to create implementation plan
 
-## Process Flow
-
-```dot
-digraph brainstorming {
-    "Explore project context" [shape=box];
-    "Ask clarifying questions" [shape=box];
-    "Propose 2-3 approaches" [shape=box];
-    "Present design sections" [shape=box];
-    "User approves design?" [shape=diamond];
-    "Write design doc" [shape=box];
-    "Builder check" [shape=box];
-    "User reviews spec?" [shape=diamond];
-    "Stress-test selected\nat gate?" [shape=diamond];
-    "Invoke stress-test skill" [shape=box];
-    "Invoke writing-plans skill" [shape=doublecircle];
-
-    "Explore project context" -> "Ask clarifying questions";
-    "Ask clarifying questions" -> "Propose 2-3 approaches";
-    "Propose 2-3 approaches" -> "Present design sections";
-    "Present design sections" -> "User approves design?";
-    "User approves design?" -> "Present design sections" [label="no, revise"];
-    "User approves design?" -> "Write design doc" [label="yes"];
-    "Write design doc" -> "Builder check";
-    "Builder check" -> "User reviews spec?";
-    "User reviews spec?" -> "Write design doc" [label="changes requested"];
-    "User reviews spec?" -> "Stress-test selected\nat gate?" [label="approved"];
-    "Stress-test selected\nat gate?" -> "Invoke stress-test skill" [label="selected"];
-    "Stress-test selected\nat gate?" -> "Invoke writing-plans skill" [label="skipped"];
-    "Invoke stress-test skill" -> "Invoke writing-plans skill";
-}
-```
-
 **Terminal states are path-bound.** *Architectural:* the terminal state is **writing-plans**, and the only other skill brainstorming may invoke is **stress-test** (optional, offered at the spec-review gate). *Bounded:* after approval, implementation proceeds directly through the normal development workflow — no plan document, and the task bead is the tracking unit. *Spike:* the terminal state is a reported recommendation. On every path, do NOT invoke frontend-design, mcp-builder, or any other implementation skill from here.
 
 **The stress-test gate is architectural-only.** Spike and bounded use a plain approve / needs-changes gate — offering an adversarial spec review for a two-sentence design is exactly the ceremony the router exists to remove.
@@ -219,35 +187,9 @@ Route on the answer. **Record the decision / Both** → this writes an ADR, so f
 
 ## Visual Companion
 
-A browser-based companion for showing mockups, diagrams, and visual options during brainstorming. Available as a tool — not a mode. Accepting the companion means it's available for questions that benefit from visual treatment; it does NOT mean every question goes through the browser.
-
 **Offering the companion (just-in-time):** Do NOT offer it upfront. Wait until a question would genuinely be clearer shown than told — a real mockup / layout / diagram question, not merely a UI *topic*. The first time that happens, offer it then for consent using your structured question tool. **This offer MUST be its own message.** Do not combine it with clarifying questions, context summaries, or any other content. If they decline, continue text-only and don't offer again unless they raise it.
 
-```json
-{
-  "questions": [{
-    "question": "This next part might be easier to show than describe. I can put together mockups, diagrams, and comparisons in a web browser as we go. This feature is still new and can be token-intensive. Want me to? (Requires opening a local URL)",
-    "header": "Visual",
-    "options": [
-      {"label": "Yes, use visuals", "description": "Open a browser companion for mockups and diagrams during brainstorming"},
-      {"label": "No, text only", "description": "Continue with text-based brainstorming in the terminal"}
-    ],
-    "multiSelect": false
-  }]
-}
-```
-
-Wait for the user's response before continuing. If they decline, proceed with text-only brainstorming.
-
-**Per-question decision:** Even after the user accepts, decide FOR EACH QUESTION whether to use the browser or the terminal. The test: **would the user understand this better by seeing it than reading it?**
-
-- **Use the browser** for content that IS visual — mockups, wireframes, layout comparisons, architecture diagrams, side-by-side visual designs
-- **Use the terminal** for content that is text — requirements questions, conceptual choices, tradeoff lists, A/B/C/D text options, scope decisions
-
-A question about a UI topic is not automatically a visual question. "What does personality mean in this context?" is a conceptual question — use the terminal. "Which wizard layout works better?" is a visual question — use the browser.
-
-If they agree to the companion, read the detailed guide before proceeding:
-`skills/brainstorming/visual-companion.md`
+**Read `visual-companion.md` (in this skill's directory) before offering the companion** — it holds the offer question and the per-question browser-or-terminal test.
 
 ## Integration
 
