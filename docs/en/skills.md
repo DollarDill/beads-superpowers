@@ -122,7 +122,7 @@ Iron Law: no production code without a failing test first - explicit failing-tes
 
 ### systematic-debugging
 
-**Trigger:** Any bug, test failure, or unexpected behavior - before proposing fixes.
+**Trigger:** Any bug, test failure (including flaky tests), or unexpected behavior - before proposing fixes, including a quick timeout or retry bump.
 
 Four-phase root cause analysis: observe, hypothesize, isolate, fix. Requires a confirmed root cause before any code change. Blocks "just try this and see."
 
