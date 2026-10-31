@@ -12,6 +12,8 @@ states exactly when to open each section below.
 # Manual bootstrap (8 steps)
 bd init --skip-agents                      # Creates empty .beads/
 bd dolt stop 2>/dev/null                   # Stop server if running
+# The rm -rf below deletes the embedded DB: run it ONLY if the `bd init` above just created it
+# (empty) — otherwise STOP and go to Path F (export first)
 DB_NAME=$(python3 -I -c "import json; print(json.load(open('.beads/metadata.json')).get('dolt_database','beads'))" 2>/dev/null || echo "beads")
 rm -rf ".beads/embeddeddolt/${DB_NAME:?DB_NAME unset — run the previous line in the same shell}/"     # Remove empty database
 cd .beads/embeddeddolt
@@ -90,8 +92,13 @@ install -d -m 700 ~/.beads-recovery
 rm -f ~/.beads-recovery/backup.jsonl
 bd export --all -o ~/.beads-recovery/backup.jsonl
 
-# Nuclear recovery
+# Nuclear recovery — stop the server first so nothing writes to .beads/ during the copy
 bd dolt stop 2>/dev/null     # server mode only
+
+# If that export FAILED (e.g. "database not found"), copy .beads/ before removing it —
+# never destroy it with neither an export nor a copy:
+cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)
+
 rm -rf .beads/
 bd bootstrap
 
@@ -103,6 +110,7 @@ bd import ~/.beads-recovery/backup.jsonl
 bd list
 bd memories
 
+# First tell the user where the backup and any beads-dir-* copy are, and keep them until they confirm.
 # Delete the backup as a separate step, only after `bd list` and `bd memories` show the restored issues and memories
 rm -f ~/.beads-recovery/backup.jsonl
 ```

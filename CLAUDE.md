@@ -178,7 +178,7 @@ This plugin uses `bd` (beads) for ALL task tracking.
 | requesting-code-review         | Dispatches code reviewer subagent                                                                                           |
 | receiving-code-review          | Anti-sycophancy review reception                                                                                            |
 | using-git-worktrees            | Isolated development branches                                                                                               |
-| finishing-a-development-branch | Merge/PR + Land the Plane (Step 6)                                                                                          |
+| finishing-a-development-branch | Merge/PR + Land the Plane (Step 7)                                                                                          |
 | document-release               | Post-ship documentation audit and sync                                                                                      |
 | project-init                   | Beads/Dolt DB setup, bootstrap, and recovery                                                                                |
 | dispatching-parallel-agents    | 2+ independent tasks without shared state                                                                                   |
