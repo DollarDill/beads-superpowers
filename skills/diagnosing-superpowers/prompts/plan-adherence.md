@@ -12,11 +12,12 @@ happened. "Plan" here means any agreed course of action, not git commits.
    `plans/`, `specs/`, `.internal/plans/`, `.internal/specs/`, or any file
    the human named), a todo-list record whose meaning was established in the
    case file, or any numbered checklist in assistant text. Quote each plan
-   step with its `path:line`. Then read the beads ledger recorded in the case file:
-   the transcript's `bd create` / `bd update --claim` / `bd close --reason`
-   calls, and the controller's snapshot labelled `current observation`.
-   Map each plan task to its bead and its close evidence. Do not run `bd`
-   yourself; the case file is the ledger record.
+   step with its `path:line`.
+   Then read the beads ledger recorded in the case file: the transcript's
+   `bd create` / `bd update --claim` / `bd close --reason` calls, and the
+   controller's snapshot labelled `current observation`.
+   Map each plan task to its bead and its close evidence.
+   Do not run `bd` yourself; the case file is the ledger record.
 2. Mark structural events between the plan and its execution: compaction
    events identified during discovery, resumes, aborted turns, and associated
    session dispatches. Note their line numbers; plan drift right after one of

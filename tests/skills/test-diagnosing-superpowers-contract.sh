@@ -317,6 +317,7 @@ pin "$P" '`bd update --claim`'
 pin "$P" '`bd close --reason`'
 pin "$P" 'snapshot labelled `current observation`'
 pin "$P" 'Map each plan task to its bead and its close evidence.'
+pin "$P" 'Do not run `bd` yourself; the case file is the ledger record.'
 pin "$P" 'a bead closed with no executing tool call'
 pin "$P" 'plan work tracked outside beads'
 # skill-timeline.md (A): namespace.
