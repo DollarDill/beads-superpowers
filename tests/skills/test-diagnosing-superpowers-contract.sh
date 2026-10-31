@@ -623,6 +623,73 @@ then
 fi
 # <<< T2
 # >>> T3 locate/workspace/beads pins
+# Locate, workspace, beads tracking, namespace (plan Task 3; spec §4.1, §4.3, §4.4, §4.7).
+# Each pinned sentence is one line in SKILL.md, so `grep -F` sees it whole.
+T3DESC='description: Use when a beads-superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn'"'"'t fire, "it took too long", "why is it so expensive", "what is it doing" — or wants to build a bug report for the beads-superpowers maintainer, for the current session or a past one identified by id or path, on any harness.'
+if [ "$(sed -n 3p "$S" 2>/dev/null)" != "$T3DESC" ]; then
+  echo "FAIL t3: SKILL.md:3 is not the exact fork description"; fail=1
+fi
+pin "$S" 'you do not diagnose beads-superpowers.'
+pin "$S" 'decides whether beads-superpowers changes.'
+# Workspace: private, outside any git work tree, issue/ emptied before it is filled.
+# shellcheck disable=SC2088  # a literal ~ is the pinned text, never expanded
+pin "$S" '~/.beads-superpowers/diagnosing-superpowers/<session-id>/'
+pin "$S" 'install -d -m 700'
+pin "$S" 'umask 077'
+pin "$S" 'rev-parse --is-inside-work-tree'
+pin "$S" '(file or directory)'
+pin "$S" 'If the location is inside a git work tree, git-HOME included, refuse and ask your partner for another location; this applies to a location they named too.'
+pin "$S" '`~/.beads-superpowers/.gitignore` containing `*`'
+pin "$S" 'Empty <workspace>/issue/ before filling it.'
+pin "$S" 'Without a shell, if issue/ already holds files, list them and ask your partner to remove them, or use a new issue-<n>/ directory; never scrub or show a directory you could not empty.'
+pin "$S" 'Empty <workspace>/approval/'
+pin "$S" 'holds unscrubbed transcript data'
+pin "$S" 'delete exactly that directory'
+# The workspace is emptied (step 2) before step 5 fills issue/.
+emp="$(grep -nF 'Empty <workspace>/issue/ before filling it.' "$S" | head -1 | cut -d: -f1)"
+fil="$(grep -nF 'issue/title.txt' "$S" | head -1 | cut -d: -f1)"
+if [ -z "$emp" ] || [ -z "$fil" ] || [ "$emp" -ge "$fil" ]; then
+  echo "FAIL t3: the empty-issue/ rule does not come before step 5 fills issue/"; fail=1
+fi
+# Ledger snapshot: read-only, right ledger only.
+pin "$S" 'bd list --parent <id> --status all'
+pin "$S" '`bd show <id>`'
+pin "$S" 'Never cd and never point --db at another project: a bd read there can migrate an unrelated database.'
+for lbl in '`current observation`' '`historical evidence`' '`unavailable: different project`' '`unavailable`'; do pin "$S" "$lbl"; done
+# Step beads (replace upstream "Create a todo per step").
+pin "$S" '`diagnosing-superpowers <session-id>`'
+pin "$S" '`bd import`'
+for t in '1 Problem intake' '2 Locate' '3 Triage' '4 Report' '5 GitHub issues' '6 Export' '7 Similar sessions'; do pin "$S" "\`$t\`"; done
+pin "$S" '`done` or `skipped: condition not met`'
+pin "$S" '`partner-named location, see case file`'
+pin "$S" 'Bead text never contains transcript content, problem-statement quotes, or anything in a redaction category.'
+pin "$S" 'Never run bd dolt push; landing the session stays with the session.'
+pin "$S" 'as `beads-superpowers:getting-up-to-speed` does'
+absent "$S" '\btodo\b' -i
+absent "$S" 'TodoWrite'
+# shellcheck disable=SC2088  # a literal ~ is the pinned text, never expanded
+absent "$S" '~/\.superpowers/'
+# shellcheck disable=SC2088  # a literal ~ is the pinned text, never expanded
+absent "$D/references" '~/\.superpowers/'
+# V+ additions: no-shell reading; Claude Code starting points only (no unverified harness rows).
+pin "$D/references/context-safety.md" 'Without a shell, use the harness'"'"'s file tools with line offsets and limits, and never read a whole file.'
+SD="$D/references/session-discovery.md"
+pin "$SD" 'Starting points (verify, never assume):'
+# shellcheck disable=SC2088  # a literal ~ is the pinned text, never expanded
+pin "$SD" '~/.claude/projects/<cwd-slug>/<session-id>.jsonl'
+pin "$SD" '<session-id>/subagents/agent-*.jsonl'
+pin "$SD" '*.meta.json'
+pin "$SD" '<session-id>/tool-results/'
+pin "$SD" 'so the bundle and the scrub cover it'
+if ! grep -qE 'Claude Code [0-9]+\.[0-9]+\.[0-9]+ \(verified 20[0-9]{2}-[0-9]{2}-[0-9]{2}\)' "$SD" 2>/dev/null; then
+  echo "FAIL t3: session-discovery.md has no stamped Claude Code row"; fail=1
+fi
+absent "$SD" '\.codex|opencode' -i
+for f in "$D/references/context-safety.md" "$SD"; do
+  if [ "$(grep -c '^<!-- beads-superpowers addition -->$' "$f" 2>/dev/null)" != 1 ]; then
+    echo "FAIL t3: $f needs exactly one V+ marker line"; fail=1
+  fi
+done
 # <<< T3
 # >>> T4 prompts/templates pins
 # Injection floor (spec §3 V+, D-5, S6): the analysts and the matcher read hostile transcript

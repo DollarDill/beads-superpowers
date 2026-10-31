@@ -1,6 +1,6 @@
 ---
 name: diagnosing-superpowers
-description: Use when a superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, "it took too long", "why is it so expensive", "what is it doing" — or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on any harness.
+description: Use when a beads-superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, "it took too long", "why is it so expensive", "what is it doing" — or wants to build a bug report for the beads-superpowers maintainer, for the current session or a past one identified by id or path, on any harness.
 ---
 
 # Diagnosing Superpowers
@@ -9,8 +9,8 @@ description: Use when a superpowers session went wrong and your human partner wa
 
 Pin down with your human partner what went wrong in a session, read the
 transcripts on disk, and report what happened with evidence. You report;
-you do not diagnose superpowers. Whoever triages the bundle or the issue
-decides whether superpowers changes.
+you do not diagnose beads-superpowers. Whoever triages the bundle or the
+issue decides whether beads-superpowers changes.
 
 **Core principle:** Every finding cites `path:line`. No citation, no
 finding. Every number comes from the transcript or from a command you ran,
@@ -18,7 +18,9 @@ never from memory.
 
 ## Workflow
 
-Create a todo per step. Steps 5–7 run only on their stated condition.
+Track the steps in beads, as `beads-superpowers:brainstorming` does: once step 2 fixes the session id and workspace, `bd create` the session bead `diagnosing-superpowers <session-id>`, then `bd import` its step beads: `1 Problem intake`, `2 Locate`, `3 Triage`, `4 Report` up front; `5 GitHub issues`, `6 Export`, `7 Similar sessions` when their condition fires. Steps 5–7 run only on their stated condition.
+Close a step bead with reason `done` or `skipped: condition not met`. A bead's description is exactly the workspace path (as `~/…`) when under `~/.beads-superpowers/`, else `partner-named location, see case file`.
+Without bd (missing, no `.beads`, or no shell), keep the steps as a checklist in your response, as `beads-superpowers:getting-up-to-speed` does.
 
 1. **Problem intake.** Ask one question at a time until you can write a
    statement naming the session(s), the turn range if known, what your
@@ -29,10 +31,21 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
 2. **Locate.** Resolve each session to verified absolute filesystem paths using
    `references/session-discovery.md`. Confirm a past session by quoting its
    first prompt and timestamp, and list every candidate you rejected with the
-   reason, or "none". Enumerate subagent transcripts. Create
-   `~/.superpowers/diagnosing-superpowers/<session-id>/`, tell your
-   partner the path, and fill `templates/case.md` there, following its
-   provenance rules for environment and skill observations.
+   reason, or "none". Enumerate subagent transcripts. Create the workspace,
+   `~/.beads-superpowers/diagnosing-superpowers/<session-id>/` or a location
+   your partner names, tell your partner the path, and fill `templates/case.md`
+   there, following its provenance rules for environment and skill observations.
+   - **Workspace.** Create it with `install -d -m 700`; write under `umask 077`.
+     Before writing into it, run `git -C "<dir>" rev-parse --is-inside-work-tree` (absolute `<dir>`; `true` means inside); without a shell, Glob for a `.git` entry (file or directory) in the directory and each ancestor.
+     If the location is inside a git work tree, git-HOME included, refuse and ask your partner for another location; this applies to a location they named too.
+     For the default location only, create `~/.beads-superpowers/.gitignore` containing `*` if absent; never overwrite it.
+     Empty <workspace>/issue/ before filling it. Empty <workspace>/approval/ with it.
+     Without a shell, if issue/ already holds files, list them and ask your partner to remove them, or use a new issue-<n>/ directory; never scrub or show a directory you could not empty.
+     At the end, state the path, say it holds unscrubbed transcript data, and offer to delete exactly that directory, on an explicit yes only.
+   - **Beads ledger.** You, never an analyst, record a read-only snapshot in the case file, labelled `current observation`: `bd show <id>` and `bd list --parent <id> --status all` (read `bd <cmd> --help` first) for the epic and plan beads the transcript or your partner names, only if the diagnosed session's cwd is the current project.
+     Never cd and never point --db at another project: a bd read there can migrate an unrelated database.
+     Otherwise reconstruct the ledger from the transcript's own `bd` calls as `historical evidence`, and write the live snapshot as `unavailable: different project`.
+     Never run `bd dolt` or any bd write except the step beads. No bd or no `.beads`: the section reads `unavailable`; proceed.
 3. **Triage.** Read the region around the reported problem yourself. Then
    dispatch one analyst subagent per dimension in parallel, each given the
    case file path, `prompts/analyst-common.md`, and one dimension file from
@@ -153,6 +166,7 @@ yourself in step 3 and which findings to lead with in the verdict.
 - **Independent audit.** The auditor is a fresh-context subagent given only BUNDLE and the two lists — never the controller, a fork, or a forked-context agent, which inherit the unscrubbed originals. The scrubber must be able to write files; if it cannot, fail closed. After 3 rounds without CLEAN, stop: show the MISSED descriptions, ask your partner to classify, and send nothing off the machine.
 - **No subagents, no export.** Where no subagent can be dispatched, analyse in-session one dimension at a time, but refuse the issue or comment draft and the bundle, and say why: the audit's value is its independence.
 - **Refusal hand-off.** On any fail-closed refusal, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link, which carries no transcript content.
+- **Beads and workspace.** Bead text never contains transcript content, problem-statement quotes, or anything in a redaction category. Never run bd dolt push; landing the session stays with the session. The workspace stays private and outside any git work tree (step 2).
 
 ## Red Flags
 
