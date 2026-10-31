@@ -1,10 +1,13 @@
 # Exact-line allow-list for skills/diagnosing-superpowers/ — read by
 # tests/skills/test-diagnosing-superpowers-contract.sh (T2 region).
 #
-# Every line under the skill that could reach the network or name a target (gh as a command word,
-# curl, wget, glab, hub, ://, a domain name, github.com, GH_*, --hostname, --repo, repo:, repos/, an owner/slug of
-# beads-superpowers or superpowers, and every continuation line of such a line) must equal one
-# entry below for that file, with only leading and trailing whitespace ignored.
+# Every line under the skill that could reach the network or name a target must equal one entry
+# below for that file, with only leading and trailing whitespace ignored. Detected: a network command
+# word (gh, curl, wget, glab, hub, ssh, scp, sftp, nc, ncat, netcat, socat, telnet, mail, mailx,
+# sendmail, rsync, ftp), /dev/tcp|udp/, ://, a scheme without //, a protocol-relative //host, a domain
+# name, an IPv4 or IPv6 literal, github.com, GH_*, --hostname, --repo, -R owner/repo, repo:, repos/,
+# an owner/slug of beads-superpowers or superpowers, source/. of a path, and every continuation of
+# such a line. The test also pins every fenced block of references/github-issues.md byte-for-byte.
 # A new line, or ANY change to a listed line — even a benign rewording — fails the contract until
 # the exact new text is added here with a reason. That is deliberate (spec §4.2).
 #
@@ -12,9 +15,12 @@
 # entry "> <file>|<count>|<exact line>": <file> relative to skills/diagnosing-superpowers/, and
 # <count> the exact number of times the line occurs in that file. An entry that matches nothing
 # fails as stale. Every other non-blank line is a "#" comment; a blank line ends a reason.
-# Assignments to W, S, n, HOME, PATH (and any variable an entry expands) are detected too.
+# Assignments to W, S, n, HOME, PATH (and any variable an entry expands) are detected too:
+# VAR=, export/unset, read, for, printf -v, mapfile/readarray, (( )), ${VAR:=}, getopts, let.
 # Threat model (USER DECISION 2026-10-31): plain and accidental forms only; deliberate
-# obfuscation and other exfiltration tools are for code review and Task 11's security review.
+# obfuscation, and tools not listed above, are for code review and Task 11's security review.
+# Dotted names ending .md/.txt/.json/.jsonl are not treated as domains (they are the skill's own
+# file names), so a bare "evil.md" host mention is not detected; that is accepted under this model.
 
 # ===== Task 2: SKILL.md (step 5, Hard rules) =====
 

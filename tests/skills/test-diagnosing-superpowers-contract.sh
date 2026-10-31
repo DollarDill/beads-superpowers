@@ -492,26 +492,33 @@ fi
 # Deliberate obfuscation and exfiltration through other tools are out of scope for a static check;
 # code review and D's security review (Task 11) own those.
 #
-# Exact-line allow-list (spec §4.2). Detected lines: gh, curl, wget, glab or hub as a command word,
-# ://, a scheme, a domain name (any dotted name not ending .md/.txt/.json/.jsonl), an IPv4 address,
-# a protocol-relative //host, github.com, GH_*, --hostname, --repo, repo:, repos/, an owner/slug of
-# beads-superpowers or superpowers, every continuation of such a line, and every assignment
-# (VAR=, export/local/readonly/declare, read, for … in) to a variable the approved lines expand
-# or the commands rely on (W, S, n, HOME, PATH). Each detected line, outer whitespace stripped,
-# must match an entry `> <file>|<count>|<line>`: the same file, and exactly <count> occurrences
-# there. An entry matching nothing fails (stale), an entry needs a non-empty `# why:` directly
-# above it, and the skill tree must be UTF-8 with no symlinks. A new line, or ANY change to a
-# listed one — even a benign rewording — FAILS until listed with a reason; that is the point.
-# Content only: the checkout path never influences it. Each task adds its own entries.
+# Exact-line allow-list (spec §4.2). Detected lines: a command word (gh, curl, wget, glab, hub,
+# ssh, scp, sftp, nc, ncat, netcat, socat, telnet, mail, mailx, sendmail, rsync, ftp), /dev/tcp|udp/,
+# ://, a scheme without //, a protocol-relative //host, a domain name (any dotted name not ending
+# .md/.txt/.json/.jsonl — so a bare "evil.md" mention is not detected), an IPv4 or IPv6 literal,
+# github.com, GH_*, --hostname, --repo, -R owner/repo, repo:, repos/, an owner/slug of
+# beads-superpowers or superpowers, source/. of a path, every continuation of such a line, and every
+# assignment to a variable the approved lines expand or the commands rely on (W, S, n, HOME, PATH):
+# VAR=, export/readonly/declare/typeset/local/unset, read, for … in, printf -v, mapfile/readarray,
+# (( VAR = )), ${VAR:=}, getopts, let. Each detected line, outer whitespace stripped, must match an
+# entry `> <file>|<count>|<line>`: the same file, and exactly <count> occurrences there. An entry
+# matching nothing fails (stale), an entry needs a non-empty `# why:` directly above it, the skill
+# tree must be UTF-8 with no symlinks, and every fenced block in references/github-issues.md is
+# pinned byte-for-byte. A new line, or ANY change to a listed one — even a benign rewording — FAILS
+# until listed with a reason; that is the point. Content only: the checkout path never influences
+# it. Each task adds its own entries.
 APPROVED="$ROOT/tests/skills/diagnosing-superpowers-approved-commands.txt"
 if ! python3 -I - "$D" "$APPROVED" <<'PYEOF'
 import os, re, sys
 DETECT = re.compile(
-    r"(?<![A-Za-z0-9_.-])(?:gh|curl|wget|glab|hub)(?![A-Za-z0-9_-])"
+    r"(?<![A-Za-z0-9_.-])(?:gh|curl|wget|glab|hub|ssh|scp|sftp|nc|ncat|netcat|socat|telnet|mail|mailx"
+    r"|sendmail|rsync|ftp)(?![A-Za-z0-9_-])|/dev/(?:tcp|udp)/"
     r"|://|github\.com|\bGH_[A-Z_]+|--hostname|--repo|\brepo:|\brepos/"
     r"|(?<![A-Za-z0-9_.-])[A-Za-z0-9_-]+/(?:beads-superpowers|superpowers)(?![A-Za-z0-9_-])"
     r"|\b(?:[A-Za-z0-9-]+\.)+(?!(?:md|txt|json|jsonl)\b)[A-Za-z]{2,24}\b"
-    r"|\b[0-9]{1,3}(?:\.[0-9]{1,3}){3}\b|(?<![A-Za-z0-9_.-])(?:https?|ftp|wss?):|(?<![:A-Za-z0-9])//[A-Za-z0-9-]+\.", re.I)
+    r"|\b[0-9]{1,3}(?:\.[0-9]{1,3}){3}\b|(?<![A-Za-z0-9_.-])(?:https?|ftp|wss?):|(?<![:A-Za-z0-9])//[A-Za-z0-9-]+\."
+    r"|\[[0-9A-Fa-f]*:[0-9A-Fa-f:.]*\]|(?<![A-Za-z0-9_:])[0-9A-Fa-f]{0,4}::(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?(?![A-Za-z0-9_:])"
+    r"|(?:^|\s)-R\s*[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+|\bsource\s+[\"'$~./]|^\s*\.\s+[\"'$~./]", re.I)
 root, listpath = sys.argv[1], sys.argv[2]
 bad, entries, why = [], {}, False
 try:
@@ -546,7 +553,11 @@ alt = "|".join(sorted(re.escape(v) for v in names))
 ASSIGN = re.compile(
     r"(?<![A-Za-z0-9_])(?:(?:export|local|readonly|declare|typeset)\s+(?:-[A-Za-z]+\s+)*)?(?:%s)\+?="
     r"|\bread\s+(?:-[A-Za-z]+\s+)*(?:[A-Za-z_][A-Za-z0-9_]*\s+)*(?:%s)\b"
-    r"|\bfor\s+(?:%s)\s+in\b" % (alt, alt, alt))
+    r"|\bfor\s+(?:%s)\s+in\b"
+    r"|\b(?:export|readonly|declare|typeset|local|unset)\s+(?:-[A-Za-z]+\s+)*(?:%s)\b"
+    r"|\bprintf\s+(?:-[A-Za-z]+\s+)*-v\s*(?:%s)\b|\b(?:mapfile|readarray)\b"
+    r"|\(\(\s*(?:%s)\s*(?:[-+*/%%&|^]|<<|>>)?=|\$\{(?:%s):?=|\bgetopts\s+\S+\s+(?:%s)\b|\blet\s+(?:%s)\b"
+    % (alt, alt, alt, alt, alt, alt, alt, alt, alt))
 seen = {}
 for dirpath, dirs, files in os.walk(root):
     for d in dirs:
@@ -572,6 +583,33 @@ for dirpath, dirs, files in os.walk(root):
                 seen[key] = seen.get(key, 0) + 1
                 if key not in entries:
                     bad.append("%s:%d: %s" % (rel, n, raw.strip()))
+# Every fenced block in references/github-issues.md is pinned byte-for-byte (fence lines included),
+# so no line can be added to, removed from, moved within or changed in a filing, approval, search or
+# auth block. Changing a block on purpose means updating its sha256 here, in review.
+BLOCK_FILE = "references/github-issues.md"
+BLOCK_SHA = [
+    "e4b329db3c291bc8996508ec256ec76738b3c5fd08c7f47425f908108ca3f7fe",
+    "046f4bd967bfb27f386c5ad93c68b32baf5c96304ca287173fcf6c3de9f9d34e",
+    "373a83ff2bad6fd4c76da3756dbadb80a2f0aa3e0996dfab726703aa69877bad",
+    "585e69c509b53e9d3ce3f8b57027cf782acc47c0aff412ba5faf45c436e008ad",
+    "d9214bd881be7c3ead9d2e84c888a06664c32e4fc36a2fb832f03daa37bac7d1",
+    "360d80435221e93f5b786ada18d86f3348431b8ff5815e3823b02eb7f897b097",
+    "3894a091ab922ed5f56c5789f16b4d4372704e60b9cd578fbef50480caafe0da",
+    "e33cac36fdeedc0de9706d98ccfce3e91ac3863d84c8031795ab582e4ea33ba9",
+    "af5555df2908fa5c20b670980f0a08835afc72d1188d017cb9ed4ea260e6a16f",
+]
+try:
+    gtext = open(os.path.join(root, BLOCK_FILE), "rb").read().decode("utf-8")
+except (OSError, UnicodeDecodeError):
+    gtext = ""
+import hashlib
+got_blocks = re.findall(r"^```[^\n]*\n.*?^```[ \t]*$", gtext, re.S | re.M)
+got_sha = [hashlib.sha256(b.encode("utf-8")).hexdigest() for b in got_blocks]
+if len(got_sha) != len(BLOCK_SHA):
+    bad.append("%s: %d fenced blocks, expected %d" % (BLOCK_FILE, len(got_sha), len(BLOCK_SHA)))
+for k, (g, w) in enumerate(zip(got_sha, BLOCK_SHA), 1):
+    if g != w:
+        bad.append("%s: fenced block %d changed (sha256 %s)" % (BLOCK_FILE, k, g[:16]))
 for (rel, line), want in entries.items():
     got = seen.get((rel, line), 0)
     if got != want:
