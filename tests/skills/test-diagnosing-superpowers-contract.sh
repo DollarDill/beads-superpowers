@@ -645,6 +645,17 @@ pin "$S" 'Without a shell, if issue/ already holds files, list them and ask your
 pin "$S" 'Empty <workspace>/approval/'
 pin "$S" 'holds unscrubbed transcript data'
 pin "$S" 'delete exactly that directory'
+# Fix round 1 (review): private parents, fail-closed git check, deletion scope, mutation-surviving phrases.
+pin "$S" 'Set `umask 077` first, then create it with `install -d -m 700`'
+um="$(python3 -I -c 'import sys; t=open(sys.argv[1],encoding="utf-8").read(); u=t.find("umask 077"); i=t.find("install -d -m 700"); print(1 if 0 <= u < i else 0)' "$S" 2>/dev/null)"
+if [ "$um" != 1 ]; then echo "FAIL t3: umask 077 is not set before install -d -m 700"; fail=1; fi
+pin "$S" 'only a `not a git repository` error means outside; `true`, `false` or any other error counts as inside.'
+pin "$S" 'Without git or a shell, Glob'
+pin "$S" 'in the directory and each ancestor'
+pin "$S" 'For the default location only'
+pin "$S" 'if absent; never overwrite it'
+pin "$S" 'a new `<session-id>/` inside a location your partner names'
+pin "$S" 'on an explicit yes only; never offer the named location or any directory above the workspace.'
 # The workspace is emptied (step 2) before step 5 fills issue/.
 emp="$(grep -nF 'Empty <workspace>/issue/ before filling it.' "$S" | head -1 | cut -d: -f1)"
 fil="$(grep -nF 'issue/title.txt' "$S" | head -1 | cut -d: -f1)"
@@ -655,6 +666,10 @@ fi
 pin "$S" 'bd list --parent <id> --status all'
 pin "$S" '`bd show <id>`'
 pin "$S" 'Never cd and never point --db at another project: a bd read there can migrate an unrelated database.'
+pin "$S" 'Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--repo` or `BEADS_DIR`.'
+pin "$S" 'You, never an analyst'
+pin "$S" "only if the diagnosed session's cwd is the current project"
+pin "$S" 'Never run `bd dolt` or any bd write except the step beads'
 for lbl in '`current observation`' '`historical evidence`' '`unavailable: different project`' '`unavailable`'; do pin "$S" "$lbl"; done
 # Step beads (replace upstream "Create a todo per step").
 pin "$S" '`diagnosing-superpowers <session-id>`'

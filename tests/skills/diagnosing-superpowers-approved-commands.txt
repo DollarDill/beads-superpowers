@@ -133,3 +133,7 @@
 > references/github-issues.md|1|A comment without `gh` is pasted by your partner from the scrubbed
 
 # ===== Task 3: add workspace and beads entries here, each with a non-empty "# why:" =====
+
+# why: prose; forbids every bd flag and env var that points bd at another project's database
+# (--repo here is bd create's routing flag, not a GitHub target). Runs nothing.
+> SKILL.md|1|Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--repo` or `BEADS_DIR`.

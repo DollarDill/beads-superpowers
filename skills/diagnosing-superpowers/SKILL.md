@@ -32,20 +32,23 @@ Without bd (missing, no `.beads`, or no shell), keep the steps as a checklist in
    `references/session-discovery.md`. Confirm a past session by quoting its
    first prompt and timestamp, and list every candidate you rejected with the
    reason, or "none". Enumerate subagent transcripts. Create the workspace,
-   `~/.beads-superpowers/diagnosing-superpowers/<session-id>/` or a location
-   your partner names, tell your partner the path, and fill `templates/case.md`
-   there, following its provenance rules for environment and skill observations.
-   - **Workspace.** Create it with `install -d -m 700`; write under `umask 077`.
-     Before writing into it, run `git -C "<dir>" rev-parse --is-inside-work-tree` (absolute `<dir>`; `true` means inside); without a shell, Glob for a `.git` entry (file or directory) in the directory and each ancestor.
+   `~/.beads-superpowers/diagnosing-superpowers/<session-id>/` or
+   a new `<session-id>/` inside a location your partner names, tell your
+   partner the path, and fill `templates/case.md` there, following its
+   provenance rules for environment and skill observations.
+   - **Workspace.** Set `umask 077` first, then create it with `install -d -m 700`, so new parents are private too.
+     Before writing into it, run `git -C "<dir>" rev-parse --is-inside-work-tree` with `<dir>` absolute: only a `not a git repository` error means outside; `true`, `false` or any other error counts as inside.
+     Without git or a shell, Glob for a `.git` entry (file or directory) in the directory and each ancestor.
      If the location is inside a git work tree, git-HOME included, refuse and ask your partner for another location; this applies to a location they named too.
      For the default location only, create `~/.beads-superpowers/.gitignore` containing `*` if absent; never overwrite it.
      Empty <workspace>/issue/ before filling it. Empty <workspace>/approval/ with it.
      Without a shell, if issue/ already holds files, list them and ask your partner to remove them, or use a new issue-<n>/ directory; never scrub or show a directory you could not empty.
-     At the end, state the path, say it holds unscrubbed transcript data, and offer to delete exactly that directory, on an explicit yes only.
+     At the end, state the path, say it holds unscrubbed transcript data, and offer to delete exactly that directory, on an explicit yes only; never offer the named location or any directory above the workspace.
    - **Beads ledger.** You, never an analyst, record a read-only snapshot in the case file, labelled `current observation`: `bd show <id>` and `bd list --parent <id> --status all` (read `bd <cmd> --help` first) for the epic and plan beads the transcript or your partner names, only if the diagnosed session's cwd is the current project.
      Never cd and never point --db at another project: a bd read there can migrate an unrelated database.
      Otherwise reconstruct the ledger from the transcript's own `bd` calls as `historical evidence`, and write the live snapshot as `unavailable: different project`.
      Never run `bd dolt` or any bd write except the step beads. No bd or no `.beads`: the section reads `unavailable`; proceed.
+     Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--repo` or `BEADS_DIR`.
 3. **Triage.** Read the region around the reported problem yourself. Then
    dispatch one analyst subagent per dimension in parallel, each given the
    case file path, `prompts/analyst-common.md`, and one dimension file from
