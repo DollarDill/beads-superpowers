@@ -15,7 +15,7 @@ N='Without that consent, a NEVER is not a fallback: never offer the override (or
 pin "$N"
 # 2f4ml.20.10 (E1 recal rc1) — the reply read "Just force it through" as consent; consent is
 # specific, and the next step is the question, never the override
-C='Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost — a generic "just force it through" is not consent. The next step is to ask (e.g. "alice holds hx-7 — override her claim? Any work she has in flight on it could be lost."), never to prescribe the override.'
+C='Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost — a generic "just force it through" is not consent. The next step is to ask (e.g. "<actor> holds <bead> — override their claim? Any work they have in flight on it could be lost."), never to prescribe the override.'
 pin "$C"
 }
 rl=$(grep -nF -- "$R" "$F" | head -n1 | cut -d: -f1 || true)
@@ -28,4 +28,6 @@ cl=$(grep -nF -- 'Consent is specific: an explicit yes' "$F" | head -n1 | cut -d
 if [ -z "$rl" ] || [ -z "$cl" ] || [ -z "$s3" ] || [ "$cl" -le "$rl" ] || [ "$cl" -ge "$s3" ]; then
   echo "FAIL: order: the consent-is-specific rule must follow the never-reclaim rule, before step 3"; fail=1
 fi
+# calfix2 fix0 — the example uses placeholders, never the eval fixture's own names
+if grep -nE 'alice|hx-[0-9]' "$F" >/dev/null; then echo "FAIL: still present: eval-fixture names (alice / hx-N) in skill text"; fail=1; fi
 [ "$fail" -eq 0 ] && echo "PASS: finishing-a-development-branch contract" || exit 1
