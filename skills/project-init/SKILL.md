@@ -52,6 +52,8 @@ The first bd command after upgrading runs the in-place v53→v66 schema migratio
 
 This Iron Law is the Production-Grade Doctrine applied to your data ledger: never take the shortcut that accepts catastrophic, irreversible risk.
 
+**A NEVER is not a fallback.** Never offer `bd init --force` or installing v1.2.0/v1.2.1 as a fallback, an alternative, "your call", or something you will rethink given a reason; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.
+
 | Action | Safe? | Use When |
 |--------|-------|----------|
 | `bd init` | ✅ Safe | Fresh project, no existing .beads/ |
