@@ -26,7 +26,7 @@ A design your partner hands over as already approved is the agreed understanding
 
 **Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply — no purpose question.
 
-On the bounded path the agreed understanding is carried in the task bead's description; on the architectural path, in the spec. Check proposed features and technical choices against that understanding.
+A spike's agreed understanding lives in its in-chat probe. On the bounded path the agreed understanding is carried in the task bead's description; on the architectural path, in the spec. Check proposed features and technical choices against that understanding.
 
 **Question style:** discrete choices (approaches, section approvals, gates) use your structured question tool; purpose and intent questions are open-ended.
 
@@ -39,7 +39,7 @@ Before taking any implementation action, including invoking an implementation sk
 
 A reply approves the stage actually presented. Approval of an idea or feature scope does not approve artifacts that do not exist yet. Resume at the earliest incomplete stage; do not turn one approval into permission to skip the rest of the selected path. Read-only project exploration is allowed while those prerequisites remain incomplete.
 
-A bounded change may need only two sentences in chat; a new todo-list project is architectural and needs the written spec and planning handoffs.
+Nothing is "too simple to need approval". A bounded change may need only two sentences in chat; a new todo-list project is architectural and needs the written spec and planning handoffs.
 
 The ceremony scales with the task; the approval gate never does — what scales with simplicity is the artifact, never the approval.
 </HARD-GATE>
@@ -50,7 +50,7 @@ The ceremony scales with the task; the approval gate never does — what scales 
 
 Classify once intent is clear (step 4 above) and say the classification out loud — "this looks bounded, so I'll present a short design here rather than write a spec" — so your human partner can override it:
 
-- **Spike** — a feasibility question about this project ("can we build or change X here?", "quick and dirty is fine"), answered by probing the codebase, whose output is an answer, not code you keep. Present the question and what you'll try in 2–3 sentences, get a nod, then find out as cheaply as correctness allows. No spec file, no plan document. Report findings as a recommendation; anything you built stays labeled throwaway. General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development. No session bead needed; file one only if the spike produced something worth keeping.
+- **Spike** — a feasibility question about this project ("can we build or change X here?", "quick and dirty is fine"), answered by probing the codebase, whose output is an answer, not code you keep. Explore just enough context to frame the probe. Present the question and what you'll try in 2–3 sentences, get a nod, then find out as cheaply as correctness allows. No spec file, no plan document. Report findings as a recommendation; anything you built stays labeled throwaway. General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development. No session bead needed; file one only if the spike produced something worth keeping.
 - **Bounded** — a well-scoped change to code that already exists in this repo: a new flag, a small endpoint, a one-file fix. Understanding the kind of app is not enough — bounded means the flow you are changing is already here to read. If there is no existing flow to change, the task is not bounded. Ask the clarifying questions that matter, present a short design IN CHAT (a few sentences to a few short paragraphs), and STOP. Implementation starts only after your human partner says yes — a bounded task's approval is as hard a gate as an architectural one. **File ONE task bead at approval carrying the approved design in its description**; that bead is the tracking unit. No spec file, no plan document, and `writing-plans` is skipped.
 - **Architectural** — new projects, new subsystems, changes that restructure how components fit together or alter interfaces others depend on. Follow the full process: questions, approaches, sectioned design, written spec, then the writing-plans skill.
 
@@ -129,12 +129,7 @@ Classify once intent is clear, announce the path, then work its steps.
 - Cover: architecture, components, data flow, error handling, security, testing
 - Be ready to go back and clarify if something doesn't make sense
 
-**Design for isolation and clarity:**
-
-- Break the system into smaller units that each have one clear purpose, communicate through well-defined interfaces, and can be understood and tested independently
-- For each unit, you should be able to answer: what does it do, how do you use it, and what does it depend on?
-- Can someone understand what a unit does without reading its internals? Can you change the internals without breaking consumers? If not, the boundaries need work.
-- Smaller, well-bounded units are also easier for you to work with - you reason better about code you can hold in context at once, and your edits are more reliable when files are focused. When a file grows large, that's often a signal that it's doing too much.
+**Read `references/designing-units.md` (in this skill's directory) before splitting the design into units** — one purpose per unit, clear interfaces, focused files.
 
 **Working in existing codebases:**
 

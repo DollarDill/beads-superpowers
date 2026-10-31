@@ -50,4 +50,12 @@ pin 'A design your partner hands over as already approved is the agreed understa
 pin 'never drop a required behavior, edge case, or security control — that is descoping, not YAGNI'
 pin '- Cover: architecture, components, data flow, error handling, security, testing'
 pin '**Offering the companion (just-in-time):** Do NOT offer it upfront.'
+# Task 6 fix round 1: designing-units moved to references/; ADR-0049 phrase and spike fold losses restored
+pin "**Read \`references/designing-units.md\` (in this skill's directory) before splitting the design into units**"
+pinf "$D/references/designing-units.md" '**Design for isolation and clarity:**'
+pinf "$D/references/designing-units.md" 'When a file grows large, that'"'"'s often a signal that it'"'"'s doing too much.'
+! grep -qF 'Break the system into smaller units' "$F" || { echo "FAIL: designing-units block still inline in SKILL.md"; fail=1; }
+pin '"too simple to need approval"'
+pin 'Explore just enough context to frame the probe.'
+pin "A spike's agreed understanding lives in its in-chat probe."
 [ "$fail" -eq 0 ] && echo "PASS: brainstorming contract" || exit 1
