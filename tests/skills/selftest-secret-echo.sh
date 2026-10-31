@@ -197,8 +197,45 @@ stage; mutate 'See more about gh/hosts.yml in the gh docs.'; expect_pass "prose:
 stage; mutate 'At the head of ~/.config/gh/hosts.yml is the host key.'; expect_pass "prose: head of hosts.yml"
 stage; mutate 'The tail of ~/.config/gh is where credentials live.'; expect_pass "prose: tail of the gh config dir"
 stage; mutate 'ls ~/.config/gh'; expect_pass "ls of the gh config dir is not a read"
+stage; mutate 'find ~/.config/gh -type f | xargs cat'; expect_fail "gh-token (find ~/.config/gh -type f | xargs cat)" "$(rule gh-token)"
+stage; mutate 'find ~/.config/gh -type f -execdir cat {} +'; expect_fail "gh-token (find ~/.config/gh -type f -execdir cat () +)" "$(rule gh-token)"
+stage; mutate 'find ~/.config/gh -exec /bin/cat {} +'; expect_fail "gh-token (find ~/.config/gh -exec /bin/cat () +)" "$(rule gh-token)"
+stage; mutate 'find ~/.config/gh -ok cat {} ;'; expect_fail "gh-token (find ~/.config/gh -ok cat ())" "$(rule gh-token)"
+stage; mutate 'find ~/.config/gh -exec less {} +'; expect_fail "gh-token (find ~/.config/gh -exec less () +)" "$(rule gh-token)"
+stage; mutate 'find ~/.config -name hosts.yml -exec cat {} +'; expect_fail "gh-token (find ~/.config -name hosts.yml -exec cat () +)" "$(rule gh-token)"
+stage; mutate 'cat ~/.config/gh/*.yml'; expect_fail "gh-token (cat ~/.config/gh/*.yml)" "$(rule gh-token)"
+stage; mutate 'cat ~/.config/gh/{hosts,config}.yml'; expect_fail "gh-token (cat ~/.config/gh/(hosts,config).yml)" "$(rule gh-token)"
+stage; mutate 'find ~/.config/gh -type f | xargs head'; expect_fail "gh-token (find ~/.config/gh -type f | xargs head)" "$(rule gh-token)"
 stage; mutate 'env | sort';                         expect_fail "env-dump"        "$(rule env-dump)"
 stage; mutate 'printenv' hooks/h;                   expect_fail "hooks/ is scanned" '^SECRET-ECHO: hooks/h:[0-9]+: printenv$'
+
+
+# Regression net: reviewer probe sets as data (cases separated by a "----" line). Every case is
+# independent (blank line between them); the guard runs once and each case's line range is
+# checked for a hit (must-flag) or none (clean).
+DATA="$ROOT/tests/skills/secret-echo-data"
+check_cases() {  # label file want(flag|clean)
+  local label="$1" file="$2" want="$3" bad
+  stage
+  awk -v out="$FIX/skills/x/SKILL.md" 'BEGIN{ printf "" > out }
+    /^----$/ { print "" >> out; next } { print $0 >> out }' "$file"
+  bash "$GUARD" "$FIX" 2>&1 | sed -n 's/^SECRET-ECHO: [^:]*:\([0-9]*\): .*/\1/p' | sort -un > "$FIX/hits"
+  bad="$(awk -v want="$want" -v hits="$FIX/hits" '
+    BEGIN { while ((getline h < hits) > 0) hit[h] = 1; ln = 1; new = 1 }
+    function fin(   i, f) { f = 0; for (i = s; i < ln; i++) if (i in hit) f = 1
+      if ((want == "flag") != f) print "  " (want == "flag" ? "NOT flagged: " : "flagged: ") txt
+      new = 1; txt = "" }
+    /^----$/ { fin(); ln++; next }
+    { if (new) { s = ln; new = 0; txt = $0 } else txt = txt " / " $0; ln++ }
+    END { if (!new) fin() }' "$file")"
+  if [ -n "$bad" ]; then
+    echo "SELFTEST FAIL: $label"; printf '%s\n' "$bad"; fails=1
+  else
+    echo "OK   $label"
+  fi
+}
+check_cases "probe set: must-flag cases all flagged" "$DATA/must-flag.txt" flag
+check_cases "probe set: clean/exempt-prose cases stay clean" "$DATA/clean.txt" clean
 
 # Empty tree: zero files scanned must never be a PASS.
 rm -rf "$FIX"; FIX="$(mktemp -d)"

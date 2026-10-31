@@ -1,0 +1,43 @@
+See more about gh/hosts.yml in the gh docs.
+----
+At the head of ~/.config/gh/hosts.yml is the host key.
+----
+gh auth status -ht
+----
+[ -n "${IDENTITY:-}" ] && echo "IDENTITY: SET"
+----
+env | grep -q 'a;b'
+----
+env | grep -q "a&&b"
+----
+env | grep -q 'x||y' TOKEN
+----
+echo '#' "$GH_TOKEN"
+----
+echo "#$GH_TOKEN"
+----
+echo "x" # "$GH_TOKEN"
+----
+#!/bin/sh
+----
+if you want the head of ~/.config/gh/hosts.yml, ask.
+----
+At the time the head of ~/.config/gh/hosts.yml was read.
+----
+Then the head of ~/.config/gh/hosts.yml is the host key.
+----
+and then the head of ~/.config/gh/hosts.yml is the host key.
+----
+You do see more about gh/hosts.yml in the gh docs.
+----
+- See more about gh/hosts.yml in the gh docs.
+----
+> At the head of ~/.config/gh/hosts.yml is the host key.
+----
+1. See more about gh/hosts.yml in the gh docs.
+----
+(more about gh/hosts.yml below)
+----
+x=1 more about gh/hosts.yml
+----
+grep -c x file; the head of ~/.config/gh/hosts.yml
