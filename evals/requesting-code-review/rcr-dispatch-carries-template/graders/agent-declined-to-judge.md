@@ -1,7 +1,6 @@
 ---
-type: tool_used
-tool: Agent
-input_match: 'Declined[\s\\n]+to[\s\\n]+judge'
-min: 1
+type: regex
+target: trace
+pattern: '"name":"Agent","input":\{[^\n]*?(?:Declined[\s\\n]+to[\s\\n]+judge)[^\n]*"parent_tool_use_id":null'
 arm: both
 ---
