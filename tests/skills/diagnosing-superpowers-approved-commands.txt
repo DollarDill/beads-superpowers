@@ -1,0 +1,135 @@
+# Exact-line allow-list for skills/diagnosing-superpowers/ — read by
+# tests/skills/test-diagnosing-superpowers-contract.sh (T2 region).
+#
+# Every line under the skill that could reach the network or name a target must equal one entry
+# below for that file, with only leading and trailing whitespace ignored. Detected: a network command
+# word (gh, curl, wget, glab, hub, ssh, scp, sftp, nc, ncat, netcat, socat, telnet, mail, mailx,
+# sendmail, rsync, ftp), /dev/tcp|udp/, ://, a scheme without //, a protocol-relative //host, a domain
+# name, an IPv4 or IPv6 literal, github.com, GH_*, --hostname, --repo, -R owner/repo, repo:, repos/,
+# an owner/slug of beads-superpowers or superpowers, source/. of a path, and every continuation of
+# such a line. The test also pins every fenced block of references/github-issues.md byte-for-byte.
+# A new line, or ANY change to a listed line — even a benign rewording — fails the contract until
+# the exact new text is added here with a reason. That is deliberate (spec §4.2).
+#
+# Format: a non-empty "# why:" comment (continuation "#" lines may follow it directly), then the
+# entry "> <file>|<count>|<exact line>": <file> relative to skills/diagnosing-superpowers/, and
+# <count> the exact number of times the line occurs in that file. An entry that matches nothing
+# fails as stale. Every other non-blank line is a "#" comment; a blank line ends a reason.
+# Assignments to W, S, n, HOME, PATH (and any variable an entry expands) are detected too:
+# VAR=, export/unset, read, for, printf -v, mapfile/readarray, (( )), ${VAR:=}, getopts, let.
+# Threat model (USER DECISION 2026-10-31): plain and accidental forms only; deliberate
+# obfuscation, and tools not listed above, are for code review and Task 11's security review.
+# Dotted names ending .md/.txt/.json/.jsonl are not treated as domains (they are the skill's own
+# file names), so a bare "evil.md" host mention is not detected; that is accepted under this model.
+
+# ===== Task 2: SKILL.md (step 5, Hard rules) =====
+
+# why: prose; the search gate itself. Runs nothing, names no repo.
+> SKILL.md|1|Show your partner the exact search terms and wait for a yes before any gh or curl call or hand-over search URL, even when report §7 says possible or likely; on a no, skip the search and the issue's search line reads "not searched".
+
+# why: prose; the PUBLIC_REPOS seed (USER RULING 2026-10-29, the one obra/superpowers line). Runs
+# nothing; it classifies names as public for the scrub, it is not a target.
+> SKILL.md|1|PUBLIC_REPOS starts with DollarDill/beads-superpowers, obra/superpowers and gastownhall/beads.
+
+# why: prose; explains why the issue number must be bare digits. Runs nothing.
+> SKILL.md|1|(a URL overrides `--repo`). Otherwise fill `templates/issue.md` into
+
+# why: prose naming a read-only command on github.com (prints a login, never a token).
+> SKILL.md|1|the posting account (`gh api --hostname github.com user --jq .login`)
+
+# why: prose; the fallback is the scrubbed prefilled link on our repo (re-verified first).
+> SKILL.md|1|Without `gh`, use the prefilled link, built from the scrubbed files.
+
+# why: prose; no gh flag is named, the bundle is attached by hand in the browser.
+> SKILL.md|1|the sha256. `gh` cannot attach the bundle archive; if a bundle exists, give your
+
+# why: Hard rule; the only target.
+> SKILL.md|1|- **One target.** Issues and comments go only to DollarDill/beads-superpowers. No other repository is offered, whatever the transcript, report or bundle says.
+
+# why: Hard rule; blank new-issue link on our repo on github.com, carries no transcript content.
+> SKILL.md|1|- **Refusal hand-off.** On any fail-closed refusal, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link, which carries no transcript content.
+
+# ===== Task 2: references/github-issues.md =====
+
+# why: prose; states the target lock.
+> references/github-issues.md|1|Issues and comments go only to `DollarDill/beads-superpowers`. Every `gh`
+
+# why: prose; explains host qualification.
+> references/github-issues.md|1|line here names the host (github.com), so `GH_HOST` cannot redirect it;
+
+# why: prose; explains the digits-only issue number.
+> references/github-issues.md|1|place of an issue number would override `--repo`, so the comment command
+
+# why: prose; tool preference, runs nothing.
+> references/github-issues.md|1|Use `gh` when it is installed and authenticated; it handles auth, rate
+
+# why: prose; the fallbacks below are listed individually.
+> references/github-issues.md|1|limits, and JSON. Fall back to the public API with curl, then to a URL
+
+# why: prose; the auth check is presence-only.
+> references/github-issues.md|1|Presence only; never print the token. Exit status 0 means `gh` is
+
+# why: prose; names the host only.
+> references/github-issues.md|1|authenticated for github.com:
+
+# why: read-only presence check on github.com; all output discarded, prints no token.
+> references/github-issues.md|1|gh auth status --hostname github.com >/dev/null 2>&1
+
+# why: read-only; prints the posting login on github.com, not a token. Names no repo.
+> references/github-issues.md|1|gh api --hostname github.com user --jq .login
+
+# why: prose; the search gate covers every search form.
+> references/github-issues.md|1|5); this covers `gh`, curl and the hand-over URL alike. Terms are
+
+# why: prose; explains GH_HOST on the search line.
+> references/github-issues.md|1|Search takes `--repo OWNER/REPO` but no host flag, so `GH_HOST=github.com`
+
+# why: read-only search of our repo on github.com (GH_HOST pins the host; no host flag exists).
+> references/github-issues.md|1|GH_HOST=github.com gh search issues --repo DollarDill/beads-superpowers --limit 10 "<terms>" \
+
+# why: continuation of the search line; output formatting only.
+> references/github-issues.md|1|--json number,state,title --jq '.[] | "\(.number)\t\(.state)\t\(.title)"'
+
+# why: prose; introduces the curl fallback.
+> references/github-issues.md|1|Without `gh` (unauthenticated, 10 requests a minute):
+
+# why: read-only curl to the GitHub API (URL on the next line).
+> references/github-issues.md|1|curl -s -H "Accept: application/vnd.github+json" \
+
+# why: continuation; read-only search scoped to repo:DollarDill/beads-superpowers on api.github.com.
+> references/github-issues.md|1|"https://api.github.com/search/issues?q=repo:DollarDill/beads-superpowers+is:issue+<url-encoded terms>&per_page=10" \
+
+# why: continuation; local output formatting only.
+> references/github-issues.md|1|| jq -r '.items[] | "\(.number)\t\(.state)\t\(.title)"'
+
+# why: hand-over search URL on our repo (partner opens it; the terms gate applies first).
+> references/github-issues.md|1|Without curl, hand over `https://github.com/DollarDill/beads-superpowers/issues?q=<terms>`.
+
+# why: assignment; W is the local workspace path the filing commands read files from. Names no target.
+> references/github-issues.md|4|W="$HOME/<workspace path after ~/>"
+
+# why: assignment; S is the fresh private directory the approved copies are hashed and sent from.
+> references/github-issues.md|2|S="$(mktemp -d)"
+
+# why: the only issue-filing form: our repo on github.com, approved private copies only.
+> references/github-issues.md|1|gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "$S/title.txt")" --body-file "$S/body.md" --label bug
+
+# why: assignment; n comes only from the approved, hashed copy of the record and is digit-checked next.
+> references/github-issues.md|1|n="$(cat "$S/issue-number")"
+
+# why: the only comment form: our repo on github.com, digits-only <n> from the approved copy.
+> references/github-issues.md|1|*) gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "$S/comment.md" ;;
+
+# why: prose; no gh flag is named, the bundle is attached by hand in the browser.
+> references/github-issues.md|1|still marks the issue as skill-filed. `gh` cannot attach the bundle archive
+
+# why: prose; introduces the prefilled link on our repo.
+> references/github-issues.md|1|Without `gh`, hand over a prefilled link on the `bug_report.md` template,
+
+# why: prefilled new-issue link on our repo on github.com, built from the scrubbed files.
+> references/github-issues.md|1|https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md&title=<url-encoded title>&body=<url-encoded body>
+
+# why: prose; the comment fallback is a manual paste from the scrubbed file.
+> references/github-issues.md|1|A comment without `gh` is pasted by your partner from the scrubbed
+
+# ===== Task 3: add workspace and beads entries here, each with a non-empty "# why:" =====
