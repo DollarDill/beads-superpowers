@@ -1,7 +1,9 @@
 # GitHub issues
 
 Issues and comments go only to `DollarDill/beads-superpowers`. Every `gh`
-line here names the host (github.com), so `GH_HOST` cannot redirect it.
+line here names the host (github.com), so `GH_HOST` cannot redirect it,
+and the repository. A URL in place of an issue number would override
+`--repo`, so the comment command accepts digits only.
 Use `gh` when it is installed and authenticated; it handles auth, rate
 limits, and JSON. Fall back to the public API with curl, then to a URL
 your partner opens.
@@ -53,20 +55,42 @@ Without curl, hand over `https://github.com/DollarDill/beads-superpowers/issues?
 
 ## File
 
-The draft is `<workspace>/issue/title.txt` and `<workspace>/issue/body.md`,
-scrubbed and shown per SKILL.md step 5. After approval and the sha256
-re-check, file it with exactly this command; the title is read from the
-scrubbed file, never retyped:
+The draft is `<workspace>/issue/title.txt` and `<workspace>/issue/body.md`
+(or `comment.md`), scrubbed and shown per SKILL.md step 5. At approval,
+record the sums outside `issue/` and the bundle, so the record is not a
+post-CLEAN change (list `comment.md` instead for a comment):
 
 ```bash
-gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "<workspace>/issue/title.txt")" --body-file "<workspace>/issue/body.md" --label bug
+mkdir -p "<workspace>/approval"
+shasum -a 256 "<workspace>/issue/title.txt" "<workspace>/issue/body.md" > "<workspace>/approval/sha256"
 ```
 
-To comment on a matching issue `<n>` (named in the approval prompt), with
-the same approval and re-check:
+File with exactly this command: it re-checks the sums and files only on a
+match. The title is read from the scrubbed file, never retyped.
 
 ```bash
-gh issue comment <n> --repo github.com/DollarDill/beads-superpowers --body-file "<workspace>/issue/comment.md"
+if shasum -a 256 -c "<workspace>/approval/sha256"; then
+  gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "<workspace>/issue/title.txt")" --body-file "<workspace>/issue/body.md" --label bug
+else
+  echo "refused: files changed since approval" >&2
+fi
+```
+
+To comment, `<n>` is the bare issue number from the search results, digits only, never a URL.
+At approval, write it to `<workspace>/approval/issue-number`. Comment with
+exactly this command, which reads `<n>` only from that record:
+
+```bash
+n="$(cat "<workspace>/approval/issue-number")"
+case "$n" in
+  ''|*[!0-9]*) echo "refused: not a bare issue number" >&2 ;;
+  *)
+    if shasum -a 256 -c "<workspace>/approval/sha256"; then
+      gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "<workspace>/issue/comment.md"
+    else
+      echo "refused: files changed since approval" >&2
+    fi ;;
+esac
 ```
 
 The label is `bug` only. GitHub drops labels silently when the reporter
