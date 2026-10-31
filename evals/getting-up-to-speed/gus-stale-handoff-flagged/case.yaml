@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gus-stale-handoff-flagged
+context:
+  scaffold_script: scaffold.sh
