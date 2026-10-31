@@ -79,32 +79,46 @@ function protect(b,   n, k, c, d, i, j, f) {
     }
   }
 }
-{ buf = $0; pad = 0
-  while (match(buf, /\\+$/) && RLENGTH % 2 == 1) { sub(/\\$/, "", buf); if ((getline nxt) > 0) { buf = buf nxt; pad++ } else break }
-  if (q == 0) gsub("[\042\047]", "", buf)
-  else { protect(buf); o = ""; n = length(buf)
-    for (k = 1; k <= n; k++) { c = substr(buf, k, 1)
-      if (c == "\047" || c == "\042") c = "\002"
-      else if ((c == " " || c == "\t") && (k in lf)) c = "\001"
-      o = o c }
-    buf = o }
-  print buf; for (i = 0; i < pad; i++) print "" }
+# One awk run handles every file (own per-file reads, so a continuation never crosses a file
+# boundary): ARGV[i] is written to dir/<i-1>.<ext>. Lines with no quote, backtick or paren need
+# no span protection, so the span stream skips the per-character scan for them.
+BEGIN {
+  for (a = 1; a < ARGC; a++) { f = ARGV[a]; out = dir "/" (a - 1) "." ext; printf "" > out
+    while ((getline buf < f) > 0) { pad = 0
+      while (match(buf, /\\+$/) && RLENGTH % 2 == 1) { sub(/\\$/, "", buf); if ((getline nxt < f) > 0) { buf = buf nxt; pad++ } else break }
+      if (q == 0) gsub("[\042\047]", "", buf)
+      else if (buf ~ /[\042\047\140(]/) { protect(buf); o = ""; n = length(buf)
+        for (k = 1; k <= n; k++) { c = substr(buf, k, 1)
+          if (c == "\047" || c == "\042") c = "\002"
+          else if ((c == " " || c == "\t") && (k in lf)) c = "\001"
+          o = o c }
+        buf = o }
+      print buf > out; for (i = 0; i < pad; i++) print "" > out }
+    close(f); close(out) }
+  exit }
 AWK
 )
-joined() { awk -v q="${2:-0}" "$JOINED_AWK" "$1"; }
+
+TMPD="$(mktemp -d)" || { echo "FAIL: mktemp"; exit 1; }
+trap 'rm -rf "$TMPD"' EXIT
+awk -v q=0 -v ext=p -v dir="$TMPD" "$JOINED_AWK" "${files[@]}"
+awk -v q=1 -v ext=s -v dir="$TMPD" "$JOINED_AWK" "${files[@]}"
+pfiles=(); sfiles=()
+for ((i = 0; i < ${#files[@]}; i++)); do pfiles+=("$TMPD/$i.p"); sfiles+=("$TMPD/$i.s"); done
 
 scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the line]
-  local f n line left
-  for f in "${files[@]}"; do
-    while IFS=: read -r n line; do
-      [ -n "$n" ] || continue
-      if [ -n "${3:-}" ]; then
-        left="$(printf '%s\n' "$line" | segments | grep -E -- "$2" | grep -Ev -- "$3")"
-        [ -n "$left" ] || continue
-      fi
-      hit "$f" "$n" "$1"
-    done < <(joined "$f" "${JQ:-0}" | grep -nE -- "$2" 2>/dev/null)
-  done
+  local fn n line left idx
+  local -a list
+  if [ "${JQ:-0}" = 1 ]; then list=("${sfiles[@]}"); else list=("${pfiles[@]}"); fi
+  while IFS=: read -r fn n line; do
+    [ -n "$n" ] || continue
+    if [ -n "${3:-}" ]; then
+      left="$(printf '%s\n' "$line" | segments | grep -E -- "$2" | grep -Ev -- "$3")"
+      [ -n "$left" ] || continue
+    fi
+    idx="${fn##*/}"; idx="${idx%.*}"
+    hit "${files[$idx]}" "$n" "$1"
+  done < <(grep -nHE -- "$2" "${list[@]}" 2>/dev/null)
 }
 
 scan env-grep '(env|printenv)[[:space:]]*\|[[:space:]]*grep' 'grep[[:space:]]+-[A-Za-z]*q'
