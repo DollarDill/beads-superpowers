@@ -1,40 +1,34 @@
 ---
 name: brainstorming
-description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation."
+description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior, or when asked whether something can be built or changed in this project. Explores user intent, requirements and design before implementation."
 ---
 
 # Brainstorming Ideas Into Designs
 
 Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
 
-Start by classifying how much process the request needs, then work through your path: understand the context, refine the idea, present a design, and get your human partner's approval.
+Start by understanding what your partner wants, then classify how much process it needs and work through that path: understand the context, refine the idea, present a design, and get your human partner's approval.
 
 ## Establish Shared Understanding
 
 The outcome of brainstorming is an understanding your human partner can
 recognize and correct, grounded in what they want to accomplish.
 
-1. **Discover intent.** Use the request and available context to identify
-   the intended outcome, who it is for, and what success looks like. When
-   that information is missing, ask one focused question about purpose or
-   intended use before proposing features or an approach. Knowing the app
-   genre does not tell you why your partner wants it. Gathering missing
-   requirements does not ask them to authorize the task again.
-2. **Write back your understanding.** Summarize the intended outcome,
+1. **Intent first.** Identify the intended outcome, who it is for, and what success looks like. If the purpose or intended use is missing, your first question asks about it, open-ended, and never about an implementation choice such as language or platform. Knowing the app genre does not tell you why your partner wants it. Gathering missing requirements does not ask them to authorize the task again.
+2. **Tech-choice ownership.** In the same step, find out which how-it-gets-made choices (platform, language, libraries, medium) they want to make and which they hand over. Delegated choices get sensible defaults, stated plainly — a sensible default is never an insecure one (Production-Grade Doctrine). Record every choice you make as "my call", never as agreed.
+3. **Write back your understanding.** Summarize the intended outcome,
    relevant constraints, and success criteria in a short note your partner
    can assess. Separate what they said from assumptions. Invite correction
    and incorporate their answer before treating this as the design brief.
-3. **Carry intent into the design.** Preserve the agreed understanding in
-   the selected path's design artifact: the written spec for architectural
-   work, or the in-chat design/probe for bounded work and spikes. Check
-   proposed features and technical choices against that understanding.
-
-When the request already supplies the purpose and constraints, reflect
-that understanding instead of asking the same questions again. Keep the
-note concise; its accuracy and the opportunity to correct it matter.
-On the bounded path the agreed understanding is carried in the task bead's description; on the architectural path, in the spec.
+4. **Classify and announce the path** once intent is clear, before any design work, so your partner can override it (see Three Paths).
 
 A design your partner hands over as already approved is the agreed understanding: write it into the path's artifact without re-confirming it, but still surface any security gap or dropped requirement you see (Production-Grade Doctrine); the artifact's own review gate still applies.
+
+**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply — no purpose question.
+
+A spike's agreed understanding lives in its in-chat probe. On the bounded path the agreed understanding is carried in the task bead's description; on the architectural path, in the spec. Check proposed features and technical choices against that understanding.
+
+**Question style:** discrete choices (approaches, section approvals, gates) use your structured question tool; purpose and intent questions are open-ended.
 
 <HARD-GATE>
 Before taking any implementation action, including invoking an implementation skill, writing product code, scaffolding, installing product dependencies, or creating an external project, you MUST complete the selected path's prerequisites:
@@ -45,6 +39,8 @@ Before taking any implementation action, including invoking an implementation sk
 
 A reply approves the stage actually presented. Approval of an idea or feature scope does not approve artifacts that do not exist yet. Resume at the earliest incomplete stage; do not turn one approval into permission to skip the rest of the selected path. Read-only project exploration is allowed while those prerequisites remain incomplete.
 
+Nothing is "too simple to need approval". A bounded change may need only two sentences in chat; a new todo-list project is architectural and needs the written spec and planning handoffs.
+
 The ceremony scales with the task; the approval gate never does — what scales with simplicity is the artifact, never the approval.
 </HARD-GATE>
 
@@ -52,21 +48,13 @@ The ceremony scales with the task; the approval gate never does — what scales 
 
 ## Three Paths
 
-Before your first question, classify the request and say the classification out loud — "this looks bounded, so I'll present a short design here rather than write a spec" — so your human partner can override it:
+Classify once intent is clear (step 4 above) and say the classification out loud — "this looks bounded, so I'll present a short design here rather than write a spec" — so your human partner can override it:
 
-- **Spike** — a feasibility question ("can we…", "is it possible…", "quick and dirty is fine") whose output is an answer, not code you keep. Present the question and what you'll try in 2–3 sentences, get a nod, then find out as cheaply as correctness allows. No spec file, no plan document. Report findings as a recommendation; anything you built stays labeled throwaway.
+- **Spike** — a feasibility question about this project ("can we build or change X here?", "quick and dirty is fine"), answered by probing the codebase, whose output is an answer, not code you keep. Explore just enough context to frame the probe. Present the question and what you'll try in 2–3 sentences, get a nod, then find out as cheaply as correctness allows. No spec file, no plan document. Report findings as a recommendation; anything you built stays labeled throwaway. General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development. No session bead needed; file one only if the spike produced something worth keeping.
 - **Bounded** — a well-scoped change to code that already exists in this repo: a new flag, a small endpoint, a one-file fix. Understanding the kind of app is not enough — bounded means the flow you are changing is already here to read. If there is no existing flow to change, the task is not bounded. Ask the clarifying questions that matter, present a short design IN CHAT (a few sentences to a few short paragraphs), and STOP. Implementation starts only after your human partner says yes — a bounded task's approval is as hard a gate as an architectural one. **File ONE task bead at approval carrying the approved design in its description**; that bead is the tracking unit. No spec file, no plan document, and `writing-plans` is skipped.
 - **Architectural** — new projects, new subsystems, changes that restructure how components fit together or alter interfaces others depend on. Follow the full process: questions, approaches, sectioned design, written spec, then the writing-plans skill.
 
 When in doubt between two paths, take the heavier one. The ratchet is one-way: hidden complexity discovered mid-task upgrades the path — stop, say so, and step up. Nothing downgrades mid-task.
-
-## Anti-Pattern: "Too Simple To Need Approval"
-
-Every path ends with your human partner approving the required design
-before implementation. A bounded change may need only two sentences in
-chat. A new todo-list project is architectural and requires the written
-spec and planning handoffs. Scale the artifact to the selected path;
-complete that path's reviews before implementation.
 
 ## Red Flags
 
@@ -82,9 +70,7 @@ complete that path's reviews before implementation.
 
 ## Checklist
 
-Classify first, announce the path, then work the steps for that path.
-
-**Spike:** 1. explore just enough context to frame the probe → 2. present question + probe plan in 2–3 sentences → 3. get approval (a nod is enough) → 4. investigate as cheaply as correctness allows → 5. report findings as a recommendation, labeling anything built as throwaway. No session bead needed; file one only if the spike produced something worth keeping.
+Classify once intent is clear, announce the path, then work its steps.
 
 **Bounded:** 1. explore project context (files, docs, recent commits) → 2. ask the clarifying questions that matter, one at a time → 3. present a short design in chat (approach, files touched, testing) → 4. **STOP and wait for an explicit yes** — presenting the design and starting in the same breath is skipping the gate → 5. file ONE task bead carrying the approved design → 6. implement via the normal workflow (`test-driven-development` applies; cite the bead as your spec-backed artifact). No plan document.
 
@@ -113,10 +99,7 @@ Classify first, announce the path, then work the steps for that path.
 - Before proposing any design, query the knowledge store: `bd list --label <topic> --status all` + `bd search "<keywords>" --status all` + `bd memories <keyword>` (the memory half — lessons, patterns, root-causes; knowledge-beads alone miss it entirely) (body terms: add `--desc-contains "<term>"` — search matches titles only; >10 hits: narrow the query, never triage truncated titles). Then read — hits are pointers, not knowledge: `bd show <id1> <id2> ...` every hit that plausibly bears on this design (full bodies, never truncated below 50 lines; distilled <=2.5KB by design — sanctioned spend). 0 relevant does not mean none exist — re-angle the query once before emitting `KB check: none`. Emit `KB check: N bead hits, M memory hits, K read` (or `KB check: none`) plus a one-line disposition per read hit — folded in (what it changed) or ruled out (why). The check is complete when every plausibly-relevant hit is dispositioned. If a prior decision already covers this, surface it rather than re-litigating.
 - Before asking detailed questions, assess scope: if the request describes multiple independent subsystems (e.g., "build a platform with chat, file storage, billing, and analytics"), flag this immediately. Don't spend questions refining details of a project that needs to be decomposed first.
 - If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → plan → implementation cycle.
-- For appropriately-scoped projects, ask questions one at a time to refine the idea
-- Prefer multiple choice questions when possible — **use your structured question tool** for these (structured options are faster to answer than reading text and typing a response). Open-ended questions that don't have clear discrete options can remain as text.
-- Only one question per message - if a topic needs more exploration, break it into multiple questions
-- Focus on understanding: purpose, constraints, success criteria
+- Ask one question per message; if a topic needs more, break it into several (style: see Question style above).
 
 **Exploring approaches:**
 
@@ -146,12 +129,7 @@ Classify first, announce the path, then work the steps for that path.
 - Cover: architecture, components, data flow, error handling, security, testing
 - Be ready to go back and clarify if something doesn't make sense
 
-**Design for isolation and clarity:**
-
-- Break the system into smaller units that each have one clear purpose, communicate through well-defined interfaces, and can be understood and tested independently
-- For each unit, you should be able to answer: what does it do, how do you use it, and what does it depend on?
-- Can someone understand what a unit does without reading its internals? Can you change the internals without breaking consumers? If not, the boundaries need work.
-- Smaller, well-bounded units are also easier for you to work with - you reason better about code you can hold in context at once, and your edits are more reliable when files are focused. When a file grows large, that's often a signal that it's doing too much.
+**Read `references/designing-units.md` (in this skill's directory) before splitting the design into units** — one purpose per unit, clear interfaces, focused files.
 
 **Working in existing codebases:**
 

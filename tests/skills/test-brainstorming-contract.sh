@@ -34,4 +34,28 @@ pin '**This offer MUST be its own message.**'
 pinf "$D/visual-companion.md" '## Offering the Companion'
 pinf "$D/visual-companion.md" '**Per-question decision:**'
 pinf "$D/visual-companion.md" 'This feature is still new and can be token-intensive.'
+# Sub-project C Task 6: intent first, tech-choice ownership, fast path, spike by subject
+pin '**Intent first.**'
+pin '**Tech-choice ownership.**'
+pin 'Delegated choices get sensible defaults, stated plainly — a sensible default is never an insecure one (Production-Grade Doctrine).'
+pin 'Record every choice you make as "my call", never as agreed.'
+pin '**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply — no purpose question.'
+pin '**Question style:** discrete choices (approaches, section approvals, gates) use your structured question tool; purpose and intent questions are open-ended.'
+pin '"this looks bounded, so I'"'"'ll present a short design here rather than write a spec"'
+pin 'General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development.'
+pin 'A bounded change may need only two sentences in chat; a new todo-list project is architectural and needs the written spec and planning handoffs.'
+! grep -qF 'Prefer multiple choice questions' "$F" || { echo "FAIL: 'Prefer multiple choice questions' contradicts open-ended intent questions"; fail=1; }
+# Never-move list (plan Global Constraints): kept inline, byte-identical
+pin 'A design your partner hands over as already approved is the agreed understanding: write it into the path'"'"'s artifact without re-confirming it, but still surface any security gap or dropped requirement you see (Production-Grade Doctrine); the artifact'"'"'s own review gate still applies.'
+pin 'never drop a required behavior, edge case, or security control — that is descoping, not YAGNI'
+pin '- Cover: architecture, components, data flow, error handling, security, testing'
+pin '**Offering the companion (just-in-time):** Do NOT offer it upfront.'
+# Task 6 fix round 1: designing-units moved to references/; ADR-0049 phrase and spike fold losses restored
+pin "**Read \`references/designing-units.md\` (in this skill's directory) before splitting the design into units**"
+pinf "$D/references/designing-units.md" '**Design for isolation and clarity:**'
+pinf "$D/references/designing-units.md" 'When a file grows large, that'"'"'s often a signal that it'"'"'s doing too much.'
+! grep -qF 'Break the system into smaller units' "$F" || { echo "FAIL: designing-units block still inline in SKILL.md"; fail=1; }
+pin '"too simple to need approval"'
+pin 'Explore just enough context to frame the probe.'
+pin "A spike's agreed understanding lives in its in-chat probe."
 [ "$fail" -eq 0 ] && echo "PASS: brainstorming contract" || exit 1
