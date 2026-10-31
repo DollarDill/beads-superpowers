@@ -4,7 +4,8 @@ Issues and comments go only to `DollarDill/beads-superpowers`. Every `gh`
 line here names the host (github.com), so `GH_HOST` cannot redirect it;
 the search, issue and comment lines also name the repository. A URL in
 place of an issue number would override `--repo`, so the comment command
-accepts digits only.
+accepts digits only. A contract test pins these lines against plain or
+accidental change; deliberate obfuscation is left to code review.
 Use `gh` when it is installed and authenticated; it handles auth, rate
 limits, and JSON. Fall back to the public API with curl, then to a URL
 your partner opens.
@@ -57,7 +58,9 @@ Without curl, hand over `https://github.com/DollarDill/beads-superpowers/issues?
 ## File
 
 Each command sets `W` to the workspace's absolute path. Write a leading `~` as `$HOME`:
-a `~` inside quotes is not expanded.
+a `~` inside quotes is not expanded. `h` hashes with `shasum -a 256`, or
+`sha256sum` (same output) when that is missing; with neither, every check
+refuses.
 
 The draft is `issue/title.txt` and `issue/body.md`, or `issue/comment.md`,
 scrubbed and shown per SKILL.md step 5. The approval record lives in
@@ -72,8 +75,9 @@ At approval of an issue:
 
 ```bash
 W="$HOME/<workspace path after ~/>"
+h() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$@"; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else return 1; fi; }
 mkdir -p "$W/approval"
-(cd "$W/issue" && shasum -a 256 title.txt body.md) > "$W/approval/issue.sha256"
+(cd "$W/issue" && h title.txt body.md) > "$W/approval/issue.sha256"
 ```
 
 File with exactly this command; the title is read from the approved copy,
@@ -81,9 +85,10 @@ never retyped:
 
 ```bash
 W="$HOME/<workspace path after ~/>"
+h() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$@"; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else return 1; fi; }
 umask 077
 S="$(mktemp -d)"
-if [ -d "$S" ] && cp -f "$W/issue/title.txt" "$W/issue/body.md" "$S/" && [ -s "$W/approval/issue.sha256" ] && [ "$(cd "$S" && shasum -a 256 title.txt body.md)" = "$(cat "$W/approval/issue.sha256")" ]; then
+if [ -d "$S" ] && cp -f "$W/issue/title.txt" "$W/issue/body.md" "$S/" && [ -s "$W/approval/issue.sha256" ] && [ "$(cd "$S" && h title.txt body.md)" = "$(cat "$W/approval/issue.sha256")" ]; then
   gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "$S/title.txt")" --body-file "$S/body.md" --label bug
 else
   echo "refused: not the approved files" >&2
@@ -96,9 +101,10 @@ At approval of a comment on issue `<n>` (the record covers the number too):
 
 ```bash
 W="$HOME/<workspace path after ~/>"
+h() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$@"; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else return 1; fi; }
 mkdir -p "$W/approval"
 printf '%s\n' "<n>" > "$W/approval/issue-number"
-{ (cd "$W/issue" && shasum -a 256 comment.md); (cd "$W/approval" && shasum -a 256 issue-number); } > "$W/approval/comment.sha256"
+{ (cd "$W/issue" && h comment.md) && (cd "$W/approval" && h issue-number); } > "$W/approval/comment.sha256"
 ```
 
 Comment with exactly this command, which takes `<n>` only from the approved
@@ -106,9 +112,10 @@ copy of the record:
 
 ```bash
 W="$HOME/<workspace path after ~/>"
+h() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$@"; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else return 1; fi; }
 umask 077
 S="$(mktemp -d)"
-if [ -d "$S" ] && cp -f "$W/issue/comment.md" "$W/approval/issue-number" "$S/" && [ -s "$W/approval/comment.sha256" ] && [ "$(cd "$S" && shasum -a 256 comment.md issue-number)" = "$(cat "$W/approval/comment.sha256")" ]; then
+if [ -d "$S" ] && cp -f "$W/issue/comment.md" "$W/approval/issue-number" "$S/" && [ -s "$W/approval/comment.sha256" ] && [ "$(cd "$S" && h comment.md issue-number)" = "$(cat "$W/approval/comment.sha256")" ]; then
   n="$(cat "$S/issue-number")"
   case "$n" in
     ''|*[!0-9]*) echo "refused: not a bare issue number" >&2 ;;

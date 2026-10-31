@@ -353,10 +353,14 @@ pin "$S" '`<workspace>/approval/`, outside `issue/` and the bundle'
 pin "$S" 'for a comment, record `<n>` in `<workspace>/approval/issue-number`'
 pin "$S" 'runs the sha256 check and the filing as one command'
 pin "$S" 'exactly the files it sends'
-pin "$GI" '(cd "$W/issue" && shasum -a 256 title.txt body.md) > "$W/approval/issue.sha256"'
-pin "$GI" '{ (cd "$W/issue" && shasum -a 256 comment.md); (cd "$W/approval" && shasum -a 256 issue-number); } > "$W/approval/comment.sha256"'
-pin "$GI" 'if [ -d "$S" ] && cp -f "$W/issue/title.txt" "$W/issue/body.md" "$S/" && [ -s "$W/approval/issue.sha256" ] && [ "$(cd "$S" && shasum -a 256 title.txt body.md)" = "$(cat "$W/approval/issue.sha256")" ]; then'
-pin "$GI" 'if [ -d "$S" ] && cp -f "$W/issue/comment.md" "$W/approval/issue-number" "$S/" && [ -s "$W/approval/comment.sha256" ] && [ "$(cd "$S" && shasum -a 256 comment.md issue-number)" = "$(cat "$W/approval/comment.sha256")" ]; then'
+pin "$GI" '(cd "$W/issue" && h title.txt body.md) > "$W/approval/issue.sha256"'
+pin "$GI" '{ (cd "$W/issue" && h comment.md) && (cd "$W/approval" && h issue-number); } > "$W/approval/comment.sha256"'
+pin "$GI" 'if [ -d "$S" ] && cp -f "$W/issue/title.txt" "$W/issue/body.md" "$S/" && [ -s "$W/approval/issue.sha256" ] && [ "$(cd "$S" && h title.txt body.md)" = "$(cat "$W/approval/issue.sha256")" ]; then'
+pin "$GI" 'if [ -d "$S" ] && cp -f "$W/issue/comment.md" "$W/approval/issue-number" "$S/" && [ -s "$W/approval/comment.sha256" ] && [ "$(cd "$S" && h comment.md issue-number)" = "$(cat "$W/approval/comment.sha256")" ]; then'
+HFN='h() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$@"; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else return 1; fi; }'
+n="$(grep -cxF "$HFN" "$GI" 2>/dev/null)"
+if [ "${n:-0}" -ne 4 ]; then echo "FAIL t2: the hash function h is not defined once in each of the 4 blocks (${n:-0})"; fail=1; fi
+pin "$GI" 'deliberate obfuscation is left to code review'
 pin "$GI" 'n="$(cat "$S/issue-number")"'
 pin "$GI" 'S="$(mktemp -d)"'
 pin "$GI" 'umask 077'
@@ -373,24 +377,31 @@ want = {"approve-issue": '> "$W/approval/issue.sha256"', "create": "gh issue cre
         "approve-comment": '> "$W/approval/comment.sha256"', "comment": "gh issue comment"}
 for name, key in want.items():
     hits = [b for b in blocks if key in b]
-    if len(hits) != 1 or re.search(r"/gh\b|\bcommand\b|\bcurl\b|\benv\b", hits[0]):
+    if len(hits) != 1 or re.search(r"/gh\b|\bcommand\b(?! -v )|\bcurl\b|\benv\b", hits[0]):
         sys.exit("dry-run: need exactly one safe block containing %r" % key)
     body = re.sub(r"(?m)^W=.*$", 'W="$WS"', hits[0]).replace('"<n>"', '"$N"')
     open("%s/%s.sh" % (sys.argv[2], name), "w").write(body)
 PYEOF
 then
-  mkdir -p "$dry/bin"
-  for t in shasum cat mkdir mktemp rm rmdir tr; do ln -s "$(command -v "$t")" "$dry/bin/$t"; done
+  # bin: both hash tools (as available); bin-sha256sum / bin-shasum: one each; bin-none: neither.
+  for b in bin bin-sha256sum bin-shasum bin-none; do mkdir -p "$dry/$b"; done
+  for t in cat mkdir mktemp rm rmdir tr; do
+    for b in bin bin-sha256sum bin-shasum bin-none; do ln -s "$(command -v "$t")" "$dry/$b/$t"; done
+  done
+  for t in shasum sha256sum; do
+    if command -v "$t" >/dev/null 2>&1; then ln -s "$(command -v "$t")" "$dry/bin/$t"; ln -s "$(command -v "$t")" "$dry/bin-$t/$t"; fi
+  done
   realcp="$(command -v cp)"
   printf '#!/bin/sh\n"%s" "$@"; rc=$?\nif [ -n "$MUTATE" ]; then printf "tampered\\n" >> "$MUTATE"; fi\nexit $rc\n' "$realcp" > "$dry/bin/cp"
   printf '#!/bin/sh\necho "STUB-GH $*"\nprev=""\nfor a in "$@"; do if [ "$prev" = "--body-file" ]; then echo "SENT: $(tr "\\\\n" "|" < "$a")"; echo "COPYDIR: ${a%%/*}"; fi; prev="$a"; done\n' > "$dry/bin/gh"
   chmod +x "$dry/bin/cp" "$dry/bin/gh"
+  for b in bin-sha256sum bin-shasum bin-none; do cp -f "$dry/bin/cp" "$dry/bin/gh" "$dry/$b/"; done
   # dryrun <name> <expect: post|refuse> <setup> [sent-text] — fresh workspace per scenario.
   dryrun() {
     local ws="$dry/ws" out
     find "$ws" -depth -delete 2>/dev/null; mkdir -p "$ws/issue"
     printf 'title\n' > "$ws/issue/title.txt"; printf 'body\n' > "$ws/issue/body.md"; printf 'comment\n' > "$ws/issue/comment.md"
-    out="$(cd "$ws" && /usr/bin/env -i PATH="$dry/bin" WS="$ws" N="${N2:-42}" MUTATE="${MUT:-}" /bin/bash -c "$3" 2>&1)"
+    out="$(cd "$ws" && /usr/bin/env -i PATH="$dry/bin" B="$dry" WS="$ws" N="${N2:-42}" MUTATE="${MUT:-}" /bin/bash -c "$3" 2>&1)"
     case "$2" in
       post)
         if ! printf '%s' "$out" | grep -q '^STUB-GH issue .* --repo github.com/DollarDill/beads-superpowers'; then
@@ -424,6 +435,15 @@ then
   dryrun 'k no approval record' refuse ". \"$C\"; . \"$K\""
   MUT="$dry/ws/issue/body.md" dryrun 'l body changed after the copy, create' post ". \"$A\"; . \"$C\"" body
   MUT="$dry/ws/issue/comment.md" dryrun 'm comment changed after the copy' post ". \"$AC\"; . \"$K\"" comment
+  # Hash fallback: a record made with either tool verifies under the other; with neither, refused.
+  if [ -e "$dry/bin-shasum/shasum" ] && [ -e "$dry/bin-sha256sum/sha256sum" ]; then
+    dryrun 'n approved with shasum, filed with sha256sum' post "PATH=\$B/bin-shasum; . \"$A\"; PATH=\$B/bin-sha256sum; . \"$C\"" body
+    dryrun 'o approved with sha256sum, filed with shasum' post "PATH=\$B/bin-sha256sum; . \"$AC\"; PATH=\$B/bin-shasum; . \"$K\"" comment
+  else
+    echo "SKIP t2: hash-fallback dry runs need both shasum and sha256sum on this machine"
+  fi
+  dryrun 'p no hash tool at approval or filing' refuse "PATH=\$B/bin-none; . \"$A\"; . \"$C\"; . \"$AC\"; . \"$K\""
+  dryrun 'q approved, no hash tool at filing' refuse ". \"$A\"; . \"$AC\"; PATH=\$B/bin-none; . \"$C\"; . \"$K\""
 else
   echo "FAIL t2: dry-run blocks not extractable from $GI"; fail=1
 fi
@@ -468,53 +488,100 @@ if [ -n "$unq" ]; then
   echo "FAIL t2: gh line without github.com host qualification"
   printf '%s\n' "$unq" | head -5 | sed 's/^/    /'; fail=1
 fi
-# Exact-line allow-list (spec §4.2; controller direction, fix round 3). Every line under the skill
-# that could reach the network or name a target — gh as a command word, curl, wget, glab, hub, a domain,
-# ://, github.com, GH_*, --hostname, --repo, repo:, repos/, and every continuation line of such a
-# line — must equal (outer whitespace stripped) an entry in the committed list. Nothing is parsed,
-# so no spelling of another target can slip through. A new line, or ANY change to a listed one —
-# even a benign rewording — FAILS until it is added to the list with a reason; that is the point.
-# Content only: the checkout path never influences it. Each task adds its own lines explicitly.
+# Threat model (USER DECISION 2026-10-31): this guard catches plain and accidental retargeting.
+# Deliberate obfuscation and exfiltration through other tools are out of scope for a static check;
+# code review and D's security review (Task 11) own those.
+#
+# Exact-line allow-list (spec §4.2). Detected lines: gh, curl, wget, glab or hub as a command word,
+# ://, a scheme, a domain name (any dotted name not ending .md/.txt/.json/.jsonl), an IPv4 address,
+# a protocol-relative //host, github.com, GH_*, --hostname, --repo, repo:, repos/, an owner/slug of
+# beads-superpowers or superpowers, every continuation of such a line, and every assignment
+# (VAR=, export/local/readonly/declare, read, for … in) to a variable the approved lines expand
+# or the commands rely on (W, S, n, HOME, PATH). Each detected line, outer whitespace stripped,
+# must match an entry `> <file>|<count>|<line>`: the same file, and exactly <count> occurrences
+# there. An entry matching nothing fails (stale), an entry needs a non-empty `# why:` directly
+# above it, and the skill tree must be UTF-8 with no symlinks. A new line, or ANY change to a
+# listed one — even a benign rewording — FAILS until listed with a reason; that is the point.
+# Content only: the checkout path never influences it. Each task adds its own entries.
 APPROVED="$ROOT/tests/skills/diagnosing-superpowers-approved-commands.txt"
 if ! python3 -I - "$D" "$APPROVED" <<'PYEOF'
 import os, re, sys
 DETECT = re.compile(
     r"(?<![A-Za-z0-9_.-])(?:gh|curl|wget|glab|hub)(?![A-Za-z0-9_-])"
-    r"|://|github\.com|\bGH_[A-Z_]+|--hostname|--repo|\brepo:|\brepos/|(?<![A-Za-z0-9_.-])[A-Za-z0-9_-]+/(?:beads-superpowers|superpowers|beads)(?![A-Za-z0-9_-])|\b[A-Za-z0-9.-]+\.(?:com|org|net|io|dev|ai|co|app)\b", re.I)
-approved, why, bad = set(), False, []
+    r"|://|github\.com|\bGH_[A-Z_]+|--hostname|--repo|\brepo:|\brepos/"
+    r"|(?<![A-Za-z0-9_.-])[A-Za-z0-9_-]+/(?:beads-superpowers|superpowers)(?![A-Za-z0-9_-])"
+    r"|\b(?:[A-Za-z0-9-]+\.)+(?!(?:md|txt|json|jsonl)\b)[A-Za-z]{2,24}\b"
+    r"|\b[0-9]{1,3}(?:\.[0-9]{1,3}){3}\b|(?<![A-Za-z0-9_.-])(?:https?|ftp|wss?):|(?<![:A-Za-z0-9])//[A-Za-z0-9-]+\.", re.I)
+root, listpath = sys.argv[1], sys.argv[2]
+bad, entries, why = [], {}, False
 try:
-    lines = open(sys.argv[2], encoding="utf-8").read().split("\n")
-except OSError:
-    sys.exit("approved list missing: " + sys.argv[2])
-for i, raw in enumerate(lines, 1):
+    listing = open(listpath, encoding="utf-8").read().split("\n")
+except (OSError, UnicodeDecodeError) as exc:
+    sys.exit("approved list unreadable: %s" % exc)
+for i, raw in enumerate(listing, 1):
     s = raw.strip()
     if s.startswith("> "):
+        m = re.match(r"> ([^|]+)\|([1-9][0-9]*)\|(.+)$", s)
         if not why:
-            bad.append("approved list line %d has no '# why:' comment above it" % i)
-        approved.add(s[2:].strip())
+            bad.append("approved list line %d: no non-empty '# why:' directly above" % i)
+        if not m:
+            bad.append("approved list line %d: not '> <file>|<count>|<line>'" % i)
+        elif (m.group(1), m.group(3).strip()) in entries:
+            bad.append("approved list line %d: duplicate entry" % i)
+        else:
+            entries[(m.group(1), m.group(3).strip())] = int(m.group(2))
         why = False
+    elif s.startswith("# why:"):
+        why = bool(s[len("# why:"):].strip())
     elif s.startswith("#"):
-        why = why or s.startswith("# why:")
+        pass
     elif s:
-        bad.append("approved list line %d is neither a '#' comment nor a '> ' entry" % i)
+        bad.append("approved list line %d: neither a '#' comment nor a '> ' entry" % i)
     else:
         why = False
-for root, _, files in os.walk(sys.argv[1]):
+names = {"W", "S", "n", "HOME", "PATH"}
+for _, line in entries:
+    names.update(re.findall(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)", line))
+alt = "|".join(sorted(re.escape(v) for v in names))
+ASSIGN = re.compile(
+    r"(?<![A-Za-z0-9_])(?:(?:export|local|readonly|declare|typeset)\s+(?:-[A-Za-z]+\s+)*)?(?:%s)\+?="
+    r"|\bread\s+(?:-[A-Za-z]+\s+)*(?:[A-Za-z_][A-Za-z0-9_]*\s+)*(?:%s)\b"
+    r"|\bfor\s+(?:%s)\s+in\b" % (alt, alt, alt))
+seen = {}
+for dirpath, dirs, files in os.walk(root):
+    for d in dirs:
+        if os.path.islink(os.path.join(dirpath, d)):
+            bad.append("%s: symlinked directory" % os.path.relpath(os.path.join(dirpath, d), root))
     for f in sorted(files):
-        p = os.path.join(root, f)
-        rel = os.path.relpath(p, sys.argv[1])
+        p = os.path.join(dirpath, f)
+        rel = os.path.relpath(p, root)
+        if os.path.islink(p):
+            bad.append("%s: symlink" % rel)
+            continue
+        try:
+            text = open(p, "rb").read().decode("utf-8")
+        except UnicodeDecodeError:
+            bad.append("%s: not UTF-8" % rel)
+            continue
         cont = False
-        for n, raw in enumerate(open(p, encoding="utf-8", errors="replace").read().split("\n"), 1):
-            hit = cont or DETECT.search(raw)
+        for n, raw in enumerate(text.split("\n"), 1):
+            hit = cont or DETECT.search(raw) or ASSIGN.search(raw)
             cont = bool(hit) and raw.rstrip().endswith("\\")
-            if hit and raw.strip() not in approved:
-                bad.append("%s:%d: %s" % (rel, n, raw.strip()))
+            if hit:
+                key = (rel, raw.strip())
+                seen[key] = seen.get(key, 0) + 1
+                if key not in entries:
+                    bad.append("%s:%d: %s" % (rel, n, raw.strip()))
+for (rel, line), want in entries.items():
+    got = seen.get((rel, line), 0)
+    if got != want:
+        bad.append("approved %s|%d| occurs %d time(s)%s: %s" % (rel, want, got, " (stale)" if not got else "", line[:80]))
 for b in bad[:12]:
     print("    " + b)
 sys.exit(1 if bad else 0)
 PYEOF
 then
-  echo "FAIL t2: line not on the exact-line allow-list ($APPROVED)"; fail=1
+  echo "FAIL t2: exact-line allow-list ($APPROVED)"; fail=1
 fi
 # <<< T2
 # >>> T3 locate/workspace/beads pins
