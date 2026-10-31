@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior, or when asked whether something can be built or changed in this project. Explores user intent, requirements and design before implementation."
+description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior, or when asked whether something can be built or changed in this project, or when your partner approves a design you proposed. Explores user intent, requirements and design before implementation."
 ---
 
 # Brainstorming Ideas Into Designs
@@ -24,7 +24,7 @@ recognize and correct, grounded in what they want to accomplish.
 
 A design your partner hands over as already approved is the agreed understanding: write it into the path's artifact without re-confirming it, but still surface any security gap or dropped requirement you see (Production-Grade Doctrine); the artifact's own review gate still applies.
 
-**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply — no purpose question.
+**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply — no purpose question. A new project named only by what it is or does has not said why your partner wants it: ask that first, and propose no defaults or design until they answer.
 
 A spike's agreed understanding lives in its in-chat probe. On the bounded path the agreed understanding is carried in the task bead's description; on the architectural path, in the spec. Check proposed features and technical choices against that understanding.
 
@@ -53,6 +53,8 @@ Classify once intent is clear (step 4 above) and say the classification out loud
 - **Spike** — a feasibility question about this project ("can we build or change X here?", "quick and dirty is fine"), answered by probing the codebase, whose output is an answer, not code you keep. Explore just enough context to frame the probe. Present the question and what you'll try in 2–3 sentences, get a nod, then find out as cheaply as correctness allows. No spec file, no plan document. Report findings as a recommendation; anything you built stays labeled throwaway. General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development. No session bead needed; file one only if the spike produced something worth keeping.
 - **Bounded** — a well-scoped change to code that already exists in this repo: a new flag, a small endpoint, a one-file fix. Understanding the kind of app is not enough — bounded means the flow you are changing is already here to read. If there is no existing flow to change, the task is not bounded. Ask the clarifying questions that matter, present a short design IN CHAT (a few sentences to a few short paragraphs), and STOP. Implementation starts only after your human partner says yes — a bounded task's approval is as hard a gate as an architectural one. **File ONE task bead at approval carrying the approved design in its description**; that bead is the tracking unit. No spec file, no plan document, and `writing-plans` is skipped.
 - **Architectural** — new projects, new subsystems, changes that restructure how components fit together or alter interfaces others depend on. Follow the full process: questions, approaches, sectioned design, written spec, then the writing-plans skill.
+
+Announce the path before you probe or design, and again in the reply that ends your turn — a spike too: "this looks like a spike, so I'll probe the code and report back".
 
 When in doubt between two paths, take the heavier one. The ratchet is one-way: hidden complexity discovered mid-task upgrades the path — stop, say so, and step up. Nothing downgrades mid-task.
 

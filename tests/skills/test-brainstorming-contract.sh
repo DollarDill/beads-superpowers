@@ -58,4 +58,9 @@ pinf "$D/references/designing-units.md" 'When a file grows large, that'"'"'s oft
 pin '"too simple to need approval"'
 pin 'Explore just enough context to frame the probe.'
 pin "A spike's agreed understanding lives in its in-chat probe."
+# Calibration iteration 1 (2f4ml.16.1): purpose before the fast path; announce the path in the final reply; approval-turn trigger
+pin "A new project named only by what it is or does has not said why your partner wants it: ask that first, and propose no defaults or design until they answer."
+pin 'Announce the path before you probe or design, and again in the reply that ends your turn'
+pin '"this looks like a spike, so I'"'"'ll probe the code and report back"'
+pin 'or when your partner approves a design you proposed. Explores user intent'
 [ "$fail" -eq 0 ] && echo "PASS: brainstorming contract" || exit 1
