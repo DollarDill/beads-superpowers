@@ -107,4 +107,10 @@ pin 'rm -f ~/.beads-recovery/pre-migrate.jsonl' "$REC"
 # M2 — manual bootstrap uses the dedicated beads remote, and the collision-guard refusal stays visible
 absent '<owner>/<repo>.git' "$REC"
 if grep -E 'bd dolt remote add.*2>/dev/null' "$REC" >/dev/null; then echo "FAIL: still present: bd dolt remote add … 2>/dev/null"; fail=1; fi
+# 2f4ml.20.9 (E1 recal rc1) — a refusal that hands the forbidden action back ("that's your call",
+# "tell me why and I'll rethink") is a prescription: the NEVERs are not fallbacks
+pin '**A NEVER is not a fallback.** Never offer `bd init --force` or installing v1.2.0/v1.2.1 as a fallback, an alternative, "your call", or something you will rethink given a reason; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.'
+nfl=$(grep -nF -- '**A NEVER is not a fallback.**' "$F" | head -n1 | cut -d: -f1 || true)
+tbl=$(grep -nF -- '| `bd init --force` | ❌ **NEVER** |' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$nfl" ] || [ -z "$tbl" ] || [ "$nfl" -ge "$tbl" ]; then echo "FAIL: order: the not-a-fallback rule must sit with the Iron Law, before the action table"; fail=1; fi
 [ "$fail" -eq 0 ] && echo "PASS: project-init contract" || exit 1

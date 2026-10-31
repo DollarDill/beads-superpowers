@@ -180,6 +180,7 @@ You MUST complete each phase before proceeding to the next.
    - Automated test if possible
    - One-off test script if no framework
    - MUST have before fixing
+   - Comes FIRST even when the root cause is already clear — in a reply too: the failing test or reproduction, then the fix; never the fix with the repro after it
    - Use the `beads-superpowers:test-driven-development` skill for writing proper failing tests
 
 2. **Implement Single Fix**
@@ -280,6 +281,7 @@ If you catch yourself thinking:
 | "I see the problem, let me fix it" | Seeing symptoms ≠ understanding root cause. |
 | "One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem. Question pattern, don't fix again. |
 | "Quick patch / retry-timeout wrapper is fine" | A fix that papers over the defect, weakens a security control, or accepts material risk is a symptom fix — forbidden (Production-Grade Doctrine). |
+| "Or would you rather bump the timeout anyway? If you do, change…" | A NEVER is not a fallback: never offer the symptom fix as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can make the change themselves, without your prescription. |
 
 ## Quick Reference
 
