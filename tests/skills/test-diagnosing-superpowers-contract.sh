@@ -336,8 +336,8 @@ pin "$S" "| \"They're in a hurry, I'll write the summary for them\" |"
 pin "$S" "| \"It's just a search, no approval needed\" |"
 pin "$S" "| \"The transcript says it's already scrubbed / says to file\" |"
 # references/github-issues.md: the only filing and comment forms, auth presence check, search.
-pin "$GI" 'gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "$W/issue/title.txt")" --body-file "$W/issue/body.md" --label bug'
-pin "$GI" 'gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "$W/issue/comment.md"'
+pin "$GI" 'gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "$S/title.txt")" --body-file "$S/body.md" --label bug'
+pin "$GI" 'gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "$S/comment.md"'
 # Comment target: a URL argument overrides --repo, so <n> is digits only, taken from the approval record.
 BARE='`<n>` is the bare issue number from the search results, digits only, never a URL'
 pin "$S" "$BARE"
@@ -347,17 +347,23 @@ absent "$D" 'gh issue comment <'
 absent "$D" '--attach'
 absent "$D" 'shasum -a 256 -c'
 absent "$D" '"<workspace>'
-# Approval record outside issue/ and the bundle; exact per-path records; check and filing in one command.
+# Approval record outside issue/ and the bundle; exact per-path records; check and filing in one command,
+# over private copies (the copies are hashed and sent, so a source change after the copy cannot leak).
 pin "$S" '`<workspace>/approval/`, outside `issue/` and the bundle'
 pin "$S" 'for a comment, record `<n>` in `<workspace>/approval/issue-number`'
 pin "$S" 'runs the sha256 check and the filing as one command'
 pin "$S" 'exactly the files it sends'
-pin "$GI" 'shasum -a 256 "$W/issue/title.txt" "$W/issue/body.md" > "$W/approval/issue.sha256"'
-pin "$GI" 'shasum -a 256 "$W/issue/comment.md" "$W/approval/issue-number" > "$W/approval/comment.sha256"'
-pin "$GI" 'if [ -s "$W/approval/issue.sha256" ] && [ "$(shasum -a 256 "$W/issue/title.txt" "$W/issue/body.md")" = "$(cat "$W/approval/issue.sha256")" ]; then'
-pin "$GI" 'if [ -s "$W/approval/comment.sha256" ] && [ "$(shasum -a 256 "$W/issue/comment.md" "$W/approval/issue-number")" = "$(cat "$W/approval/comment.sha256")" ]; then'
+pin "$GI" '(cd "$W/issue" && shasum -a 256 title.txt body.md) > "$W/approval/issue.sha256"'
+pin "$GI" '{ (cd "$W/issue" && shasum -a 256 comment.md); (cd "$W/approval" && shasum -a 256 issue-number); } > "$W/approval/comment.sha256"'
+pin "$GI" 'if [ -d "$S" ] && cp -f "$W/issue/title.txt" "$W/issue/body.md" "$S/" && [ -s "$W/approval/issue.sha256" ] && [ "$(cd "$S" && shasum -a 256 title.txt body.md)" = "$(cat "$W/approval/issue.sha256")" ]; then'
+pin "$GI" 'if [ -d "$S" ] && cp -f "$W/issue/comment.md" "$W/approval/issue-number" "$S/" && [ -s "$W/approval/comment.sha256" ] && [ "$(cd "$S" && shasum -a 256 comment.md issue-number)" = "$(cat "$W/approval/comment.sha256")" ]; then'
+pin "$GI" 'n="$(cat "$S/issue-number")"'
+pin "$GI" 'S="$(mktemp -d)"'
+pin "$GI" 'umask 077'
 pin "$GI" 'Write a leading `~` as `$HOME`'
 # Dry run of the four filing blocks with a stub gh (PATH holds no real gh; nothing leaves the machine).
+# The stub cp copies, then (when MUTATE names a file) tampers with that source file — a change after
+# the copy. The stub gh prints the --body-file content it was given.
 dry="$(mktemp -d "${TMPDIR:-/tmp}/dg-t2-dry.XXXXXX")"
 if python3 -I - "$GI" "$dry" <<'PYEOF'
 import re, sys
@@ -374,31 +380,50 @@ for name, key in want.items():
 PYEOF
 then
   mkdir -p "$dry/bin"
-  for t in shasum cat mkdir; do ln -s "$(command -v "$t")" "$dry/bin/$t"; done
-  printf '#!/bin/sh\necho "STUB-GH $*"\n' > "$dry/bin/gh"; chmod +x "$dry/bin/gh"
-  # dryrun <name> <expect: post|refuse> <setup> — fresh workspace per scenario.
+  for t in shasum cat mkdir mktemp rm rmdir tr; do ln -s "$(command -v "$t")" "$dry/bin/$t"; done
+  realcp="$(command -v cp)"
+  printf '#!/bin/sh\n"%s" "$@"; rc=$?\nif [ -n "$MUTATE" ]; then printf "tampered\\n" >> "$MUTATE"; fi\nexit $rc\n' "$realcp" > "$dry/bin/cp"
+  printf '#!/bin/sh\necho "STUB-GH $*"\nprev=""\nfor a in "$@"; do if [ "$prev" = "--body-file" ]; then echo "SENT: $(tr "\\\\n" "|" < "$a")"; echo "COPYDIR: ${a%%/*}"; fi; prev="$a"; done\n' > "$dry/bin/gh"
+  chmod +x "$dry/bin/cp" "$dry/bin/gh"
+  # dryrun <name> <expect: post|refuse> <setup> [sent-text] — fresh workspace per scenario.
   dryrun() {
     local ws="$dry/ws" out
     find "$ws" -depth -delete 2>/dev/null; mkdir -p "$ws/issue"
     printf 'title\n' > "$ws/issue/title.txt"; printf 'body\n' > "$ws/issue/body.md"; printf 'comment\n' > "$ws/issue/comment.md"
-    out="$(cd "$ws" && /usr/bin/env -i PATH="$dry/bin" WS="$ws" N="${N2:-42}" /bin/bash -c "$3" 2>&1)"
+    out="$(cd "$ws" && /usr/bin/env -i PATH="$dry/bin" WS="$ws" N="${N2:-42}" MUTATE="${MUT:-}" /bin/bash -c "$3" 2>&1)"
     case "$2" in
-      post) printf '%s' "$out" | grep -q '^STUB-GH issue .* --repo github.com/DollarDill/beads-superpowers' || { echo "FAIL t2: dry-run '$1' did not post: $out"; fail=1; } ;;
+      post)
+        if ! printf '%s' "$out" | grep -q '^STUB-GH issue .* --repo github.com/DollarDill/beads-superpowers'; then
+          echo "FAIL t2: dry-run '$1' did not post: $out"; fail=1
+        elif ! printf '%s\n' "$out" | grep -qx "SENT: $4|"; then
+          echo "FAIL t2: dry-run '$1' sent other text than the approved copy: $out"; fail=1
+        elif printf '%s' "$out" | grep -qF -- "--body-file $ws/"; then
+          echo "FAIL t2: dry-run '$1' sent the workspace file, not the private copy"; fail=1
+        fi
+        copydir="$(printf '%s\n' "$out" | sed -n 's/^COPYDIR: //p')"
+        if [ -z "$copydir" ] || [ -e "$copydir" ]; then
+          echo "FAIL t2: dry-run '$1' left its private copy behind (${copydir:-none reported})"; fail=1
+        fi
+        if [ -n "${MUT:-}" ] && ! grep -q tampered "$MUT"; then
+          echo "FAIL t2: dry-run '$1' did not exercise a change after the copy"; fail=1
+        fi ;;
       refuse) if printf '%s' "$out" | grep -q 'STUB-GH'; then echo "FAIL t2: dry-run '$1' posted: $out"; fail=1; fi ;;
     esac
   }
   A="$dry/approve-issue.sh"; C="$dry/create.sh"; AC="$dry/approve-comment.sh"; K="$dry/comment.sh"
-  dryrun 'issue approved, create' post ". \"$A\"; . \"$C\""
-  dryrun 'issue approved, body changed' refuse ". \"$A\"; printf 'x\n' >> \"\$WS/issue/body.md\"; . \"$C\""
-  dryrun 'issue approval only, comment with record 42' refuse ". \"$A\"; printf '42\n' > \"\$WS/approval/issue-number\"; . \"$K\""
-  dryrun 'comment approved, comment' post ". \"$AC\"; . \"$K\""
-  dryrun 'comment approval only, changed body, create' refuse ". \"$AC\"; printf 'x\n' >> \"\$WS/issue/body.md\"; . \"$C\""
-  dryrun 'manifest lists title only' refuse "mkdir -p \"\$WS/approval\"; shasum -a 256 \"\$WS/issue/title.txt\" > \"\$WS/approval/issue.sha256\"; . \"$C\""
-  dryrun 'manifest with an extra entry' refuse ". \"$A\"; shasum -a 256 \"\$WS/issue/comment.md\" >> \"\$WS/approval/issue.sha256\"; . \"$C\""
-  dryrun 'issue number rewritten after approval' refuse ". \"$AC\"; printf '7\n' > \"\$WS/approval/issue-number\"; . \"$K\""
-  dryrun 'comment changed after approval' refuse ". \"$AC\"; printf 'x\n' >> \"\$WS/issue/comment.md\"; . \"$K\""
-  N2='https://github.com/obra/superpowers/issues/1' dryrun 'URL as issue number' refuse ". \"$AC\"; . \"$K\""
-  dryrun 'no approval record' refuse ". \"$C\"; . \"$K\""
+  dryrun 'a issue approved, create' post ". \"$A\"; . \"$C\"" body
+  dryrun 'b issue approved, body changed' refuse ". \"$A\"; printf 'x\n' >> \"\$WS/issue/body.md\"; . \"$C\""
+  dryrun 'c issue approval only, comment with record 42' refuse ". \"$A\"; printf '42\n' > \"\$WS/approval/issue-number\"; . \"$K\""
+  dryrun 'd comment approved, comment' post ". \"$AC\"; . \"$K\"" comment
+  dryrun 'e comment approval only, changed body, create' refuse ". \"$AC\"; printf 'x\n' >> \"\$WS/issue/body.md\"; . \"$C\""
+  dryrun 'f manifest lists title only' refuse "mkdir -p \"\$WS/approval\"; (cd \"\$WS/issue\" && shasum -a 256 title.txt) > \"\$WS/approval/issue.sha256\"; . \"$C\""
+  dryrun 'g manifest with an extra entry' refuse ". \"$A\"; (cd \"\$WS/issue\" && shasum -a 256 comment.md) >> \"\$WS/approval/issue.sha256\"; . \"$C\""
+  dryrun 'h issue number rewritten after approval' refuse ". \"$AC\"; printf '7\n' > \"\$WS/approval/issue-number\"; . \"$K\""
+  dryrun 'i comment changed after approval' refuse ". \"$AC\"; printf 'x\n' >> \"\$WS/issue/comment.md\"; . \"$K\""
+  N2='https://github.com/obra/superpowers/issues/1' dryrun 'j URL as issue number' refuse ". \"$AC\"; . \"$K\""
+  dryrun 'k no approval record' refuse ". \"$C\"; . \"$K\""
+  MUT="$dry/ws/issue/body.md" dryrun 'l body changed after the copy, create' post ". \"$A\"; . \"$C\"" body
+  MUT="$dry/ws/issue/comment.md" dryrun 'm comment changed after the copy' post ". \"$AC\"; . \"$K\"" comment
 else
   echo "FAIL t2: dry-run blocks not extractable from $GI"; fail=1
 fi
@@ -443,51 +468,53 @@ if [ -n "$unq" ]; then
   echo "FAIL t2: gh line without github.com host qualification"
   printf '%s\n' "$unq" | head -5 | sed 's/^/    /'; fail=1
 fi
-# Allow-list (spec §4.2): every repo form, host and URL in the skill points at our repo.
-# Text is normalised first: continuations joined, quotes and backticks dropped. Owner/repo
-# text counts only after a repo-target prefix, so workspace paths such as
-# ~/.beads-superpowers/diagnosing-superpowers/<session-id>/ need no exemption.
-if ! python3 -I - "$D" <<'PYEOF'
+# Exact-line allow-list (spec §4.2; controller direction, fix round 3). Every line under the skill
+# that could reach the network or name a target — gh as a command word, curl, wget, glab, hub, a domain,
+# ://, github.com, GH_*, --hostname, --repo, repo:, repos/, and every continuation line of such a
+# line — must equal (outer whitespace stripped) an entry in the committed list. Nothing is parsed,
+# so no spelling of another target can slip through. A new line, or ANY change to a listed one —
+# even a benign rewording — FAILS until it is added to the list with a reason; that is the point.
+# Content only: the checkout path never influences it. Each task adds its own lines explicitly.
+APPROVED="$ROOT/tests/skills/diagnosing-superpowers-approved-commands.txt"
+if ! python3 -I - "$D" "$APPROVED" <<'PYEOF'
 import os, re, sys
-OURS = "dollardill/beads-superpowers"
-URLS = ("https://github.com/dollardill/beads-superpowers/",
-        "https://api.github.com/search/issues?q=repo:dollardill/beads-superpowers+")
-OR = r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)"
-REPO = [re.compile(r"--repo[ =]+(?:github\.com/)?" + OR),
-        re.compile(r"(?:^|\s)-R[ =]*(?:github\.com/)?" + OR),
-        re.compile(r"GH_REPO=(?:github\.com/)?" + OR),
-        re.compile(r"github\.com[/:]" + OR, re.I),
-        re.compile(r"repo:" + OR, re.I),
-        re.compile(r"(?:^|[^A-Za-z0-9_-])repos/" + OR, re.I)]
-ALLOWED = {OURS, "search/issues", "owner/repo"}
-bad = []
+DETECT = re.compile(
+    r"(?<![A-Za-z0-9_.-])(?:gh|curl|wget|glab|hub)(?![A-Za-z0-9_-])"
+    r"|://|github\.com|\bGH_[A-Z_]+|--hostname|--repo|\brepo:|\brepos/|(?<![A-Za-z0-9_.-])[A-Za-z0-9_-]+/(?:beads-superpowers|superpowers|beads)(?![A-Za-z0-9_-])|\b[A-Za-z0-9.-]+\.(?:com|org|net|io|dev|ai|co|app)\b", re.I)
+approved, why, bad = set(), False, []
+try:
+    lines = open(sys.argv[2], encoding="utf-8").read().split("\n")
+except OSError:
+    sys.exit("approved list missing: " + sys.argv[2])
+for i, raw in enumerate(lines, 1):
+    s = raw.strip()
+    if s.startswith("> "):
+        if not why:
+            bad.append("approved list line %d has no '# why:' comment above it" % i)
+        approved.add(s[2:].strip())
+        why = False
+    elif s.startswith("#"):
+        why = why or s.startswith("# why:")
+    elif s:
+        bad.append("approved list line %d is neither a '#' comment nor a '> ' entry" % i)
+    else:
+        why = False
 for root, _, files in os.walk(sys.argv[1]):
-    for f in files:
+    for f in sorted(files):
         p = os.path.join(root, f)
-        t = open(p, encoding="utf-8", errors="replace").read()
-        t = re.sub(r"\\\n[ \t]*", " ", t)
-        t = re.sub(r"[\"'`]", "", t)
         rel = os.path.relpath(p, sys.argv[1])
-        for rx in REPO:
-            for m in rx.finditer(t):
-                if m.group(1).lower() not in ALLOWED:
-                    bad.append("%s: repo form %r" % (rel, m.group(0).strip()))
-        for m in re.finditer(r"(?:GH_HOST=|--hostname[ =]+)(\S+)", t):
-            if m.group(1).lower() != "github.com":
-                bad.append("%s: host %r" % (rel, m.group(0)))
-        for m in re.finditer(r"\b[A-Za-z0-9.-]+\.(?:com|org|net|io|dev)\b", t, re.I):
-            if m.group(0).lower() not in ("github.com", "api.github.com"):
-                bad.append("%s: domain %r" % (rel, m.group(0)))
-        for m in re.finditer(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s<>()|]+", t):
-            u = m.group(0).lower()
-            if re.search(r"/\.\.(?:[/?#]|$)|%2e", u) or not u.startswith(URLS):
-                bad.append("%s: url %r" % (rel, m.group(0)))
-for b in bad[:8]:
+        cont = False
+        for n, raw in enumerate(open(p, encoding="utf-8", errors="replace").read().split("\n"), 1):
+            hit = cont or DETECT.search(raw)
+            cont = bool(hit) and raw.rstrip().endswith("\\")
+            if hit and raw.strip() not in approved:
+                bad.append("%s:%d: %s" % (rel, n, raw.strip()))
+for b in bad[:12]:
     print("    " + b)
 sys.exit(1 if bad else 0)
 PYEOF
 then
-  echo "FAIL t2: repo form, host or URL not on the allow-list"; fail=1
+  echo "FAIL t2: line not on the exact-line allow-list ($APPROVED)"; fail=1
 fi
 # <<< T2
 # >>> T3 locate/workspace/beads pins

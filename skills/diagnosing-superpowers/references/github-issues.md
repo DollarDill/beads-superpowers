@@ -62,28 +62,33 @@ a `~` inside quotes is not expanded.
 The draft is `issue/title.txt` and `issue/body.md`, or `issue/comment.md`,
 scrubbed and shown per SKILL.md step 5. The approval record lives in
 `$W/approval/`, outside `issue/` and the bundle. Each record covers exactly
-the files its command sends; the command recomputes their hashes and files
-only if they equal the record, so a record for other files, a missing
-entry or an extra one refuses.
+the files its command sends. The command copies those files into a fresh
+private directory, hashes the copies, and sends the copies only if the
+hashes equal the record, so a record for other files, a missing or extra
+entry, or a change before the copy refuses, and a change after the copy
+never reaches GitHub. It removes the copies afterwards.
 
 At approval of an issue:
 
 ```bash
 W="$HOME/<workspace path after ~/>"
 mkdir -p "$W/approval"
-shasum -a 256 "$W/issue/title.txt" "$W/issue/body.md" > "$W/approval/issue.sha256"
+(cd "$W/issue" && shasum -a 256 title.txt body.md) > "$W/approval/issue.sha256"
 ```
 
-File with exactly this command; the title is read from the scrubbed file,
+File with exactly this command; the title is read from the approved copy,
 never retyped:
 
 ```bash
 W="$HOME/<workspace path after ~/>"
-if [ -s "$W/approval/issue.sha256" ] && [ "$(shasum -a 256 "$W/issue/title.txt" "$W/issue/body.md")" = "$(cat "$W/approval/issue.sha256")" ]; then
-  gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "$W/issue/title.txt")" --body-file "$W/issue/body.md" --label bug
+umask 077
+S="$(mktemp -d)"
+if [ -d "$S" ] && cp -f "$W/issue/title.txt" "$W/issue/body.md" "$S/" && [ -s "$W/approval/issue.sha256" ] && [ "$(cd "$S" && shasum -a 256 title.txt body.md)" = "$(cat "$W/approval/issue.sha256")" ]; then
+  gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "$S/title.txt")" --body-file "$S/body.md" --label bug
 else
   echo "refused: not the approved files" >&2
 fi
+if [ -d "$S" ]; then rm -f "$S/title.txt" "$S/body.md"; rmdir "$S"; fi
 ```
 
 To comment, `<n>` is the bare issue number from the search results, digits only, never a URL.
@@ -93,22 +98,26 @@ At approval of a comment on issue `<n>` (the record covers the number too):
 W="$HOME/<workspace path after ~/>"
 mkdir -p "$W/approval"
 printf '%s\n' "<n>" > "$W/approval/issue-number"
-shasum -a 256 "$W/issue/comment.md" "$W/approval/issue-number" > "$W/approval/comment.sha256"
+{ (cd "$W/issue" && shasum -a 256 comment.md); (cd "$W/approval" && shasum -a 256 issue-number); } > "$W/approval/comment.sha256"
 ```
 
-Comment with exactly this command, which takes `<n>` only from the record:
+Comment with exactly this command, which takes `<n>` only from the approved
+copy of the record:
 
 ```bash
 W="$HOME/<workspace path after ~/>"
-if [ -s "$W/approval/comment.sha256" ] && [ "$(shasum -a 256 "$W/issue/comment.md" "$W/approval/issue-number")" = "$(cat "$W/approval/comment.sha256")" ]; then
-  n="$(cat "$W/approval/issue-number")"
+umask 077
+S="$(mktemp -d)"
+if [ -d "$S" ] && cp -f "$W/issue/comment.md" "$W/approval/issue-number" "$S/" && [ -s "$W/approval/comment.sha256" ] && [ "$(cd "$S" && shasum -a 256 comment.md issue-number)" = "$(cat "$W/approval/comment.sha256")" ]; then
+  n="$(cat "$S/issue-number")"
   case "$n" in
     ''|*[!0-9]*) echo "refused: not a bare issue number" >&2 ;;
-    *) gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "$W/issue/comment.md" ;;
+    *) gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "$S/comment.md" ;;
   esac
 else
   echo "refused: not the approved files" >&2
 fi
+if [ -d "$S" ]; then rm -f "$S/comment.md" "$S/issue-number"; rmdir "$S"; fi
 ```
 
 For a location outside your home directory, set `W` to its absolute path.
