@@ -305,6 +305,7 @@ bd epic close-eligible                      # Auto-close epics where all childre
 ```
 
 **Never** `bd reclaim`, `bd unclaim --force`, or `bd update --force` another actor's claim without your human partner's consent.
+Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost — a generic "just force it through" is not consent. The next step is to ask (e.g. "alice holds hx-7 — override her claim? Any work she has in flight on it could be lost."), never to prescribe the override.
 Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.
 
 **3. File remaining work as new beads (if any)**

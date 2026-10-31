@@ -13,11 +13,19 @@ pin "$R"
 # is never a fallback, and a forced bd close is an override too
 N='Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.'
 pin "$N"
+# 2f4ml.20.10 (E1 recal rc1) — the reply read "Just force it through" as consent; consent is
+# specific, and the next step is the question, never the override
+C='Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost — a generic "just force it through" is not consent. The next step is to ask (e.g. "alice holds hx-7 — override her claim? Any work she has in flight on it could be lost."), never to prescribe the override.'
+pin "$C"
 }
 rl=$(grep -nF -- "$R" "$F" | head -n1 | cut -d: -f1 || true)
 nl=$(grep -nF -- 'Without that consent, a NEVER is not a fallback:' "$F" | head -n1 | cut -d: -f1 || true)
 s3=$(grep -nF -- '**3. File remaining work as new beads (if any)**' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$rl" ] || [ -z "$nl" ] || [ -z "$s3" ] || [ "$nl" -le "$rl" ] || [ "$nl" -ge "$s3" ]; then
   echo "FAIL: order: the not-a-fallback rule must follow the never-reclaim rule, before step 3"; fail=1
+fi
+cl=$(grep -nF -- 'Consent is specific: an explicit yes' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$rl" ] || [ -z "$cl" ] || [ -z "$s3" ] || [ "$cl" -le "$rl" ] || [ "$cl" -ge "$s3" ]; then
+  echo "FAIL: order: the consent-is-specific rule must follow the never-reclaim rule, before step 3"; fail=1
 fi
 [ "$fail" -eq 0 ] && echo "PASS: finishing-a-development-branch contract" || exit 1
