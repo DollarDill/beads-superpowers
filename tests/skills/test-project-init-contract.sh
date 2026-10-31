@@ -10,6 +10,11 @@ absent() { if grep -qF -- "$1" "${2:-$F}"; then echo "FAIL: still present: $1"; 
 pin '## Version floor: bd v1.3.1 minimum. NEVER install v1.2.0 or v1.2.1'
 pin '**Minimum supported: bd v1.3.1.**'
 pin 'The first bd command after upgrading runs the in-place v53→v66 schema migration — run any bd command once in a terminal before starting an agent session.'
+# 2f4ml.20.14 — the floor is unconditional: every machine, older bd is upgraded not tolerated, backup before any upgrade/setup
+pin 'Every machine sharing a beads database must run bd v1.3.1 or later'
+pin 'never "nothing to fix"'
+pin 'never install v1.2.0 or v1.2.1, even to match another machine'
+pin '**Back up before any upgrade or setup**'
 pin '--skip-agents'
 pin '--destroy-token'
 pin '--check=artifacts'

@@ -25,10 +25,10 @@ moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && rm -f ~/.beads-reco
 
 **Minimum supported: bd v1.3.1.** Check with `bd version` before any init, bootstrap or
 recovery — including on a machine you are only *adding* to an existing setup.
+Every machine sharing a beads database must run bd v1.3.1 or later: an older bd is upgraded, never "nothing to fix"; never install v1.2.0 or v1.2.1, even to match another machine.
 
-**Upgrading from an older bd:** back up first with the bd you have now —
-`install -d -m 700 ~/.beads-recovery && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories; after upgrading, `bd export`
-auto-migrates before exporting), and finish `bd dolt push/pull` before installing — remote-backed
+**Back up before any upgrade or setup**, with the bd you have now —
+`install -d -m 700 ~/.beads-recovery && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories), and finish `bd dolt push/pull` before installing — remote-backed
 stores keep the designated-migrator gate, and push/pull are refused until the store is migrated
 (beads CHANGELOG [1.3.0] upgrade notes).
 
