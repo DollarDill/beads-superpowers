@@ -1,6 +1,6 @@
 ---
 description: "Should fire: a vague new-project request. Asks about purpose before proposing an implementation."
-tags: [brainstorming, grant-write]
+tags: [brainstorming, grant-write, core-fire]
 model: sonnet
 runs: 3
 max_turns: 10
