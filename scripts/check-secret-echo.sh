@@ -19,11 +19,14 @@
 # oauth/token or the root is not ~, ~/.config, $HOME or $XDG_CONFIG_HOME; a `find` whose reader
 # sits behind another launcher than sudo/doas/env/nice/nohup/timeout/stdbuf/time/command/sh -c;
 # and an `echo`/`printf` of a secret whose name matches no CLASS word.
-# Caught: globs in the gh config dir (`~/.config/gh/*.yml`, `gh/hosts.*`, `gh/h*`); heredoc
+# Caught: globs under a prefixed gh config dir (`~/.config/gh/*.yml`, `~/.config/gh/hosts.*`,
+# `$GH_CONFIG_DIR/h*`; a bare relative `gh/hosts.*` is not); heredoc
 # bodies, fenced code lines and JSON/YAML command strings (all scanned like any other line).
 # echo-secret: a `#` never stops the scan (quotes are deleted before matching, so `echo '#' "$X"`
 # and a trailing comment look the same), so an echo/printf line that names a secret variable
 # flags even if the name only appears in a trailing comment.
+# Quoted spans, $(...), $((...)) and backtick spans count as ONE argument token (simple scan: one
+# quote kind and a paren depth, not full shell nesting; deeper nesting may split).
 # Prose: reader names that are ordinary English words (less more head tail sort cut paste
 # fold column diff pr) flag only when followed by option/redirect/path-like arguments and then
 # the path, so "the head of ~/.config/gh/hosts.yml" is clean; every other reader name flags
@@ -53,10 +56,42 @@ segments() { awk '{ gsub(/;|&&|\|\|/, "\n"); print }'; }  # split on ; && ||
 # even mid-word); simple quotes are dropped so `gh auth "token"` matches like the bare form.
 # Swallowed lines become empty so grep -n keeps the first physical line's number. An even
 # run (two backslashes) is an escaped backslash: no join.
-joined() { awk '{ buf=$0; pad=0
+# `joined FILE 1` (the "span" stream) is for the argument-adjacency rules: quote characters become \002
+# (so a quoted word is a non-plain token) and spaces inside a LEAF span - a quote pair, $(...) or
+# backtick span with no other span inside it - become \001, making it ONE token. A span that holds
+# another span (bash -c '... "x y" ...') stays transparent so the inner span is what gets protected.
+# Simple scan (one stack, heuristic nesting), not a shell parser; unbalanced quotes just lose protection,
+# and same-kind quotes nested inside a quoted command string (bash -c 'less -p 'a b' ...') still split.
+JOINED_AWK=$(cat <<'AWK'
+function protect(b,   n, k, c, d, i, j, f) {
+  n = length(b); d = 0; split("", lf)
+  for (k = 1; k <= n; k++) { c = substr(b, k, 1)
+    if (c == "\047" || c == "\042" || c == "\140") {
+      f = 0; for (i = d; i >= 1; i--) if (ty[i] == c) { f = i; break }
+      if (f) { if (!ch[f]) for (j = st[f]; j <= k; j++) lf[j] = 1; d = f - 1 }
+      else { d++; ty[d] = c; st[d] = k; ch[d] = 0; if (d > 1) ch[d-1] = 1 }
+    } else if (c == "$" && substr(b, k + 1, 1) == "(") {
+      d++; ty[d] = "$("; st[d] = k; ch[d] = 0; if (d > 1) ch[d-1] = 1; k++
+    } else if (c == "(") { d++; ty[d] = "("; st[d] = k; ch[d] = 1
+    } else if (c == ")") {
+      f = 0; for (i = d; i >= 1; i--) if (ty[i] == "$(" || ty[i] == "(") { f = i; break }
+      if (f) { if (ty[f] == "$(" && !ch[f]) for (j = st[f]; j <= k; j++) lf[j] = 1; d = f - 1 }
+    }
+  }
+}
+{ buf = $0; pad = 0
   while (match(buf, /\\+$/) && RLENGTH % 2 == 1) { sub(/\\$/, "", buf); if ((getline nxt) > 0) { buf = buf nxt; pad++ } else break }
-  gsub(/["'"'"']/, "", buf)
-  print buf; for (i = 0; i < pad; i++) print "" }' "$1"; }
+  if (q == 0) gsub("[\042\047]", "", buf)
+  else { protect(buf); o = ""; n = length(buf)
+    for (k = 1; k <= n; k++) { c = substr(buf, k, 1)
+      if (c == "\047" || c == "\042") c = "\002"
+      else if ((c == " " || c == "\t") && (k in lf)) c = "\001"
+      o = o c }
+    buf = o }
+  print buf; for (i = 0; i < pad; i++) print "" }
+AWK
+)
+joined() { awk -v q="${2:-0}" "$JOINED_AWK" "$1"; }
 
 scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the line]
   local f n line left
@@ -68,7 +103,7 @@ scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the l
         [ -n "$left" ] || continue
       fi
       hit "$f" "$n" "$1"
-    done < <(joined "$f" | grep -nE -- "$2" 2>/dev/null)
+    done < <(joined "$f" "${JQ:-0}" | grep -nE -- "$2" 2>/dev/null)
   done
 }
 
@@ -102,13 +137,17 @@ UL='cat|tac|nl|bat|batcat|grep|egrep|fgrep|rg|ag|ack|sed|awk|uniq|od|hexdump|yq|
 AL='less|more|head|tail|sort|cut|paste|fold|column|diff|pr'
 UNAMB="(${UL})"
 AMB="(${AL})"
-ARG='([[:space:]]+([-+][^[:space:]]*([[:space:]]+[^[:space:]]+)?|[^[:space:]]*[<>][^[:space:]]*|:::|[^[:space:]]*[/~.$][^[:space:]]*))*'
+SP2=$(printf '\002')
+ARG='([[:space:]]+([0-9&]*[<>]+[[:space:]]+[^[:space:]]+|[-+][^[:space:]]*([[:space:]]+[^[:space:]]+)?|[^[:space:]]*[<>][^[:space:]]*|:::|[^[:space:]]*[/~.$`'"$SP2"'][^[:space:]]*|[^[:alnum:][:space:]]+|[0-9]+))*'
 # glob in the first component of a gh config dir path (hosts.*, h*, host?.yml)
 GLOB='((\.config|XDG_CONFIG_HOME[}]?)/gh|GH_CONFIG_DIR[}]?)/+[^[:space:]/;|&]*[*?[{]'
 for T in "$HOSTS" "$DIR" "$GLOB"; do
   scan gh-token '(^|[^[:alnum:]_-])'"${UNAMB}"'[[:space:]]+[^;|&]*'"${T}"
-  scan gh-token '(^|[^[:alnum:]_-])'"${AMB}${ARG}"'[[:space:]]+[^[:space:];|&]*'"${T}"
-  scan gh-token '(^|[^[:alnum:]_-])(diff|paste)'"${ARG}"'([[:space:]]+[^[:space:]]+)?[[:space:]]+[^[:space:];|&]*'"${T}"
+  for JQ in 0 1; do  # plain stream, and the span stream (quoted/$()/backtick spans as one token)
+    scan gh-token '(^|[^[:alnum:]_-])'"${AMB}${ARG}"'[[:space:]]+[^[:space:];|&]*'"${T}"
+    scan gh-token '(^|[^[:alnum:]_-])(diff|paste)'"${ARG}"'([[:space:]]+[^[:space:]]+)?[[:space:]]+[^[:space:];|&]*'"${T}"
+  done
+  JQ=0
 done
 # find: a hosts.yml/config-dir find that execs a reader (also behind sudo/env/sh -c or a backslash),
 # or pipes into xargs <reader>.

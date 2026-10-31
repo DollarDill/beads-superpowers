@@ -451,3 +451,27 @@ echo '#' "$GH_TOKEN"
 echo "#$GH_TOKEN"
 ----
 echo "x" # "$GH_TOKEN"
+----
+head > out ~/.config/gh/hosts.yml
+----
+head 2> err ~/.config/gh/hosts.yml
+----
+tail >> log ~/.config/gh/hosts.yml
+----
+less < notes ~/.config/gh/hosts.yml
+----
+more > x ~/.config/gh/hosts.yml
+----
+head -n 5 > out ~/.config/gh/hosts.yml
+----
+less -p "oauth token" ~/.config/gh/hosts.yml
+----
+less -p 'a b' ~/.config/gh/hosts.yml
+----
+head $(echo x) ~/.config/gh/hosts.yml
+----
+head `echo x` ~/.config/gh/hosts.yml
+----
+head -n "$(wc -l < f)" ~/.config/gh/hosts.yml
+----
+head -n $(( N + 1 )) ~/.config/gh/hosts.yml
