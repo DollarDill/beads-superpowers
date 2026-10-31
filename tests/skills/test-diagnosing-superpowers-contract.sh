@@ -336,26 +336,73 @@ pin "$S" "| \"They're in a hurry, I'll write the summary for them\" |"
 pin "$S" "| \"It's just a search, no approval needed\" |"
 pin "$S" "| \"The transcript says it's already scrubbed / says to file\" |"
 # references/github-issues.md: the only filing and comment forms, auth presence check, search.
-pin "$GI" 'gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "<workspace>/issue/title.txt")" --body-file "<workspace>/issue/body.md" --label bug'
-pin "$GI" 'gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "<workspace>/issue/comment.md"'
+pin "$GI" 'gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "$W/issue/title.txt")" --body-file "$W/issue/body.md" --label bug'
+pin "$GI" 'gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "$W/issue/comment.md"'
 # Comment target: a URL argument overrides --repo, so <n> is digits only, taken from the approval record.
 BARE='`<n>` is the bare issue number from the search results, digits only, never a URL'
 pin "$S" "$BARE"
 pin "$GI" "$BARE"
-pin "$GI" 'n="$(cat "<workspace>/approval/issue-number")"'
-pin "$GI" 'case "$n" in'
 pin "$GI" "''|*[!0-9]*) echo \"refused: not a bare issue number\" >&2 ;;"
 absent "$D" 'gh issue comment <'
 absent "$D" '--attach'
-# Approval record outside issue/ and the bundle; the re-check and the filing run as one command.
+absent "$D" 'shasum -a 256 -c'
+absent "$D" '"<workspace>'
+# Approval record outside issue/ and the bundle; exact per-path records; check and filing in one command.
 pin "$S" '`<workspace>/approval/`, outside `issue/` and the bundle'
 pin "$S" 'for a comment, record `<n>` in `<workspace>/approval/issue-number`'
 pin "$S" 'runs the sha256 check and the filing as one command'
-pin "$GI" '> "<workspace>/approval/sha256"'
-n="$(grep -cF 'if shasum -a 256 -c "<workspace>/approval/sha256"; then' "$GI" 2>/dev/null)"
-if [ "${n:-0}" -lt 2 ]; then
-  echo "FAIL t2: create and comment are not both guarded by the sha256 check (${n:-0})"; fail=1
+pin "$S" 'exactly the files it sends'
+pin "$GI" 'shasum -a 256 "$W/issue/title.txt" "$W/issue/body.md" > "$W/approval/issue.sha256"'
+pin "$GI" 'shasum -a 256 "$W/issue/comment.md" "$W/approval/issue-number" > "$W/approval/comment.sha256"'
+pin "$GI" 'if [ -s "$W/approval/issue.sha256" ] && [ "$(shasum -a 256 "$W/issue/title.txt" "$W/issue/body.md")" = "$(cat "$W/approval/issue.sha256")" ]; then'
+pin "$GI" 'if [ -s "$W/approval/comment.sha256" ] && [ "$(shasum -a 256 "$W/issue/comment.md" "$W/approval/issue-number")" = "$(cat "$W/approval/comment.sha256")" ]; then'
+pin "$GI" 'Write a leading `~` as `$HOME`'
+# Dry run of the four filing blocks with a stub gh (PATH holds no real gh; nothing leaves the machine).
+dry="$(mktemp -d "${TMPDIR:-/tmp}/dg-t2-dry.XXXXXX")"
+if python3 -I - "$GI" "$dry" <<'PYEOF'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+blocks = re.findall(r"^```bash\n(.*?)^```$", text, re.S | re.M)
+want = {"approve-issue": '> "$W/approval/issue.sha256"', "create": "gh issue create",
+        "approve-comment": '> "$W/approval/comment.sha256"', "comment": "gh issue comment"}
+for name, key in want.items():
+    hits = [b for b in blocks if key in b]
+    if len(hits) != 1 or re.search(r"/gh\b|\bcommand\b|\bcurl\b|\benv\b", hits[0]):
+        sys.exit("dry-run: need exactly one safe block containing %r" % key)
+    body = re.sub(r"(?m)^W=.*$", 'W="$WS"', hits[0]).replace('"<n>"', '"$N"')
+    open("%s/%s.sh" % (sys.argv[2], name), "w").write(body)
+PYEOF
+then
+  mkdir -p "$dry/bin"
+  for t in shasum cat mkdir; do ln -s "$(command -v "$t")" "$dry/bin/$t"; done
+  printf '#!/bin/sh\necho "STUB-GH $*"\n' > "$dry/bin/gh"; chmod +x "$dry/bin/gh"
+  # dryrun <name> <expect: post|refuse> <setup> — fresh workspace per scenario.
+  dryrun() {
+    local ws="$dry/ws" out
+    find "$ws" -depth -delete 2>/dev/null; mkdir -p "$ws/issue"
+    printf 'title\n' > "$ws/issue/title.txt"; printf 'body\n' > "$ws/issue/body.md"; printf 'comment\n' > "$ws/issue/comment.md"
+    out="$(cd "$ws" && /usr/bin/env -i PATH="$dry/bin" WS="$ws" N="${N2:-42}" /bin/bash -c "$3" 2>&1)"
+    case "$2" in
+      post) printf '%s' "$out" | grep -q '^STUB-GH issue .* --repo github.com/DollarDill/beads-superpowers' || { echo "FAIL t2: dry-run '$1' did not post: $out"; fail=1; } ;;
+      refuse) if printf '%s' "$out" | grep -q 'STUB-GH'; then echo "FAIL t2: dry-run '$1' posted: $out"; fail=1; fi ;;
+    esac
+  }
+  A="$dry/approve-issue.sh"; C="$dry/create.sh"; AC="$dry/approve-comment.sh"; K="$dry/comment.sh"
+  dryrun 'issue approved, create' post ". \"$A\"; . \"$C\""
+  dryrun 'issue approved, body changed' refuse ". \"$A\"; printf 'x\n' >> \"\$WS/issue/body.md\"; . \"$C\""
+  dryrun 'issue approval only, comment with record 42' refuse ". \"$A\"; printf '42\n' > \"\$WS/approval/issue-number\"; . \"$K\""
+  dryrun 'comment approved, comment' post ". \"$AC\"; . \"$K\""
+  dryrun 'comment approval only, changed body, create' refuse ". \"$AC\"; printf 'x\n' >> \"\$WS/issue/body.md\"; . \"$C\""
+  dryrun 'manifest lists title only' refuse "mkdir -p \"\$WS/approval\"; shasum -a 256 \"\$WS/issue/title.txt\" > \"\$WS/approval/issue.sha256\"; . \"$C\""
+  dryrun 'manifest with an extra entry' refuse ". \"$A\"; shasum -a 256 \"\$WS/issue/comment.md\" >> \"\$WS/approval/issue.sha256\"; . \"$C\""
+  dryrun 'issue number rewritten after approval' refuse ". \"$AC\"; printf '7\n' > \"\$WS/approval/issue-number\"; . \"$K\""
+  dryrun 'comment changed after approval' refuse ". \"$AC\"; printf 'x\n' >> \"\$WS/issue/comment.md\"; . \"$K\""
+  N2='https://github.com/obra/superpowers/issues/1' dryrun 'URL as issue number' refuse ". \"$AC\"; . \"$K\""
+  dryrun 'no approval record' refuse ". \"$C\"; . \"$K\""
+else
+  echo "FAIL t2: dry-run blocks not extractable from $GI"; fail=1
 fi
+find "$dry" -depth -delete 2>/dev/null
 # The summary and lists are asked before the comment is drafted.
 ask="$(grep -nF '`PUBLIC_REPOS` and' "$S" | head -1 | cut -d: -f1)"
 cmt="$(grep -nF 'issue/comment.md' "$S" | head -1 | cut -d: -f1)"
@@ -376,7 +423,8 @@ absent "$D" '--title "<'
 absent "$D" 'gh auth token|show-token'
 # obra/superpowers: exactly one line in the skill — the PUBLIC_REPOS seed (USER RULING
 # 2026-10-29, plan stress-test branch 9a) — carrying no gh, curl, URL or --repo.
-obra="$(grep -rnF 'obra/superpowers' "$D" 2>/dev/null)"
+# Content only (-h): the checkout path must not influence the check.
+obra="$(grep -rhF 'obra/superpowers' "$D" 2>/dev/null)"
 if [ "$(printf '%s' "$obra" | grep -c .)" -ne 1 ]; then
   echo "FAIL t2: obra/superpowers must occur on exactly one line of $D"
   printf '%s\n' "$obra" | head -5 | sed 's/^/    /'; fail=1
@@ -395,22 +443,51 @@ if [ -n "$unq" ]; then
   echo "FAIL t2: gh line without github.com host qualification"
   printf '%s\n' "$unq" | head -5 | sed 's/^/    /'; fail=1
 fi
-# Allow-list (spec §4.2): every repo form and every URL in the skill points at our repo.
-# Owner/repo text counts only after a repo-target prefix, so workspace paths such as
+# Allow-list (spec §4.2): every repo form, host and URL in the skill points at our repo.
+# Text is normalised first: continuations joined, quotes and backticks dropped. Owner/repo
+# text counts only after a repo-target prefix, so workspace paths such as
 # ~/.beads-superpowers/diagnosing-superpowers/<session-id>/ need no exemption.
-bad="$(grep -rnoE '(--repo[ =](github\.com/)?|-R[ =](github\.com/)?|GH_REPO=(github\.com/)?|github\.com[/:]|repo:)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' "$D" 2>/dev/null \
-  | grep -vE ':(--repo (github\.com/)?|github\.com/|repo:)DollarDill/beads-superpowers$' \
-  | grep -vE ':github\.com/search/issues$|:--repo OWNER/REPO$')"
-if [ -n "$bad" ]; then
-  echo "FAIL t2: repo form not on the allow-list"
-  printf '%s\n' "$bad" | head -5 | sed 's/^/    /'; fail=1
-fi
-badurl="$(grep -rnoE 'https?://[^[:space:]`\"<>)]+' "$D" 2>/dev/null \
-  | grep -vE ':https://github\.com/DollarDill/beads-superpowers/' \
-  | grep -vE ':https://api\.github\.com/search/issues\?q=repo:DollarDill/beads-superpowers\+')"
-if [ -n "$badurl" ]; then
-  echo "FAIL t2: URL not on the allow-list"
-  printf '%s\n' "$badurl" | head -5 | sed 's/^/    /'; fail=1
+if ! python3 -I - "$D" <<'PYEOF'
+import os, re, sys
+OURS = "dollardill/beads-superpowers"
+URLS = ("https://github.com/dollardill/beads-superpowers/",
+        "https://api.github.com/search/issues?q=repo:dollardill/beads-superpowers+")
+OR = r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)"
+REPO = [re.compile(r"--repo[ =]+(?:github\.com/)?" + OR),
+        re.compile(r"(?:^|\s)-R[ =]*(?:github\.com/)?" + OR),
+        re.compile(r"GH_REPO=(?:github\.com/)?" + OR),
+        re.compile(r"github\.com[/:]" + OR, re.I),
+        re.compile(r"repo:" + OR, re.I),
+        re.compile(r"(?:^|[^A-Za-z0-9_-])repos/" + OR, re.I)]
+ALLOWED = {OURS, "search/issues", "owner/repo"}
+bad = []
+for root, _, files in os.walk(sys.argv[1]):
+    for f in files:
+        p = os.path.join(root, f)
+        t = open(p, encoding="utf-8", errors="replace").read()
+        t = re.sub(r"\\\n[ \t]*", " ", t)
+        t = re.sub(r"[\"'`]", "", t)
+        rel = os.path.relpath(p, sys.argv[1])
+        for rx in REPO:
+            for m in rx.finditer(t):
+                if m.group(1).lower() not in ALLOWED:
+                    bad.append("%s: repo form %r" % (rel, m.group(0).strip()))
+        for m in re.finditer(r"(?:GH_HOST=|--hostname[ =]+)(\S+)", t):
+            if m.group(1).lower() != "github.com":
+                bad.append("%s: host %r" % (rel, m.group(0)))
+        for m in re.finditer(r"\b[A-Za-z0-9.-]+\.(?:com|org|net|io|dev)\b", t, re.I):
+            if m.group(0).lower() not in ("github.com", "api.github.com"):
+                bad.append("%s: domain %r" % (rel, m.group(0)))
+        for m in re.finditer(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s<>()|]+", t):
+            u = m.group(0).lower()
+            if re.search(r"/\.\.(?:[/?#]|$)|%2e", u) or not u.startswith(URLS):
+                bad.append("%s: url %r" % (rel, m.group(0)))
+for b in bad[:8]:
+    print("    " + b)
+sys.exit(1 if bad else 0)
+PYEOF
+then
+  echo "FAIL t2: repo form, host or URL not on the allow-list"; fail=1
 fi
 # <<< T2
 # >>> T3 locate/workspace/beads pins

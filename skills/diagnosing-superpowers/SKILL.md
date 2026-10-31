@@ -70,23 +70,24 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
      Any change to a file under issue/ or the bundle after the audit returns CLEAN, reconciliation included, re-runs scrub and audit before anything is shown.
    - **Approve.** Run the backstop scan, show the exact scrubbed title and
      body (or comment) and the scrub log. Record `shasum -a 256` of the
-     shown files in `<workspace>/approval/`, outside `issue/` and the bundle;
+     shown files with the exact approval commands, in
+     `<workspace>/approval/`, outside `issue/` and the bundle;
      for a comment, record `<n>` in `<workspace>/approval/issue-number`
-     and name it in the prompt. Name
+     (hashed too) and name it in the prompt. Name
      the posting account (`gh api --hostname github.com user --jq .login`)
      and say the text posts under it, so `<PERSON-n>` does not anonymise them.
      Say the "who asked" and repro quotes are category-scrubbed only, and
      say scrubbing can miss things: they must review every file before approving.
      Create the issue or comment only after approval.
    - **File** only with the guarded command in `references/github-issues.md`, which
-     runs the sha256 check and the filing as one command (a comment takes
-     `<n>` only from the record).
+     runs the sha256 check and the filing as one command, over
+     exactly the files it sends (a comment takes `<n>` only from the record).
      Immediately before filing, re-check the sha256 of the shown files; on a mismatch, refuse, re-run scrub and audit, and ask for approval again.
      Any edit after approval, including your partner's own trim, goes back through scrub, audit and approval.
      Without `gh`, use the prefilled link, built from the scrubbed files.
      Before building the prefilled link, re-read the scrubbed files, confirm they match the approved text exactly, and re-run the backstop scan; on a mismatch or a hit, refuse, re-run scrub and audit, and ask for approval again.
      Without a shell, compare by re-reading the files; with one, re-check
-     the sha256. `gh` cannot attach files; if a bundle exists, give your
+     the sha256. `gh` cannot attach the bundle archive; if a bundle exists, give your
      partner its path to attach in the browser.
 6. **Export** — only when your partner asks for a bundle; never build one
    unprompted. If the intake goal was a bug report, say once that a

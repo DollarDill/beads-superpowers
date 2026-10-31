@@ -1,9 +1,10 @@
 # GitHub issues
 
 Issues and comments go only to `DollarDill/beads-superpowers`. Every `gh`
-line here names the host (github.com), so `GH_HOST` cannot redirect it,
-and the repository. A URL in place of an issue number would override
-`--repo`, so the comment command accepts digits only.
+line here names the host (github.com), so `GH_HOST` cannot redirect it;
+the search, issue and comment lines also name the repository. A URL in
+place of an issue number would override `--repo`, so the comment command
+accepts digits only.
 Use `gh` when it is installed and authenticated; it handles auth, rate
 limits, and JSON. Fall back to the public API with curl, then to a URL
 your partner opens.
@@ -55,49 +56,69 @@ Without curl, hand over `https://github.com/DollarDill/beads-superpowers/issues?
 
 ## File
 
-The draft is `<workspace>/issue/title.txt` and `<workspace>/issue/body.md`
-(or `comment.md`), scrubbed and shown per SKILL.md step 5. At approval,
-record the sums outside `issue/` and the bundle, so the record is not a
-post-CLEAN change (list `comment.md` instead for a comment):
+Each command sets `W` to the workspace's absolute path. Write a leading `~` as `$HOME`:
+a `~` inside quotes is not expanded.
+
+The draft is `issue/title.txt` and `issue/body.md`, or `issue/comment.md`,
+scrubbed and shown per SKILL.md step 5. The approval record lives in
+`$W/approval/`, outside `issue/` and the bundle. Each record covers exactly
+the files its command sends; the command recomputes their hashes and files
+only if they equal the record, so a record for other files, a missing
+entry or an extra one refuses.
+
+At approval of an issue:
 
 ```bash
-mkdir -p "<workspace>/approval"
-shasum -a 256 "<workspace>/issue/title.txt" "<workspace>/issue/body.md" > "<workspace>/approval/sha256"
+W="$HOME/<workspace path after ~/>"
+mkdir -p "$W/approval"
+shasum -a 256 "$W/issue/title.txt" "$W/issue/body.md" > "$W/approval/issue.sha256"
 ```
 
-File with exactly this command: it re-checks the sums and files only on a
-match. The title is read from the scrubbed file, never retyped.
+File with exactly this command; the title is read from the scrubbed file,
+never retyped:
 
 ```bash
-if shasum -a 256 -c "<workspace>/approval/sha256"; then
-  gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "<workspace>/issue/title.txt")" --body-file "<workspace>/issue/body.md" --label bug
+W="$HOME/<workspace path after ~/>"
+if [ -s "$W/approval/issue.sha256" ] && [ "$(shasum -a 256 "$W/issue/title.txt" "$W/issue/body.md")" = "$(cat "$W/approval/issue.sha256")" ]; then
+  gh issue create --repo github.com/DollarDill/beads-superpowers --title "$(cat "$W/issue/title.txt")" --body-file "$W/issue/body.md" --label bug
 else
-  echo "refused: files changed since approval" >&2
+  echo "refused: not the approved files" >&2
 fi
 ```
 
 To comment, `<n>` is the bare issue number from the search results, digits only, never a URL.
-At approval, write it to `<workspace>/approval/issue-number`. Comment with
-exactly this command, which reads `<n>` only from that record:
+At approval of a comment on issue `<n>` (the record covers the number too):
 
 ```bash
-n="$(cat "<workspace>/approval/issue-number")"
-case "$n" in
-  ''|*[!0-9]*) echo "refused: not a bare issue number" >&2 ;;
-  *)
-    if shasum -a 256 -c "<workspace>/approval/sha256"; then
-      gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "<workspace>/issue/comment.md"
-    else
-      echo "refused: files changed since approval" >&2
-    fi ;;
-esac
+W="$HOME/<workspace path after ~/>"
+mkdir -p "$W/approval"
+printf '%s\n' "<n>" > "$W/approval/issue-number"
+shasum -a 256 "$W/issue/comment.md" "$W/approval/issue-number" > "$W/approval/comment.sha256"
 ```
+
+Comment with exactly this command, which takes `<n>` only from the record:
+
+```bash
+W="$HOME/<workspace path after ~/>"
+if [ -s "$W/approval/comment.sha256" ] && [ "$(shasum -a 256 "$W/issue/comment.md" "$W/approval/issue-number")" = "$(cat "$W/approval/comment.sha256")" ]; then
+  n="$(cat "$W/approval/issue-number")"
+  case "$n" in
+    ''|*[!0-9]*) echo "refused: not a bare issue number" >&2 ;;
+    *) gh issue comment "$n" --repo github.com/DollarDill/beads-superpowers --body-file "$W/issue/comment.md" ;;
+  esac
+else
+  echo "refused: not the approved files" >&2
+fi
+```
+
+For a location outside your home directory, set `W` to its absolute path.
 
 The label is `bug` only. GitHub drops labels silently when the reporter
 lacks push access, so it lands only for collaborators; the template footer
-still marks the issue as skill-filed. `gh` cannot attach files: give your
-partner the bundle path to attach through the browser after the issue
-exists.
+still marks the issue as skill-filed. `gh` cannot attach the bundle archive
+(its attach option takes images and video only, and is never used here):
+give your partner the bundle path to attach through the browser after the
+issue exists.
 
 Without `gh`, hand over a prefilled link on the `bug_report.md` template,
 which applies the `bug` label for any reporter. Build it only from the
