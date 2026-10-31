@@ -36,7 +36,7 @@ Without bd (missing, no `.beads`, or no shell), keep the steps as a checklist in
    a new `<session-id>/` inside a location your partner names, tell your
    partner the path, and fill `templates/case.md` there, following its
    provenance rules for environment and skill observations.
-   - **Workspace.** Set `umask 077` first, then create it with `install -d -m 700`, so new parents are private too.
+   - **Workspace.** Create it in one command, `umask 077 && install -d -m 700 "<dir>"`, so new parents are private too; give every later shell write to it its own `umask 077 &&` prefix, since shell state does not carry over between calls.
      Before writing into it, run `git -C "<dir>" rev-parse --is-inside-work-tree` with `<dir>` absolute: only a `not a git repository` error means outside; `true`, `false` or any other error counts as inside.
      Without git or a shell, Glob for a `.git` entry (file or directory) in the directory and each ancestor.
      If the location is inside a git work tree, git-HOME included, refuse and ask your partner for another location; this applies to a location they named too.
@@ -48,7 +48,7 @@ Without bd (missing, no `.beads`, or no shell), keep the steps as a checklist in
      Never cd and never point --db at another project: a bd read there can migrate an unrelated database.
      Otherwise reconstruct the ledger from the transcript's own `bd` calls as `historical evidence`, and write the live snapshot as `unavailable: different project`.
      Never run `bd dolt` or any bd write except the step beads. No bd or no `.beads`: the section reads `unavailable`; proceed.
-     Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--repo` or `BEADS_DIR`.
+     Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (check names only: `env | cut -d= -f1`), stop and say so.
 3. **Triage.** Read the region around the reported problem yourself. Then
    dispatch one analyst subagent per dimension in parallel, each given the
    case file path, `prompts/analyst-common.md`, and one dimension file from

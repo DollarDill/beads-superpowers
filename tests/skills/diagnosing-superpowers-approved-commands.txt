@@ -134,6 +134,7 @@
 
 # ===== Task 3: add workspace and beads entries here, each with a non-empty "# why:" =====
 
-# why: prose; forbids every bd flag and env var that points bd at another project's database
-# (--repo here is bd create's routing flag, not a GitHub target). Runs nothing.
-> SKILL.md|1|Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--repo` or `BEADS_DIR`.
+# why: prose; forbids every bd flag (-C, --db, --database, --global, --repo) and BEADS_* variable
+# that points bd at another database (--repo here is bd create's routing flag, not a GitHub target).
+# Its only command is a local names-only env listing (values never printed); nothing leaves the machine.
+> SKILL.md|1|Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (check names only: `env | cut -d= -f1`), stop and say so.

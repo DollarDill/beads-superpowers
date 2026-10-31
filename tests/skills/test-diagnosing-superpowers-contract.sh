@@ -646,7 +646,8 @@ pin "$S" 'Empty <workspace>/approval/'
 pin "$S" 'holds unscrubbed transcript data'
 pin "$S" 'delete exactly that directory'
 # Fix round 1 (review): private parents, fail-closed git check, deletion scope, mutation-surviving phrases.
-pin "$S" 'Set `umask 077` first, then create it with `install -d -m 700`'
+pin "$S" 'Create it in one command, `umask 077 && install -d -m 700 "<dir>"`'
+pin "$S" 'give every later shell write to it its own `umask 077 &&` prefix'
 um="$(python3 -I -c 'import sys; t=open(sys.argv[1],encoding="utf-8").read(); u=t.find("umask 077"); i=t.find("install -d -m 700"); print(1 if 0 <= u < i else 0)' "$S" 2>/dev/null)"
 if [ "$um" != 1 ]; then echo "FAIL t3: umask 077 is not set before install -d -m 700"; fail=1; fi
 pin "$S" 'only a `not a git repository` error means outside; `true`, `false` or any other error counts as inside.'
@@ -666,7 +667,7 @@ fi
 pin "$S" 'bd list --parent <id> --status all'
 pin "$S" '`bd show <id>`'
 pin "$S" 'Never cd and never point --db at another project: a bd read there can migrate an unrelated database.'
-pin "$S" 'Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--repo` or `BEADS_DIR`.'
+pin "$S" 'Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (check names only: `env | cut -d= -f1`), stop and say so.'
 pin "$S" 'You, never an analyst'
 pin "$S" "only if the diagnosed session's cwd is the current project"
 pin "$S" 'Never run `bd dolt` or any bd write except the step beads'
