@@ -234,7 +234,7 @@ fi
 
 Then immediately ask via your structured question tool (content below; shape shown in Claude Code schema — adapt to your tool):
 
-<!-- Canonical 3-option stress-test gate — keep identical to brainstorming/SKILL.md -->
+<!-- Canonical 3-option stress-test gate — keep identical to brainstorming/references/after-the-design.md -->
 
 ```json
 {

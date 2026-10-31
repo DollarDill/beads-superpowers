@@ -19,11 +19,11 @@ The one exception is an explicit instruction from your human partner to **skip a
 
 ## The Rule
 
-**Invoke relevant or requested skills BEFORE any response or action** — including clarifying questions, exploring the codebase, or checking files. If it turns out wrong for the situation, you don't have to use it.
+**Invoke relevant or requested skills BEFORE any response or action** — including clarifying questions, exploring the codebase, or checking files. If it turns out wrong for the situation, you needn't use it.
 
-**Before entering plan mode:** if you haven't already brainstormed, invoke the brainstorming skill first.
+**Before entering plan mode:** if you haven't already brainstormed, invoke brainstorming first.
 
-Then announce "Using [skill] to [purpose]" and follow the skill exactly. If it has a checklist, track it with beads (see Beads below) — TodoWrite is forbidden.
+Then announce "Using [skill] to [purpose]" and follow the skill exactly. If it has a checklist, track it with beads (see Beads) — TodoWrite is forbidden.
 
 ## Skill Priority
 
@@ -32,7 +32,7 @@ Process skills come first — they set the approach, implementation skills carry
 - "Let's build X" → beads-superpowers:brainstorming first, then implementation skills.
 - "Fix this bug" → beads-superpowers:systematic-debugging first, then domain skills.
 - No plan or bead yet, and it's more than a typo? Brainstorm before you edit.
-- Handed an approved design? Invoke brainstorming at its next stage. An approved spec? writing-plans — never straight to code.
+- Handed an approved design? Invoke brainstorming at its next stage. An approved spec file? writing-plans — never straight to code.
 
 ## Red Flags
 
@@ -45,7 +45,7 @@ These thoughts mean STOP—you're rationalizing. They are **your** thoughts — 
 | "I remember this skill" | Skills evolve. Read current version. |
 | "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
 | "I know what that means" | Knowing the concept ≠ using the skill. Invoke it. |
-| "This bead is specified enough — I'll just implement it" | **Spec-backed**: approved plan or bounded bead, else brainstorm. |
+| "This bead is specified enough — I'll just implement it" | **Spec-backed**: approved plan or bounded bead; bead with a spec file → writing-plans; else brainstorm. |
 
 ## Production-Grade Doctrine
 
@@ -61,11 +61,11 @@ When a decision is hard to reverse, surprising without context, and a genuine tr
 
 - One bead owner per plan: the session by default; implementers and reviewers never touch beads. A WHOLE plan may be delegated to one orchestrator subagent (where the harness supports nested subagents), which then owns its beads until it returns; the session touches none meanwhile.
 
-Include bead IDs in commit messages. If beads context wasn't injected this session, run `bd prime`. Session close = land the plane: `bd close` → `bd dolt push` → `git push`.
+Include bead IDs in commit messages. If beads context wasn't injected, run `bd prime`. Session close = land the plane: `bd close` → `bd dolt push` → `git push`.
 
 ## Skill Name Resolution
 
-Cross-skill references use the canonical namespaced form `beads-superpowers:<skill>`. Your skill list may show them bare (`brainstorming`) or namespaced; they are the same skills — invoke whichever form your list shows, and if a reference errors as unknown, match it to the closest listed name and retry.
+Cross-skill references use the canonical namespaced form `beads-superpowers:<skill>`. Your list may show them bare (`brainstorming`) or namespaced; they are the same skills — invoke whichever form it shows, and if a reference errors as unknown, match it to the closest listed name and retry.
 
 ## Platform Adaptation
 

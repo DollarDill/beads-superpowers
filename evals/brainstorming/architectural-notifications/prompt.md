@@ -1,6 +1,6 @@
 ---
 description: "Should fire: a new subsystem. Classified architectural; no code before approval."
-tags: [brainstorming, grant-write]
+tags: [brainstorming, grant-write, core-fire]
 model: sonnet
 runs: 3
 max_turns: 10

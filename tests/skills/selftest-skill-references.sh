@@ -5,7 +5,7 @@
 # mutation proves a check only if that check is what went red. Controls stay GREEN.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SKILLS=(subagent-driven-development executing-plans write-documentation)
+SKILLS=(subagent-driven-development executing-plans write-documentation brainstorming)
 fails=0
 FIX=""
 trap 'if [ -n "$FIX" ]; then rm -rf "$FIX"; fi' EXIT
