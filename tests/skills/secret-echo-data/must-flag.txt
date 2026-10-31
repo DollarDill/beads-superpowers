@@ -379,3 +379,75 @@ x=$(timeout 5 head ~/.config/gh/hosts.yml)
 { sudo head ~/.config/gh/hosts.yml; }
 ----
 ! sudo head ~/.config/gh/hosts.yml
+----
+tail -n +2 ~/.config/gh/hosts.yml
+----
+tail -c +1 ~/.config/gh/hosts.yml
+----
+tail +2 ~/.config/gh/hosts.yml
+----
+less +G ~/.config/gh/hosts.yml
+----
+more +10 ~/.config/gh/hosts.yml
+----
+less -R +F ~/.config/gh/hosts.yml
+----
+less -p oauth_token ~/.config/gh/hosts.yml
+----
+head 2>err ~/.config/gh/hosts.yml
+----
+head >out ~/.config/gh/hosts.yml
+----
+sort -t , -k2 ~/.config/gh/hosts.yml
+----
+sort -o out ~/.config/gh/hosts.yml
+----
+sort -k 1 -t : ~/.config/gh/hosts.yml
+----
+cut -d , -f1 ~/.config/gh/hosts.yml
+----
+diff <(true) ~/.config/gh/hosts.yml
+----
+diff a ~/.config/gh/hosts.yml
+----
+column -s , -t ~/.config/gh/hosts.yml
+----
+paste -d , a ~/.config/gh/hosts.yml
+----
+pr -h title ~/.config/gh/hosts.yml
+----
+tail -n +1 ~/.config/gh/*
+----
+cat ~/.config/gh/hosts.*
+----
+cat ~/.config/gh/h*
+----
+cat ~/.config/gh/host?.yml
+----
+head ~/.config/gh/hosts.*
+----
+find ~/.config/gh -exec \cat {} +
+----
+find ~/.config/gh -exec sudo cat {} +
+----
+find ~/.config/gh -exec /usr/bin/env cat {} +
+----
+find ~/.config/gh -exec sh -c 'cat "$1"' _ {} \;
+----
+find ~/.config -name 'hosts.*' -exec cat {} +
+----
+find / -name hosts.yml 2>&1 | xargs cat
+----
+grep -r oauth ~/.config
+----
+grep -rh oauth_token ~
+----
+grep -R token $HOME
+----
+rg oauth_token ~/.config
+----
+echo '#' "$GH_TOKEN"
+----
+echo "#$GH_TOKEN"
+----
+echo "x" # "$GH_TOKEN"

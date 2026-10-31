@@ -12,12 +12,6 @@ env | grep -q "a&&b"
 ----
 env | grep -q 'x||y' TOKEN
 ----
-echo '#' "$GH_TOKEN"
-----
-echo "#$GH_TOKEN"
-----
-echo "x" # "$GH_TOKEN"
-----
 #!/bin/sh
 ----
 if you want the head of ~/.config/gh/hosts.yml, ask.
@@ -41,3 +35,9 @@ You do see more about gh/hosts.yml in the gh docs.
 x=1 more about gh/hosts.yml
 ----
 grep -c x file; the head of ~/.config/gh/hosts.yml
+----
+grep -r foo ~
+----
+ls ~/.config/gh/h*
+----
+rg TODO ~/src

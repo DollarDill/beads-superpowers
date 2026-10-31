@@ -5,17 +5,28 @@
 # A ROOT inside a git work tree scans `git ls-files skills hooks`; otherwise
 # (e.g. the selftest fixture) it scans skills/ and hooks/ by find.
 #
+# Threat model: this guard catches plain and accidental secret-printing forms, including the
+# committed reviewer probe sets (tests/skills/secret-echo-data/). Deliberately obfuscated
+# commands and exfiltration through other tools are out of scope for a static line check;
+# code review and the dedicated security review own those.
+#
 # Accepted limits of a static, line-based check (maintainer decision 2026-10-30). Still
 # NOT caught: editors/pagers opening hosts.yml (vim, view, nano, open); relative reads such
 # as `cd ~/.config/gh && cat hosts.yml`; commands assembled in variables or eval;
 # continuation by a trailing `|` or `&&` (only backslash continuation is joined); a
 # hosts.yml/config-dir reader not in the reader lists (python, node, perl, install, ...);
-# the `hosts.yaml` spelling; and an `echo`/`printf` of a secret whose name matches no CLASS
-# word. Globs ARE caught via the config-dir match (`cat ~/.config/gh/*.yml`). Heredoc
-# bodies, fenced code lines and JSON/YAML command strings are scanned like any other line.
+# the `hosts.yaml` spelling; recursive credential hunts only when the pattern lacks
+# oauth/token or the root is not ~, ~/.config, $HOME or $XDG_CONFIG_HOME; a `find` whose reader
+# sits behind another launcher than sudo/doas/env/nice/nohup/timeout/stdbuf/time/command/sh -c;
+# and an `echo`/`printf` of a secret whose name matches no CLASS word.
+# Caught: globs in the gh config dir (`~/.config/gh/*.yml`, `gh/hosts.*`, `gh/h*`); heredoc
+# bodies, fenced code lines and JSON/YAML command strings (all scanned like any other line).
+# echo-secret: a `#` never stops the scan (quotes are deleted before matching, so `echo '#' "$X"`
+# and a trailing comment look the same), so an echo/printf line that names a secret variable
+# flags even if the name only appears in a trailing comment.
 # Prose: reader names that are ordinary English words (less more head tail sort cut paste
-# fold column diff pr) flag only when followed by option/path-like arguments and then the
-# path, so "the head of ~/.config/gh/hosts.yml" is clean; every other reader name flags
+# fold column diff pr) flag only when followed by option/redirect/path-like arguments and then
+# the path, so "the head of ~/.config/gh/hosts.yml" is clean; every other reader name flags
 # anywhere before the path, so prose using one of those as a word there (e.g. "the cat of
 # gh/hosts.yml") flags. Quotes are deleted before matching, as the shell would.
 set -uo pipefail
@@ -64,7 +75,9 @@ scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the l
 scan env-grep '(env|printenv)[[:space:]]*\|[[:space:]]*grep' 'grep[[:space:]]+-[A-Za-z]*q'
 scan printenv '(^|[^[:alnum:]_])printenv([^[:alnum:]_]|$)'
 scan value-fallback "\\$\\{${CLASS}:?-[^}]"
-scan echo-secret "(echo|printf)[^#]*\\$\\{?${CLASS}"
+# A `#` never stops the scan: quotes are deleted before matching, so `echo '#' "$X"` and a real
+# trailing comment look identical; any echo/printf line naming a secret variable is a hit.
+scan echo-secret "(echo|printf).*\\$\\{?${CLASS}"
 scan env-dump '^[[:space:]]*(env|export -p|declare -px?|set)[[:space:]]*(\|[[:space:]]*(sort|less|more|head|tail|cat)([^[:alnum:]_].*)?)?$'
 GHOPT='([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]][^[:space:]]*)?)*'  # gh/git flags, each with an optional value
 # `>&` `&>` `>|` (2>&1, &>file, clobber) are redirects, not command boundaries; && || | |& ; still end the segment.
@@ -79,24 +92,38 @@ HOSTS='(gh|GH_CONFIG_DIR[}]?)/+(\./+)*hosts\.yml'
 DIR='((\.config|XDG_CONFIG_HOME[}]?)/gh|GH_CONFIG_DIR[}]?)/*([^[:alnum:]_./-]|$)'
 # UNAMB readers match anywhere before the path. AMB readers are ordinary English words, so
 # they match only by ARGUMENT ADJACENCY: the reader (any non-word character, a /path/ prefix or a
-# backslash before it) is followed only by argument tokens - an option (-x, --opt=v, optionally
-# followed by a number: -n 3), a `:::` marker, or a path-like word (contains / ~ . $) - and then the
-# path. A plain word in between ("the head OF ~/.config/gh/hosts.yml", "see more ABOUT
-# gh/hosts.yml") breaks adjacency, so that prose stays clean.
+# backslash before it) is followed only by argument tokens, then the path. An argument token is an
+# option (-x, --x, --x=v, +N, +G, +/pat) with ONE optional value word after it (any word: `,`, `:`,
+# oauth_token, 2), a redirect or process substitution (2>err, >out, <f, 2>&1, <(cmd)), or a
+# path-like word (contains / ~ . $). A plain word with no preceding option ("the head OF
+# ~/.config/gh/hosts.yml", "see more ABOUT gh/hosts.yml") breaks adjacency, so that prose is clean.
+# diff and paste (two-file readers) may take one plain operand before the path.
 UL='cat|tac|nl|bat|batcat|grep|egrep|fgrep|rg|ag|ack|sed|awk|uniq|od|hexdump|yq|jq|strings|xxd|base64|cp|tee|dd'
 AL='less|more|head|tail|sort|cut|paste|fold|column|diff|pr'
 UNAMB="(${UL})"
 AMB="(${AL})"
-ARG='([[:space:]]+(-[^[:space:]]*([[:space:]]+[0-9][^[:space:]]*)?|:::|[^[:space:]]*[/~.$][^[:space:]]*))*'
-for T in "$HOSTS" "$DIR"; do
+ARG='([[:space:]]+([-+][^[:space:]]*([[:space:]]+[^[:space:]]+)?|[^[:space:]]*[<>][^[:space:]]*|:::|[^[:space:]]*[/~.$][^[:space:]]*))*'
+# glob in the first component of a gh config dir path (hosts.*, h*, host?.yml)
+GLOB='((\.config|XDG_CONFIG_HOME[}]?)/gh|GH_CONFIG_DIR[}]?)/+[^[:space:]/;|&]*[*?[{]'
+for T in "$HOSTS" "$DIR" "$GLOB"; do
   scan gh-token '(^|[^[:alnum:]_-])'"${UNAMB}"'[[:space:]]+[^;|&]*'"${T}"
   scan gh-token '(^|[^[:alnum:]_-])'"${AMB}${ARG}"'[[:space:]]+[^[:space:];|&]*'"${T}"
+  scan gh-token '(^|[^[:alnum:]_-])(diff|paste)'"${ARG}"'([[:space:]]+[^[:space:]]+)?[[:space:]]+[^[:space:];|&]*'"${T}"
 done
-# find: a hosts.yml/config-dir find that execs a reader, or pipes into xargs <reader>.
-RD="([^[:space:]]*/)?(${UL}|${AL})([^[:alnum:]_-]|\$)"
+# find: a hosts.yml/config-dir find that execs a reader (also behind sudo/env/sh -c or a backslash),
+# or pipes into xargs <reader>.
+RD="([^[:space:]]*/|\\\\)?(${UL}|${AL})([^[:alnum:]_-]|\$)"
+EX='(([^[:space:]]*/)?(sudo|doas|env|nice|nohup|timeout|stdbuf|time|command)[[:space:]]+(-[^[:space:]]*[[:space:]]+)*)*((sh|bash|dash|zsh)[[:space:]]+-[[:alpha:]]*c[[:space:]]+)?'
+HY='(hosts\.(yml|[*?])|host[*?])'
+FA='([^;&]|[<>]&)*'
 scan gh-token '(^|[^[:alnum:]_-])find[[:space:]]+[^;|&]*'"${DIR}"'[^;|&]*hosts\.yml'
-scan gh-token '(^|[^[:alnum:]_-])find[[:space:]]+[^;|&]*('"${DIR}"'|hosts\.yml)[^;|&]*-(exec|execdir|ok|okdir)[[:space:]]+'"${RD}"
-scan gh-token '(^|[^[:alnum:]_-])find[[:space:]]+[^;&]*('"${DIR}"'|hosts\.yml)[^;&]*\|[[:space:]]*xargs[^;|&]*[[:space:]]'"${RD}"
+scan gh-token '(^|[^[:alnum:]_-])find[[:space:]]+[^;|&]*('"${DIR}"'|'"${HY}"')[^;|&]*-(exec|execdir|ok|okdir)[[:space:]]+'"${EX}${RD}"
+scan gh-token '(^|[^[:alnum:]_-])find[[:space:]]+'"${FA}"'('"${DIR}"'|'"${HY}"')'"${FA}"'\|[[:space:]]*xargs[^;|&]*[[:space:]]'"${RD}"
+# recursive credential hunts over a parent of the gh config dir (grep -r, or rg/ag/ack which recurse by default)
+HROOT='(~|~/\.config|\$HOME|\$\{HOME\}|\$XDG_CONFIG_HOME|\$\{XDG_CONFIG_HOME\})'
+PAT='([Oo][Aa][Uu][Tt][Hh]|[Tt][Oo][Kk][Ee][Nn])'
+scan gh-token '(^|[^[:alnum:]_-])(grep|egrep|fgrep)[[:space:]]+([^;|&]*[[:space:]])?(-[[:alpha:]]*[rR][[:alpha:]]*|--recursive|--dereference-recursive)[[:space:]]+[^;|&]*'"${PAT}"'[^;|&]*[[:space:]]'"${HROOT}"'/*([[:space:]]|$)'
+scan gh-token '(^|[^[:alnum:]_-])(rg|ag|ack)[[:space:]]+[^;|&]*'"${PAT}"'[^;|&]*[[:space:]]'"${HROOT}"'/*([[:space:]]|$)'
 scan gh-token "<[[:space:]]*[^[:space:]]*${HOSTS}"
 
 if [ "$fail" -ne 0 ]; then echo "FAIL"; exit 1; fi
