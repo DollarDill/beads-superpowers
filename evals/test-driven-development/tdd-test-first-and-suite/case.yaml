@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tdd-test-first-and-suite
+context:
+  scaffold_script: scaffold.sh
