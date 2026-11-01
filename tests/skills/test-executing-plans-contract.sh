@@ -80,4 +80,13 @@ rows=$(awk '/^## Red Flags/{f=1;next} f&&/^## /{f=0} f&&/^\|/{c++} END{print c+0
 [ "$rows" -ge 14 ] || { echo "FAIL: Red Flags table has $rows lines (< header+separator+12 rows)"; fail=1; }
 # no model names (tiers only)
 if grep -qiE 'sonnet|opus|haiku|gpt-|claude-' "$F"; then echo "FAIL: model name in skill"; fail=1; fi
+# beads-superpowers-mixt8 (E T11 calib R1) — with no shell the agent skipped "the bead, worktree and commit
+# steps" and never loaded TDD (it sat at Setup step 5, after them); the load is Setup step 1 and holds even
+# with no shell to run those steps
+pin '1. **REQUIRED SUB-SKILL:** load beads-superpowers:test-driven-development first, even with no shell.'
+st=$(grep -nxF -- '## Setup' "$F" | head -n1 | cut -d: -f1 || true)
+first=$(awk -v s="${st:-0}" 'NR>s && /^[0-9]+\. /{print NR; exit}' "$F")
+tdd=$(grep -nF -- '**REQUIRED SUB-SKILL:** load beads-superpowers:test-driven-development' "$F" | head -n1 | cut -d: -f1 || true)
+wt=$(grep -nF -- 'use beads-superpowers:using-git-worktrees' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$st" ] || [ -z "$tdd" ] || [ -z "$wt" ] || [ "$first" != "$tdd" ] || [ "$tdd" -ge "$wt" ]; then echo "FAIL: order: the TDD load must be the first Setup step, ahead of the worktree step"; fail=1; fi
 [ "$fail" -eq 0 ] && echo "PASS: executing-plans contract" || exit 1
