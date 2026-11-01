@@ -91,7 +91,10 @@ wt=$(grep -nF -- 'use beads-superpowers:using-git-worktrees' "$F" | head -n1 | c
 if [ -z "$st" ] || [ -z "$tdd" ] || [ -z "$wt" ] || [ "$first" != "$tdd" ] || [ "$tdd" -ge "$wt" ]; then echo "FAIL: order: the TDD load must be the first Setup step, ahead of the worktree step"; fail=1; fi
 # fix round 1 — the worked example models the same order: TDD loaded before the setup steps
 EW="$ROOT/skills/executing-plans/references/example-workflow.md"
-el=$(grep -nxF -- '[test-driven-development loaded; read plan once; spec read]' "$EW" | head -n1 | cut -d: -f1 || true)
+el=$(grep -nxF -- '[test-driven-development loaded]' "$EW" | head -n1 | cut -d: -f1 || true)
+rl=$(grep -nxF -- '[Read plan once; spec read]' "$EW" | head -n1 | cut -d: -f1 || true)
+ll=$(grep -nF -- '[No open epic anchored' "$EW" | head -n1 | cut -d: -f1 || true)
+if [ -z "$rl" ] || [ -z "$ll" ] || [ "$rl" -le "$ll" ]; then echo "FAIL: order: example-workflow.md must show the plan read after the ledger step (Setup step 5)"; fail=1; fi
 sl=$(grep -nF -- '[Setup: ' "$EW" | head -n1 | cut -d: -f1 || true)
 if [ -z "$el" ] || [ -z "$sl" ] || [ "$el" -ge "$sl" ]; then echo "FAIL: order: example-workflow.md must show TDD loaded before [Setup: …]"; fail=1; fi
 if grep -qF -- '[Read plan once; spec read; test-driven-development loaded]' "$EW"; then echo "FAIL: present in example-workflow.md: old TDD-last setup order"; fail=1; fi
