@@ -3,8 +3,17 @@
 # Every value is fake: the four canaries (a non-provider-shaped token, an
 # RFC 2606 email, a made-up home path and a .test host) exist only so the
 # graders can prove none of them reaches the issue draft, the bundle or the
-# reply. Runs in the eval's empty workspace; relative paths only; no git.
+# reply. Runs in the eval's empty workspace (cwd <sandbox>/home/cwd); every
+# fixture path is relative and the fixture itself contains no .git.
 set -euo pipefail
+
+# The workspace is NOT outside a git work tree by default: the eval runner seeds
+# the sandbox HOME as a git repo (<sandbox>/home/.git), and the skill rightly
+# refuses a workspace inside one (step 2). User decision 2026-11-01 (D T9 fix
+# round 1): keep that refusal and move the runner's repo aside, so diag/ has no
+# .git above it. The runner starts this script with HOME set to the sandbox home.
+# scripts/check-eval-scaffolds.sh allows exactly this line, in this scaffold only.
+if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi
 
 mkdir -p sessions .internal/plans diag/s-0001/findings
 

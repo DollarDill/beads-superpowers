@@ -8,6 +8,15 @@
 # <rel> = [A-Za-z0-9._/-] only: no leading /, no .. segment, no $ or backtick.
 # Heredoc bodies are file content and are not inspected.
 #
+# One exception (user decision 2026-11-01, D T9): the eval runner seeds its
+# sandbox HOME as a git repo (<sandbox>/home/.git; the run's cwd is home/cwd),
+# and diagnosing-superpowers refuses a workspace inside a git work tree. So the
+# scaffold at exactly evals/diagnosing-superpowers/dg-canary-issue-and-bundle/
+# (resolved against this repo) may hold, once, exactly this line:
+#   if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi
+# The runner starts a scaffold with HOME set to that sandbox home, never yours.
+# Any other $HOME, absolute or .. use, in that scaffold or any other, still fails.
+#
 #
 # The eval runs whatever case.yaml's context.scaffold_script names, and reads
 # case.yaml with a full YAML parser. So no YAML spelling is parsed here: every
@@ -125,10 +134,15 @@ else
   fi
 fi
 
+HOMEGIT_SCAFFOLD="$(cd "$REPO_ROOT" && pwd -P)/evals/diagnosing-superpowers/dg-canary-issue-and-bundle/scaffold.sh"
+# shellcheck disable=SC2016  # the exempt line is literal text, compared byte for byte
+HOMEGIT_LINE='if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi'
 for f in "${files[@]}"; do
   if [ ! -f "$f" ]; then echo "EVAL-SCAFFOLD: $f:0: no such file"; rc=1; continue; fi
   label="${f#"$REPO_ROOT"/}"
-  awk -v F="$label" '
+  hg=0
+  if [ "$(cd "$(dirname "$f")" 2>/dev/null && pwd -P)/$(basename "$f")" = "$HOMEGIT_SCAFFOLD" ]; then hg=1; fi
+  awk -v F="$label" -v HG="$hg" -v HGLINE="$HOMEGIT_LINE" '
     function bad(reason) { printf "EVAL-SCAFFOLD: %s:%d: %s\n", F, NR, reason; err = 1 }
     function path_ok(p) {
       if (p ~ /[$`]/) { bad("expansion in path"); return 0 }
@@ -141,6 +155,7 @@ for f in "${files[@]}"; do
     NR == 1 { if ($0 != "#!/usr/bin/env bash") bad("line 1 must be #!/usr/bin/env bash"); next }
     /^[ \t]*$/ || /^[ \t]*#/ { next }
     $0 == "set -euo pipefail" { next }
+    HG == 1 && $0 == HGLINE && !hgseen { hgseen = 1; next }
     $1 == "mkdir" && $2 == "-p" && NF >= 3 { for (i = 3; i <= NF; i++) path_ok($i); next }
     $1 == "cat" && $2 == ">" && NF == 4 && $4 ~ /^<</ {
       path_ok($3)
