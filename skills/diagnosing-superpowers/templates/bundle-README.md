@@ -21,6 +21,7 @@ reader's job.
 
 ## Files
 
+- `bundle/README.md` — this file, filled in.
 - `report.md` — the diagnosis report (problem statement, verdict,
   environment, sessions, timeline, findings, involvement, coverage notes).
 - `case.md` — the case file the analysts worked from.
