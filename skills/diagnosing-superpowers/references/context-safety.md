@@ -20,3 +20,6 @@ every file, every time.
 3. **Narrow anything over 500 characters.** If a command returns more than
    500 characters for one record, tighten the field or the slice.
 4. **Read-only.** Never modify, move, or delete a session file.
+
+<!-- beads-superpowers addition -->
+Without a shell, use the harness's file tools with line offsets and limits, and never read a whole file.
