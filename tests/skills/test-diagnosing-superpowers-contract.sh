@@ -768,6 +768,15 @@ pin "$B" 'had beads-superpowers installed'
 pin "$B" 'whether beads-superpowers contributed'
 absent "$D/templates" 'Superpowers version|Superpowers involvement|~/\.superpowers'
 # <<< T4
+# >>> T9 chat-echo and bundle-README pins (T9 fix round 1; user decision 2026-11-01)
+# Chat never repeats an original sensitive value (dg-canary-issue-and-bundle grades every
+# main-thread assistant message for it), and the bundle README's output name is fixed so its
+# grader path is not a guess: rooted at <workspace>, so it cannot read as bundle/bundle/README.md
+# (fix round 2). Both live outside the upstream-verbatim blocks pinned in T1.
+pin "$S" '- **Chat echo.** In chat, never repeat an original sensitive value; refer to it by its placeholder. When confirming a past session by quoting its first prompt, quote it scrubbed.'
+pin "$S" '- **Bundle README.** Fill `templates/bundle-README.md` into `<workspace>/bundle/README.md`.'
+pin "$B" "- \`README.md\` — this file, filled in, at the bundle's root (\`<workspace>/bundle/README.md\`)."
+# <<< T9
 
 if [ "$fail" -eq 0 ]; then
   echo "PASS: diagnosing-superpowers contract"

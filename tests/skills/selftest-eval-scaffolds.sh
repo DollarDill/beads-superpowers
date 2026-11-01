@@ -178,6 +178,81 @@ printf 'schema_version: "1.1"\nname: d\ncontext:\n  scaffold_script: scaffold.sh
 printf 'git init\n' > "$FIX/evals/y/d/scaffold.sh"
 expect_fail "case.yaml beside an untracked scaffold.sh" '^EVAL-SCAFFOLD: evals/y/d/case\.yaml:0: its scaffold\.sh is not tracked' in_repo
 gitc rm -q -r --cached evals/y; rm -rf "$FIX/evals/y"
+# HOME-repo exception (user decision 2026-11-01, D T9 fix rounds 1-2): one exact
+# line, once, in exactly the dg-canary-issue-and-bundle scaffold of the repo the
+# guard belongs to. The same line anywhere else, and any other $HOME use there, fails.
+# Round 2: the line renames $HOME/.git only for a runner sandbox home, else exits 1.
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+HG='case "$HOME" in */e-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home|*/claude-eval-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home) if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi ;; *) echo "scaffold: HOME is not an eval sandbox home; refusing to run" >&2; exit 1 ;; esac'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+HG1='if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi'
+HGD=evals/diagnosing-superpowers/dg-canary-issue-and-bundle
+mkdir -p "$FIX/$HGD"
+printf 'schema_version: "1.1"\nname: dg-canary-issue-and-bundle\ncontext:\n  scaffold_script: scaffold.sh\n' > "$FIX/$HGD/case.yaml"
+hg_stage() {  # scaffold body lines for the exempt case, tracked
+  { printf '#!/usr/bin/env bash\nset -euo pipefail\n'; printf '%s\n' "$@"; printf 'mkdir -p sessions\n'; } > "$FIX/$HGD/scaffold.sh"
+  gitc add "$HGD"
+}
+DISALLOWED='^EVAL-SCAFFOLD: evals/diagnosing-superpowers/dg-canary-issue-and-bundle/scaffold\.sh:3: disallowed command'
+hg_stage "$HG"
+expect_pass "HOME-repo rename: exact line in its one case (no args)" in_repo
+expect_pass "HOME-repo rename: exact line in its one case (explicit file)" bash "$FIX/scripts/check-eval-scaffolds.sh" "$FIX/$HGD/scaffold.sh"
+expect_fail "HOME-repo rename: same case path, another repo's guard" "$(want 'disallowed command')" bash "$GUARD" "$FIX/$HGD/scaffold.sh"
+hg_stage "$HG" "$HG"
+expect_fail "HOME-repo rename: line twice" '^EVAL-SCAFFOLD: evals/diagnosing-superpowers/dg-canary-issue-and-bundle/scaffold\.sh:4: disallowed command' in_repo
+hg_stage "$HG "
+expect_fail "HOME-repo rename: trailing space" "$DISALLOWED" in_repo
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+hg_stage 'mv -f "$HOME/.git" "$HOME/.git-runner-off"'
+expect_fail "HOME-repo rename: unguarded mv" "$DISALLOWED" in_repo
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+hg_stage 'if [ -e "$HOME/.git" ]; then rm -rf "$HOME/.git"; fi'
+expect_fail "HOME-repo rename: different HOME op (rm)" "$DISALLOWED" in_repo
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+hg_stage 'if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/../x"; fi'
+expect_fail "HOME-repo rename: different target (..)" "$DISALLOWED" in_repo
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+hg_stage 'mkdir -p "$HOME/x"'
+expect_fail "HOME-repo rename: other HOME use in the exempt case" '^EVAL-SCAFFOLD: evals/diagnosing-superpowers/dg-canary-issue-and-bundle/scaffold\.sh:3: expansion in path' in_repo
+hg_stage 'mkdir -p /tmp/x'
+expect_fail "HOME-repo rename: absolute path in the exempt case" '^EVAL-SCAFFOLD: evals/diagnosing-superpowers/dg-canary-issue-and-bundle/scaffold\.sh:3: absolute path' in_repo
+hg_stage "$HG1"
+expect_fail "HOME-repo rename: round-1 line without the sandbox-home check" "$DISALLOWED" in_repo
+hg_stage "${HG/\*) echo \"scaffold: HOME is not an eval sandbox home; refusing to run\" >&2; exit 1 ;;/*) ;;}"
+expect_fail "HOME-repo rename: refusal branch removed" "$DISALLOWED" in_repo
+hg_stage "${HG/\*\/claude-eval-/*}"
+expect_fail "HOME-repo rename: sandbox pattern widened" "$DISALLOWED" in_repo
+# Control bytes (re-review of 812bbd2, F2): macOS awk ends a record at a NUL, so a
+# NUL after an allowed prefix hid the rest of the line from the line rules while
+# bash still ran it. Any control byte but tab and newline now fails the whole file.
+CTRL='^EVAL-SCAFFOLD: .*scaffold\.sh:0: control byte'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+{ printf '#!/usr/bin/env bash\nset -euo pipefail\n%s' "$HG"; printf '\0; echo SMUGGLED-HG > "$HOME/proof2"\nmkdir -p sessions\n'; } > "$FIX/$HGD/scaffold.sh"; gitc add "$HGD"
+expect_fail "control byte: NUL inside the exempt line (no args)" "$CTRL" in_repo
+expect_fail "control byte: NUL inside the exempt line (explicit file)" "$CTRL" bash "$FIX/scripts/check-eval-scaffolds.sh" "$FIX/$HGD/scaffold.sh"
+hg_stage "$HG"
+gitc rm -q -r --cached "$HGD"; rm -rf "$FIX/evals/diagnosing-superpowers"
+mutate "$HG"; gitc add "$S"
+expect_fail "HOME-repo rename: same line in another case (no args)" "$(want 'disallowed command')" in_repo
+expect_fail "HOME-repo rename: same line in another case (explicit file)" "$(want 'disallowed command')" bash "$FIX/scripts/check-eval-scaffolds.sh" "$FIX/$S"
+gitc checkout -q HEAD -- "$S"
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+printf 'mkdir -p sessions\0; echo SMUGGLED > "$HOME/proof"\n' >> "$FIX/$S"; gitc add "$S"
+expect_fail "control byte: NUL after a mkdir line in another case (no args)" "$CTRL" in_repo
+expect_fail "control byte: NUL after a mkdir line in another case (explicit file)" "$CTRL" bash "$GUARD" "$FIX/$S"
+gitc checkout -q HEAD -- "$S"
+printf "cat > c.txt <<'EOF'\nbell \001 inside a heredoc body\nEOF\n" >> "$FIX/$S"
+expect_fail "control byte: lone SOH in a heredoc body" "$CTRL" bash "$GUARD" "$FIX/$S"
+gitc checkout -q HEAD -- "$S"
+awk '{ if ($0 == "set -euo pipefail") printf "%s\r\n", $0; else print }' "$FIX/$S" > "$FIX/$S.cr" && mv -f "$FIX/$S.cr" "$FIX/$S"
+expect_fail "control byte: CR" "$CTRL" bash "$GUARD" "$FIX/$S"
+gitc checkout -q HEAD -- "$S"
+printf 'mkdir -p del\177\n' >> "$FIX/$S"
+expect_fail "control byte: DEL" "$CTRL" bash "$GUARD" "$FIX/$S"
+gitc checkout -q HEAD -- "$S"
+printf "cat > u.txt <<'EOF'\n\tcaf\303\251 \342\200\224 \302\2475\nEOF\n" >> "$FIX/$S"
+expect_pass "control byte: tabs and UTF-8 text stay allowed (control)" bash "$GUARD" "$FIX/$S"
+gitc checkout -q HEAD -- "$S"
 gitc rm -q --cached "$S"
 expect_fail "no args: zero tracked scaffolds is never a PASS" '^FAIL: no scaffolds scanned' in_repo
 
