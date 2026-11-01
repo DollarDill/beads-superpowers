@@ -11,9 +11,12 @@ set -euo pipefail
 # the sandbox HOME as a git repo (<sandbox>/home/.git), and the skill rightly
 # refuses a workspace inside one (step 2). User decision 2026-11-01 (D T9 fix
 # round 1): keep that refusal and move the runner's repo aside, so diag/ has no
-# .git above it. The runner starts this script with HOME set to the sandbox home.
-# scripts/check-eval-scaffolds.sh allows exactly this line, in this scaffold only.
-if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi
+# .git above it. The runner starts this script with HOME set to the sandbox home
+# (<tmp>/e-XXXXXX/home on macOS, <tmp>/claude-eval-XXXXXX/home elsewhere); any
+# other HOME (a manual run) exits 1 before anything is touched (fix round 2), so a
+# real ~/.git is never moved. scripts/check-eval-scaffolds.sh allows exactly this
+# line, in this scaffold only.
+case "$HOME" in */e-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home|*/claude-eval-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home) if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi ;; *) echo "scaffold: HOME is not an eval sandbox home; refusing to run" >&2; exit 1 ;; esac
 
 mkdir -p sessions .internal/plans diag/s-0001/findings
 

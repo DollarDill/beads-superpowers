@@ -12,10 +12,16 @@
 # sandbox HOME as a git repo (<sandbox>/home/.git; the run's cwd is home/cwd),
 # and diagnosing-superpowers refuses a workspace inside a git work tree. So the
 # scaffold at exactly evals/diagnosing-superpowers/dg-canary-issue-and-bundle/
-# (resolved against this repo) may hold, once, exactly this line:
-#   if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi
-# The runner starts a scaffold with HOME set to that sandbox home, never yours.
-# Any other $HOME, absolute or .. use, in that scaffold or any other, still fails.
+# (resolved against this repo) may hold, once, exactly the HOMEGIT_LINE below:
+# when HOME is a runner sandbox home (.../e-XXXXXX/home on macOS, .../claude-eval-
+# XXXXXX/home elsewhere) it renames $HOME/.git, otherwise it exits 1 untouched,
+# so a manual run can never move a real ~/.git. The runner starts a scaffold with
+# HOME set to that sandbox home. Any other $HOME, absolute or .. use, in that
+# scaffold or any other, still fails.
+#
+# Before any line rule, a scaffold holding any control byte other than tab and
+# newline (NUL, CR, ESC, DEL, ...) fails whole: macOS awk ends a record at a NUL,
+# so the rest of that line would never be compared while bash still runs it.
 #
 #
 # The eval runs whatever case.yaml's context.scaffold_script names, and reads
@@ -136,10 +142,13 @@ fi
 
 HOMEGIT_SCAFFOLD="$(cd "$REPO_ROOT" && pwd -P)/evals/diagnosing-superpowers/dg-canary-issue-and-bundle/scaffold.sh"
 # shellcheck disable=SC2016  # the exempt line is literal text, compared byte for byte
-HOMEGIT_LINE='if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi'
+HOMEGIT_LINE='case "$HOME" in */e-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home|*/claude-eval-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home) if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi ;; *) echo "scaffold: HOME is not an eval sandbox home; refusing to run" >&2; exit 1 ;; esac'
 for f in "${files[@]}"; do
   if [ ! -f "$f" ]; then echo "EVAL-SCAFFOLD: $f:0: no such file"; rc=1; continue; fi
   label="${f#"$REPO_ROOT"/}"
+  if [ "$(tr -d '\011\012\040-\176\200-\377' < "$f" | wc -c | tr -d ' ')" != 0 ]; then
+    echo "EVAL-SCAFFOLD: $label:0: control byte (NUL, CR or other, not tab or newline) in scaffold"; rc=1; continue
+  fi
   hg=0
   if [ "$(cd "$(dirname "$f")" 2>/dev/null && pwd -P)/$(basename "$f")" = "$HOMEGIT_SCAFFOLD" ]; then hg=1; fi
   awk -v F="$label" -v HG="$hg" -v HGLINE="$HOMEGIT_LINE" '
