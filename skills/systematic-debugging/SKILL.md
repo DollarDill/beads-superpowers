@@ -45,7 +45,7 @@ Use for ANY technical issue:
 
 You MUST complete each phase before proceeding to the next.
 
-**Two or more independent failures?** When they sit in different subsystems or files and share no state, investigate them in parallel: use beads-superpowers:dispatching-parallel-agents, one agent per failure, and tell each agent to follow this skill's Phase 1 — root cause before any fix. Related failures (one fix might fix the others, shared state) are investigated together, here.
+**Two or more independent failures?** When they sit in different subsystems or files and share no state, investigate them in parallel: use beads-superpowers:dispatching-parallel-agents, one agent per failure, and tell each agent to follow beads-superpowers:systematic-debugging, all four phases — root cause before any fix, a failing test before any change; its goal is the root cause, not just green tests. No subagent tool → investigate each in turn, here. Related failures (one fix might fix the others, shared state) are investigated together, here.
 
 ### Phase 1: Root Cause Investigation
 

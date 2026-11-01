@@ -52,9 +52,16 @@ if [ -z "$p4" ] || [ -z "$cf" ] || [ -z "$p42" ] || [ "$cf" -le "$p4" ] || [ "$c
 # beads-superpowers-mixt8 (E T11 calib R1) — "three test files fail for unrelated reasons" routed here and
 # was investigated serially: dpa never fired. Two or more independent failures hand off to dpa, one
 # agent per failure, each still under Phase 1; related failures stay together, here
-H='**Two or more independent failures?** When they sit in different subsystems or files and share no state, investigate them in parallel: use beads-superpowers:dispatching-parallel-agents, one agent per failure, and tell each agent to follow this skill'"'"'s Phase 1 — root cause before any fix. Related failures (one fix might fix the others, shared state) are investigated together, here.'
+H='**Two or more independent failures?** When they sit in different subsystems or files and share no state, investigate them in parallel: use beads-superpowers:dispatching-parallel-agents, one agent per failure, and tell each agent to follow beads-superpowers:systematic-debugging, all four phases — root cause before any fix, a failing test before any change; its goal is the root cause, not just green tests. No subagent tool → investigate each in turn, here. Related failures (one fix might fix the others, shared state) are investigated together, here.'
 pin "$H"
 pin '**Hands off to:** **dispatching-parallel-agents** — two or more independent failures, one agent per failure.'
+# fix round 1 — a dispatched agent never loaded this skill ("this skill's Phase 1" meant nothing to it) and
+# dpa's default goal is "make these tests pass": the handoff names the skill and all four phases
+if grep -qF -- "tell each agent to follow this skill's Phase 1" "$F"; then echo "FAIL: present: handoff names 'this skill's Phase 1' instead of the skill"; fail=1; fi
+# the receiving side lists this skill as an invoker, matching the Hands-off-to line
+D="$(dirname "$F")/../dispatching-parallel-agents/SKILL.md"
+grep -qxF -- '- **systematic-debugging** — two or more independent failures, one agent per failure.' "$D" \
+  || { echo "FAIL: dispatching-parallel-agents Invoked-by lacks the systematic-debugging line"; fail=1; }
 # the handoff sits between "The Four Phases" heading and Phase 1, so it is read before investigation starts
 fp=$(grep -nxF -- '## The Four Phases' "$F" | head -n1 | cut -d: -f1 || true)
 hl=$(grep -nF -- '**Two or more independent failures?**' "$F" | head -n1 | cut -d: -f1 || true)
