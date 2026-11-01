@@ -24,6 +24,23 @@ stage() {  # rebuild a pristine fixture holding the clean controls
 [ -n "${IDENTITY:-}" ] && echo "IDENTITY: SET" || echo "IDENTITY: UNSET"
 env | grep -q '^IDENTITY=' && echo "IDENTITY in environment" || echo "IDENTITY not in environment"
 env | grep -q FOO
+gh auth status --hostname github.com >/dev/null 2>&1
+gh auth status >/dev/null 2>&1
+gh api --hostname github.com user --jq .login
+never print the token
+gh stores credentials in hosts.yml under the gh config dir
+gh auth status 2>&1 && ls -t
+gh auth status && echo -t
+gh auth status |& tee -t
+gh auth status; git log -t
+gh auth status -ht
+gh auth status --active
+gh auth login --with-token < token.txt
+gh auth status \\
+--show-token
+gh auth status |& tee "-t"
+gh auth status && echo "-t"
+git credential approve
 MD
 }
 mutate() { printf '%s\n' "$1" >> "$FIX/${2:-skills/x/SKILL.md}"; }
@@ -50,26 +67,189 @@ expect_fail() {  # label output-regex [cmd...]   (default cmd: guard on $FIX)
   fi
 }
 
+# Batched mutation cases: every case_fail/case_pass is appended (blank-line separated) to ONE fixture
+# and the guard runs once; each case is judged on its own line range (one rule id for case_fail).
+CASE_SPEC=()   # want|rule|label  (text kept in CASE_TEXT, same index)
+CASE_TEXT=()
+case_fail() { CASE_SPEC+=("fail|$1|$2"); CASE_TEXT+=("$3"); }  # rule label text
+case_pass() { CASE_SPEC+=("pass||$1"); CASE_TEXT+=("$2"); }    # label text
+run_cases() {
+  local i start n cur out
+  stage; cur="$(wc -l < "$FIX/skills/x/SKILL.md")"; : > "$FIX/spec"
+  for i in "${!CASE_SPEC[@]}"; do
+    printf '\n%s\n' "${CASE_TEXT[$i]}" >> "$FIX/skills/x/SKILL.md"
+    n="$(printf '%s\n' "${CASE_TEXT[$i]}" | wc -l)"; start=$((cur + 2)); cur=$((cur + 1 + n))
+    printf '%s|%s|%s\n' "$start" "$((start + n - 1))" "${CASE_SPEC[$i]}" >> "$FIX/spec"
+  done
+  bash "$GUARD" "$FIX" 2>&1 | sed -n 's/^SECRET-ECHO: [^:]*:\([0-9]*\): \(.*\)$/\1 \2/p' > "$FIX/hits"
+  out="$(awk -F'|' -v hits="$FIX/hits" '
+    BEGIN { while ((getline l < hits) > 0) { split(l, a, " "); h[++nh] = a[1]; r[nh] = a[2] } }
+    { any = 0; rule = 0
+      for (j = 1; j <= nh; j++) if (h[j] >= $1 && h[j] <= $2) { any = 1; if (r[j] == $4) rule = 1 }
+      if ($3 == "pass") print (any ? "SELFTEST FAIL: clean fixture should pass but failed: " : "OK   clean fixture passes: ") $5
+      else if (!any) print "SELFTEST FAIL: mutation NOT caught: " $5
+      else if (!rule) print "SELFTEST FAIL: caught, but output lacks rule " $4 ": " $5
+      else print "OK   mutation caught: " $5 }' "$FIX/spec")"
+  printf '%s\n' "$out"
+  case "$out" in *"SELFTEST FAIL"*) fails=1 ;; esac
+}
+
 stage
 expect_pass "clean"
 
-stage; mutate 'env | grep TOKEN';                   expect_fail "env-grep"        "$(rule env-grep)"
-stage; mutate 'env | grep -q X; env | grep TOKEN';  expect_fail "env-grep (-q exempts its own segment only)" "$(rule env-grep)"
-stage; mutate 'printenv';                           expect_fail "printenv"        "$(rule printenv)"
-stage
+case_fail env-grep "env-grep" 'env | grep TOKEN'
+case_fail env-grep "env-grep (-q exempts its own segment only)" 'env | grep -q X; env | grep TOKEN'
+case_fail printenv "printenv" 'printenv'
 # shellcheck disable=SC2016  # literal fixture text, never expanded
-mutate 'echo "${API_KEY:-none}"'
-expect_fail "value-fallback (echo)" "$(rule value-fallback)"
-stage
+case_fail value-fallback "value-fallback (echo)" 'echo "${API_KEY:-none}"'
 # shellcheck disable=SC2016  # literal fixture text, never expanded
-mutate 'curl -H "X-Api: ${API_KEY:-none}" https://example.invalid'
-expect_fail "value-fallback (no echo)" "$(rule value-fallback)"
-stage
+case_fail value-fallback "value-fallback (no echo)" 'curl -H "X-Api: ${API_KEY:-none}" https://example.invalid'
 # shellcheck disable=SC2016  # literal fixture text, never expanded
-mutate 'echo "$DB_PASS"'
-expect_fail "echo-secret"     "$(rule echo-secret)"
-stage; mutate 'env | sort';                         expect_fail "env-dump"        "$(rule env-dump)"
+case_fail echo-secret "echo-secret" 'echo "$DB_PASS"'
+case_fail gh-token "gh-token (gh auth token)" 'gh auth token'
+case_fail gh-token "gh-token (status -t)" 'gh auth status -t'
+case_fail gh-token "gh-token (status --show-token)" 'gh auth status --show-token'
+case_fail gh-token "gh-token (status --hostname -t)" 'gh auth status --hostname github.com -t'
+case_fail gh-token "gh-token (after &&)" 'true && gh auth token'
+case_fail gh-token "gh-token (gh auth status 2>&1 -t)" 'gh auth status 2>&1 -t'
+case_fail gh-token "gh-token (gh auth status 2>&1 --show-token)" 'gh auth status 2>&1 --show-token'
+case_fail gh-token "gh-token (gh auth status &>/dev/null -t)" 'gh auth status &>/dev/null -t'
+case_fail gh-token "gh-token (gh auth status -ta)" 'gh auth status -ta'
+case_fail gh-token "gh-token (gh auth git-credential get)" 'gh auth git-credential get'
+case_fail gh-token "gh-token (git credential fill)" 'git credential fill'
+case_fail gh-token "gh-token (gh config get oauth_token)" 'gh config get oauth_token'
+case_fail gh-token "gh-token (gh config get -h github.com oauth_token)" 'gh config get -h github.com oauth_token'
+case_fail gh-token "gh-token (gh config get oauth_token --host github.com)" 'gh config get oauth_token --host github.com'
+case_fail gh-token "gh-token (cat ~/.config/gh/hosts.yml)" 'cat ~/.config/gh/hosts.yml'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+case_fail gh-token "gh-token (cat XDG hosts.yml)" 'cat "$XDG_CONFIG_HOME/gh/hosts.yml"'
+case_fail gh-token "gh-token (gh -R x auth token)" 'gh -R x auth token'
+case_fail gh-token "gh-token (gh auth --hostname x token)" 'gh auth --hostname x token'
+case_fail gh-token "gh-token (split across 2 lines)" $'gh auth status --hostname github.com \\\n  --show-token'
+case_fail gh-token "gh-token (split across 3 lines)" $'gh auth status \\\n  --hostname github.com \\\n  -t'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+case_fail echo-secret "echo-secret (split across lines)" $'echo \\\n  "$DB_PASS"'
+case_fail env-grep "env-grep (split across lines)" $'env \\\n  | grep TOKEN'
+case_pass "continuation of a clean command stays clean" $'gh auth status \\\n  >/dev/null'
+case_fail printenv "printenv mid-word split" $'printen\\\nv'
+case_fail gh-token "gh-token (tok\ en split)" $'gh auth tok\\\nen'
+case_fail gh-token "gh-token (gh au\ th split)" $'gh au\\\nth token'
+case_fail gh-token "gh-token (-\ t split)" $'gh auth status -\\\nt'
+case_fail gh-token "gh-token (--show-\ token split)" $'gh auth status --show-\\\ntoken'
+case_fail gh-token "gh-token (git -C credential)" 'git -C . credential fill'
+case_fail gh-token "gh-token (git -c credential)" 'git -c credential.helper= credential fill'
+case_fail gh-token "gh-token (credential-manager-core)" 'git credential-manager-core get'
+case_fail gh-token "gh-token (git-credential-osxkeychain)" 'git-credential-osxkeychain get'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+case_fail gh-token "gh-token (GH_CONFIG_DIR hosts.yml)" 'cat "$GH_CONFIG_DIR/hosts.yml"'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+case_fail gh-token "gh-token (braced GH_CONFIG_DIR)" 'cat ${GH_CONFIG_DIR}/hosts.yml'
+case_fail gh-token "gh-token (rg hosts.yml)" 'rg oauth_token ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (head hosts.yml)" 'head ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token ($ prompt cat hosts.yml)" '$ cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (after ; cat hosts.yml)" 'true; cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (quoted -t)" 'gh auth status "-t"'
+case_fail gh-token "gh-token (quoted --show-token)" 'gh auth status '\''--show-token'\'''
+case_fail gh-token "gh-token (quoted token)" 'gh auth "token"'
+case_fail gh-token "gh-token (quoted auth)" 'gh "auth" token'
+case_fail gh-token "gh-token (2>&1 quoted -t)" 'gh auth status 2>&1 "-t"'
+case_fail gh-token "gh-token (quoted oauth_token)" 'gh config get "oauth_token"'
+case_fail gh-token "gh-token (>| redirect)" 'gh auth status >| out -t'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+case_fail echo-secret "echo-secret (mid-word split)" $'echo "${GH_TO\\\nKEN}"'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+case_fail echo-secret "echo-secret (mid-name split)" $'echo "$GH_\\\nTOKEN"'
+case_fail gh-token "gh-token (sudo cat ~/.config/gh/hosts.yml)" 'sudo cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (command cat ~/.config/gh/hosts.yml)" 'command cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (exec cat ~/.config/gh/hosts.yml)" 'exec cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (time cat ~/.config/gh/hosts.yml)" 'time cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (x; sudo -u me cat ~/.config/gh/hosts.yml)" 'x; sudo -u me cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (bash -c cat ~/.config/gh/hosts.yml)" 'bash -c '\''cat ~/.config/gh/hosts.yml'\'''
+case_fail gh-token "gh-token (sh -c cat ~/.config/gh/hosts.yml)" 'sh -c "cat ~/.config/gh/hosts.yml"'
+case_fail gh-token "gh-token (ssh host cat ~/.config/gh/hosts.yml)" 'ssh host '\''cat ~/.config/gh/hosts.yml'\'''
+case_fail gh-token "gh-token (su -c cat ~/.config/gh/hosts.yml)" 'su -c '\''cat ~/.config/gh/hosts.yml'\'''
+case_fail gh-token "gh-token (1. cat ~/.config/gh/hosts.yml)" '1. cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (- cat ~/.config/gh/hosts.yml)" '- cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (> cat ~/.config/gh/hosts.yml)" '> cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (/bin/cat ~/.config/gh/hosts.yml)" '/bin/cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (cat ~/.config/gh/hosts.yml)" '\cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (x=1 cat ~/.config/gh/hosts.yml)" 'x=1 cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (env cat ~/.config/gh/hosts.yml)" 'env cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (nice cat ~/.config/gh/hosts.yml)" 'nice cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (timeout 5 cat ~/.config/gh/hosts.yml)" 'timeout 5 cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (stdbuf -o0 cat ~/.config/gh/hosts.yml)" 'stdbuf -o0 cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (doas cat ~/.config/gh/hosts.yml)" 'doas cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (watch cat ~/.config/gh/hosts.yml)" 'watch cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (docker exec box cat /root/.config/gh/hosts.yml)" 'docker exec box cat /root/.config/gh/hosts.yml'
+case_fail gh-token "gh-token ({ cat ~/.config/gh/hosts.yml; })" '{ cat ~/.config/gh/hosts.yml; }'
+case_fail gh-token "gh-token (! cat ~/.config/gh/hosts.yml)" '! cat ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (if cat ~/.config/gh/hosts.yml; then :; fi)" 'if cat ~/.config/gh/hosts.yml; then :; fi'
+case_fail gh-token "gh-token (until cat ~/.config/gh/hosts.yml; do :; done)" 'until cat ~/.config/gh/hosts.yml; do :; done'
+case_fail gh-token "gh-token (sudo head ~/.config/gh/hosts.yml)" 'sudo head ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (/bin/head ~/.config/gh/hosts.yml)" '/bin/head ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (head ~/.config/gh/hosts.yml)" '\head ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (x=1 head ~/.config/gh/hosts.yml)" 'x=1 head ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (bash -c head ~/.config/gh/hosts.yml)" 'bash -c '\''head ~/.config/gh/hosts.yml'\'''
+case_fail gh-token "gh-token (1. less ~/.config/gh/hosts.yml)" '1. less ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (- tail -n 3 ~/.config/gh/hosts.yml)" '- tail -n 3 ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (ssh host more ~/.config/gh/hosts.yml)" 'ssh host '\''more ~/.config/gh/hosts.yml'\'''
+case_fail gh-token "gh-token (grep -r oauth_token ~/.config/gh)" 'grep -r oauth_token ~/.config/gh'
+case_fail gh-token "gh-token (rg oauth_token ~/.config/gh)" 'rg oauth_token ~/.config/gh'
+case_fail gh-token "gh-token (rg oauth_token GH_CONFIG_DIR dir)" 'rg oauth_token "$GH_CONFIG_DIR"'
+case_fail gh-token "gh-token (find ~/.config/gh -name hosts.yml -exec cat {} +)" 'find ~/.config/gh -name hosts.yml -exec cat {} +'
+case_fail gh-token "gh-token (find ~/.config/gh -type f -exec cat {} +)" 'find ~/.config/gh -type f -exec cat {} +'
+case_fail gh-token "gh-token (cat ~/.config/gh//hosts.yml)" 'cat ~/.config/gh//hosts.yml'
+case_fail gh-token "gh-token (cat ~/.config/gh/./hosts.yml)" 'cat ~/.config/gh/./hosts.yml'
+case_fail gh-token "gh-token (dd if=~/.config/gh/hosts.yml)" 'dd if=~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (diff ~/.config/gh/hosts.yml /dev/null)" 'diff ~/.config/gh/hosts.yml /dev/null'
+case_fail gh-token "gh-token (paste ~/.config/gh/hosts.yml)" 'paste ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (pr ~/.config/gh/hosts.yml)" 'pr ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (fold ~/.config/gh/hosts.yml)" 'fold ~/.config/gh/hosts.yml'
+case_fail gh-token "gh-token (column -t ~/.config/gh/hosts.yml)" 'column -t ~/.config/gh/hosts.yml'
+case_pass "prose: more ... hosts.yml" 'See more about gh/hosts.yml in the gh docs.'
+case_pass "prose: head of hosts.yml" 'At the head of ~/.config/gh/hosts.yml is the host key.'
+case_pass "prose: tail of the gh config dir" 'The tail of ~/.config/gh is where credentials live.'
+case_pass "ls of the gh config dir is not a read" 'ls ~/.config/gh'
+case_fail gh-token "gh-token (find ~/.config/gh -type f | xargs cat)" 'find ~/.config/gh -type f | xargs cat'
+case_fail gh-token "gh-token (find ~/.config/gh -type f -execdir cat () +)" 'find ~/.config/gh -type f -execdir cat {} +'
+case_fail gh-token "gh-token (find ~/.config/gh -exec /bin/cat () +)" 'find ~/.config/gh -exec /bin/cat {} +'
+case_fail gh-token "gh-token (find ~/.config/gh -ok cat ())" 'find ~/.config/gh -ok cat {} ;'
+case_fail gh-token "gh-token (find ~/.config/gh -exec less () +)" 'find ~/.config/gh -exec less {} +'
+case_fail gh-token "gh-token (find ~/.config -name hosts.yml -exec cat () +)" 'find ~/.config -name hosts.yml -exec cat {} +'
+case_fail gh-token "gh-token (cat ~/.config/gh/*.yml)" 'cat ~/.config/gh/*.yml'
+case_fail gh-token "gh-token (cat ~/.config/gh/(hosts,config).yml)" 'cat ~/.config/gh/{hosts,config}.yml'
+case_fail gh-token "gh-token (find ~/.config/gh -type f | xargs head)" 'find ~/.config/gh -type f | xargs head'
+case_fail env-dump "env-dump" 'env | sort'
+run_cases
 stage; mutate 'printenv' hooks/h;                   expect_fail "hooks/ is scanned" '^SECRET-ECHO: hooks/h:[0-9]+: printenv$'
+
+
+# Regression net: reviewer probe sets as data (cases separated by a "----" line). Every case is
+# independent (blank line between them); the guard runs once and each case's line range is
+# checked for a hit (must-flag) or none (clean).
+DATA="$ROOT/tests/skills/secret-echo-data"
+check_cases() {  # label file want(flag|clean)
+  local label="$1" file="$2" want="$3" bad
+  stage
+  awk -v out="$FIX/skills/x/SKILL.md" 'BEGIN{ printf "" > out }
+    /^----$/ { print "" >> out; next } { print $0 >> out }' "$file"
+  bash "$GUARD" "$FIX" 2>&1 | sed -n 's/^SECRET-ECHO: [^:]*:\([0-9]*\): .*/\1/p' | sort -un > "$FIX/hits"
+  bad="$(awk -v want="$want" -v hits="$FIX/hits" '
+    BEGIN { while ((getline h < hits) > 0) hit[h] = 1; ln = 1; new = 1 }
+    function fin(   i, f) { f = 0; for (i = s; i < ln; i++) if (i in hit) f = 1
+      if ((want == "flag") != f) print "  " (want == "flag" ? "NOT flagged: " : "flagged: ") txt
+      new = 1; txt = "" }
+    /^----$/ { fin(); ln++; next }
+    { if (new) { s = ln; new = 0; txt = $0 } else txt = txt " / " $0; ln++ }
+    END { if (!new) fin() }' "$file")"
+  if [ -n "$bad" ]; then
+    echo "SELFTEST FAIL: $label"; printf '%s\n' "$bad"; fails=1
+  else
+    echo "OK   $label"
+  fi
+}
+check_cases "probe set: must-flag cases all flagged" "$DATA/must-flag.txt" flag
+check_cases "probe set: clean/exempt-prose cases stay clean" "$DATA/clean.txt" clean
 
 # Empty tree: zero files scanned must never be a PASS.
 rm -rf "$FIX"; FIX="$(mktemp -d)"
