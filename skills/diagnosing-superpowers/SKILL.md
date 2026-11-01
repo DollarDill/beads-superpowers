@@ -171,7 +171,7 @@ yourself in step 3 and which findings to lead with in the verdict.
 - **Refusal hand-off.** On any fail-closed refusal, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link, which carries no transcript content.
 - **Beads and workspace.** Bead text never contains transcript content, problem-statement quotes, or anything in a redaction category. Never run bd dolt push; landing the session stays with the session. The workspace stays private and outside any git work tree (step 2).
 - **Chat echo.** In chat, never repeat an original sensitive value; refer to it by its placeholder. When confirming a past session by quoting its first prompt, quote it scrubbed.
-- **Bundle README.** Fill `templates/bundle-README.md` into the bundle as `bundle/README.md`.
+- **Bundle README.** Fill `templates/bundle-README.md` into `<workspace>/bundle/README.md`.
 
 ## Red Flags
 
