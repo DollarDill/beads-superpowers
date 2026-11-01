@@ -45,6 +45,8 @@ Use for ANY technical issue:
 
 You MUST complete each phase before proceeding to the next.
 
+**Two or more independent failures?** When they sit in different subsystems or files and share no state, investigate them in parallel: use beads-superpowers:dispatching-parallel-agents, one agent per failure, and tell each agent to follow this skill's Phase 1 — root cause before any fix. Related failures (one fix might fix the others, shared state) are investigated together, here.
+
 ### Phase 1: Root Cause Investigation
 
 **BEFORE attempting ANY fix:**
@@ -316,6 +318,8 @@ These techniques are part of systematic debugging and available in this director
 **Invoked by:** Any bug, test failure, or unexpected behaviour. Interrupt skill — fires regardless of workflow position.
 
 **Called by:** **subagent-driven-development** — on integration test failures after batch merge.
+
+**Hands off to:** **dispatching-parallel-agents** — two or more independent failures, one agent per failure.
 
 **Pairs with:**
 - **test-driven-development** — Phase 4 creates a failing test to prove the root cause, then follows TDD to fix it.
