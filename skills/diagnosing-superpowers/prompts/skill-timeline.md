@@ -13,7 +13,7 @@ Build the per-human-turn record of skill and plugin use, then look for gaps.
 3. List every non-superpowers plugin, skill, agent type, MCP server, or
    hook used. Use only the evidenced tool, attribution, agent-dispatch, MCP,
    and hook meanings recorded in the case file; identify values associated
-   with something other than `superpowers`.
+   with anything outside the beads-superpowers: namespace.
 4. For each human turn, compare the request text against the trigger
    descriptions of the superpowers skills installed (read
    `<install root>/skills/*/SKILL.md` frontmatter `description` lines; the

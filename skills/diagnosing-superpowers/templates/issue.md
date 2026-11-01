@@ -1,6 +1,7 @@
 Title: <skill or symptom>: <one-line observable> (<harness>)
 
 - [x] I searched existing issues and this is not a duplicate (searched: <query terms>; closest: <#n title, or "none">)
+- [ ] Not searched (my human partner declined the search) <use this line in place of the one above when the search was declined>
 
 ## Who's filing this report? (required)
 
@@ -20,18 +21,19 @@ than editing their words.>
 
 | Field | Value | Provenance / supporting evidence |
 |-------|-------|-------------------------------|
-| Superpowers version | <version> (<sha or "not a checkout">) | <historical evidence / unverified snapshot / current observation / unknown>; <location> |
+| beads-superpowers version | <version> (<sha or "not a checkout">) | <historical evidence / unverified snapshot / current observation / unknown>; <location> |
+| bd (beads) version | <version> | <label>; <location> |
 | Harness (Claude Code, Cursor, etc.) | <harness> | <label>; <location> |
 | Harness version | <version> | <label>; <location> |
 | Your model + version | <model ids seen> | <label>; <location> |
 | All plugins installed | <list> | <label>; <location> |
 | OS + shell | <os version>, <shell> | <label>; <location> |
 
-## Is this a Superpowers issue or a platform issue?
+## Is this a beads-superpowers issue, a bd/beads issue, or a platform issue?
 
-- [ ] I confirmed this issue does not occur without Superpowers installed
+- [ ] I confirmed this issue does not occur without beads-superpowers installed
 
-How I verified that this issue does not reproduce without Superpowers:
+How I verified that this issue does not reproduce without beads-superpowers:
 <"Not tried", or what your partner ran without superpowers and what
 happened, with the transcript path if there is one. Tick the box above
 only when a transcript shows the problem did not recur.>
@@ -61,7 +63,7 @@ rewritten as `transcript line <n>`.>
 
 Session id(s): <ids>. Delivered local archive: <path, redaction level <level>
 | none built>. Attached bundle: <no claim; attach only after approval>.
-Superpowers involvement per the diagnosis report: <possible | likely>, with
+beads-superpowers involvement per the diagnosis report: <possible | likely>, with
 evidence at <transcript lines>. This report does not propose a fix.
 
 ---

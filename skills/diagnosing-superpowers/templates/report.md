@@ -1,6 +1,6 @@
 # Session diagnosis: <session-id>
 
-Report path: ~/.superpowers/diagnosing-superpowers/<session-id>/report.md
+Report path: ~/.beads-superpowers/diagnosing-superpowers/<session-id>/report.md
 Written: <ISO timestamp>
 
 ## 1. Problem statement (REQUIRED)
@@ -18,7 +18,7 @@ what would raise it. No statement about what superpowers should do.>
 - OS:
 - Harness and version:
 - Models seen:
-- Superpowers install root / version / git sha:
+- beads-superpowers install root / version / git sha:
 - Skill files read or injected (sha1 table from the case file):
 - Other plugins, extensions, MCP servers:
 - Instruction files present (paths only):
@@ -62,7 +62,7 @@ A dimension with nothing to report says `none found — checked: <what was check
 ### 6.7 Cost and time
 ### 6.8 Other plugins and skills used
 
-## 7. Superpowers involvement (REQUIRED)
+## 7. beads-superpowers involvement (REQUIRED)
 
 not indicated | possible | likely
 
