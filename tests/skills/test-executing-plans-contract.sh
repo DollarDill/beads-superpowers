@@ -80,4 +80,22 @@ rows=$(awk '/^## Red Flags/{f=1;next} f&&/^## /{f=0} f&&/^\|/{c++} END{print c+0
 [ "$rows" -ge 14 ] || { echo "FAIL: Red Flags table has $rows lines (< header+separator+12 rows)"; fail=1; }
 # no model names (tiers only)
 if grep -qiE 'sonnet|opus|haiku|gpt-|claude-' "$F"; then echo "FAIL: model name in skill"; fail=1; fi
+# beads-superpowers-mixt8 (E T11 calib R1) — with no shell the agent skipped "the bead, worktree and commit
+# steps" and never loaded TDD (it sat at Setup step 5, after them); the load is Setup step 1 and holds even
+# with no shell to run those steps
+pin '1. **REQUIRED SUB-SKILL:** load beads-superpowers:test-driven-development first, even with no shell.'
+st=$(grep -nxF -- '## Setup' "$F" | head -n1 | cut -d: -f1 || true)
+first=$(awk -v s="${st:-0}" 'NR>s && /^[0-9]+\. /{print NR; exit}' "$F")
+tdd=$(grep -nF -- '**REQUIRED SUB-SKILL:** load beads-superpowers:test-driven-development' "$F" | head -n1 | cut -d: -f1 || true)
+wt=$(grep -nF -- 'use beads-superpowers:using-git-worktrees' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$st" ] || [ -z "$tdd" ] || [ -z "$wt" ] || [ "$first" != "$tdd" ] || [ "$tdd" -ge "$wt" ]; then echo "FAIL: order: the TDD load must be the first Setup step, ahead of the worktree step"; fail=1; fi
+# fix round 1 — the worked example models the same order: TDD loaded before the setup steps
+EW="$ROOT/skills/executing-plans/references/example-workflow.md"
+el=$(grep -nxF -- '[test-driven-development loaded]' "$EW" | head -n1 | cut -d: -f1 || true)
+rl=$(grep -nxF -- '[Read plan once; spec read]' "$EW" | head -n1 | cut -d: -f1 || true)
+ll=$(grep -nF -- '[No open epic anchored' "$EW" | head -n1 | cut -d: -f1 || true)
+if [ -z "$rl" ] || [ -z "$ll" ] || [ "$rl" -le "$ll" ]; then echo "FAIL: order: example-workflow.md must show the plan read after the ledger step (Setup step 5)"; fail=1; fi
+sl=$(grep -nF -- '[Setup: ' "$EW" | head -n1 | cut -d: -f1 || true)
+if [ -z "$el" ] || [ -z "$sl" ] || [ "$el" -ge "$sl" ]; then echo "FAIL: order: example-workflow.md must show TDD loaded before [Setup: …]"; fail=1; fi
+if grep -qF -- '[Read plan once; spec read; test-driven-development loaded]' "$EW"; then echo "FAIL: present in example-workflow.md: old TDD-last setup order"; fail=1; fi
 [ "$fail" -eq 0 ] && echo "PASS: executing-plans contract" || exit 1

@@ -146,6 +146,7 @@ Return: Summary of what you found and what you fixed.
 **Invoked by:**
 - **subagent-driven-development** — parallel batch mode dispatches independent plan tasks concurrently, each in its own worktree. Uses this skill's dispatch pattern. See SDD Integration below.
 - **getting-up-to-speed** — heavy path (150+ tracked files) dispatches two read-only survey subagents in parallel via this pattern.
+- **systematic-debugging** — two or more independent failures, one agent per failure.
 
 **Invokes:** None — this is a dispatch pattern skill, not a pipeline skill.
 
