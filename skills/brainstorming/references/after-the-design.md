@@ -21,7 +21,7 @@ Sort what comes back:
 - **Minor** — a sensible builder could settle it without changing what gets built → decide it and mark it "my call" in the spec.
 - **The partner's to decide** — only your partner can answer it, and the answer changes what gets built → ask in one batched round, most important first, at most the top 5; then update the spec with the answers.
 
-Partner's items ranked below the top 5 that the spec does not answer: decide them yourself and list them in the spec as "my call". A security-bearing item is never ranked out of the batch or decided as "my call": a sensible default is never an insecure one. One round only — the check never produces a second round of questions. Commit the updated spec before the gate.
+Partner's items ranked below the top 5 that the spec does not answer: decide them yourself and list them in the spec as "my call". A security trade-off is never ranked out or decided as "my call": it always joins the batch and does not count toward the top 5. A Minor security item still gets a secure default, never an insecure one. One round only — the check never produces a second round of questions. Commit the updated spec before the gate.
 
 "nothing important left" is an acceptable result. The builder check is not a guarantee: the spec-review gate and its stress-test option remain the backstop.
 
