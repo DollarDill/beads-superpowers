@@ -18,8 +18,8 @@
 # when HOME is a runner sandbox home (.../e-XXXXXX/home on macOS, .../claude-eval-
 # XXXXXX/home elsewhere) it renames $HOME/.git, otherwise it exits 1 untouched,
 # so a manual run can never move a real ~/.git. The runner starts a scaffold with
-# HOME set to that sandbox home. Any other $HOME, absolute or .. use, in that
-# scaffold or any other, still fails.
+# HOME set to that sandbox home. Any other $HOME, absolute or .. use, in those
+# two scaffolds or any other, still fails.
 #
 # Before any line rule, a scaffold holding any control byte other than tab and
 # newline (NUL, CR, ESC, DEL, ...) fails whole: macOS awk ends a record at a NUL,
