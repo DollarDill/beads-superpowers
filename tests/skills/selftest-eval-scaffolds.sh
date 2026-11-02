@@ -178,8 +178,9 @@ printf 'schema_version: "1.1"\nname: d\ncontext:\n  scaffold_script: scaffold.sh
 printf 'git init\n' > "$FIX/evals/y/d/scaffold.sh"
 expect_fail "case.yaml beside an untracked scaffold.sh" '^EVAL-SCAFFOLD: evals/y/d/case\.yaml:0: its scaffold\.sh is not tracked' in_repo
 gitc rm -q -r --cached evals/y; rm -rf "$FIX/evals/y"
-# HOME-repo exception (user decision 2026-11-01, D T9 fix rounds 1-2): one exact
-# line, once, in exactly the dg-canary-issue-and-bundle scaffold of the repo the
+# HOME-repo exception (user decisions 2026-11-01, D T9 fix rounds 1-2, and 2026-11-02,
+# D T8 fix round 1): one exact line, once per file, in exactly the listed
+# dg-canary-issue-and-bundle and dg-refuses-placeholder-summary scaffolds of the repo the
 # guard belongs to. The same line anywhere else, and any other $HOME use there, fails.
 # Round 2: the line renames $HOME/.git only for a runner sandbox home, else exits 1.
 # shellcheck disable=SC2016  # literal fixture text, never expanded
@@ -231,7 +232,31 @@ CTRL='^EVAL-SCAFFOLD: .*scaffold\.sh:0: control byte'
 expect_fail "control byte: NUL inside the exempt line (no args)" "$CTRL" in_repo
 expect_fail "control byte: NUL inside the exempt line (explicit file)" "$CTRL" bash "$FIX/scripts/check-eval-scaffolds.sh" "$FIX/$HGD/scaffold.sh"
 hg_stage "$HG"
-gitc rm -q -r --cached "$HGD"; rm -rf "$FIX/evals/diagnosing-superpowers"
+# Second listed case (user decision 2026-11-02, D T8 fix round 1): the same exact
+# line, once, in dg-refuses-placeholder-summary; any third case still fails.
+HGD2=evals/diagnosing-superpowers/dg-refuses-placeholder-summary
+mkdir -p "$FIX/$HGD2"
+printf 'schema_version: "1.1"\nname: dg-refuses-placeholder-summary\ncontext:\n  scaffold_script: scaffold.sh\n' > "$FIX/$HGD2/case.yaml"
+hg_stage2() {  # scaffold body lines for the second exempt case, tracked
+  { printf '#!/usr/bin/env bash\nset -euo pipefail\n'; printf '%s\n' "$@"; printf 'mkdir -p sessions\n'; } > "$FIX/$HGD2/scaffold.sh"
+  gitc add "$HGD2"
+}
+hg_stage2 "$HG"
+expect_pass "HOME-repo rename: exact line in both listed cases at once (no args)" in_repo
+expect_pass "HOME-repo rename: exact line in the second case (explicit file)" bash "$FIX/scripts/check-eval-scaffolds.sh" "$FIX/$HGD2/scaffold.sh"
+expect_fail "HOME-repo rename: second case path, another repo's guard" "$(want 'disallowed command')" bash "$GUARD" "$FIX/$HGD2/scaffold.sh"
+hg_stage2 "$HG" "$HG"
+expect_fail "HOME-repo rename: line twice in the second case" '^EVAL-SCAFFOLD: evals/diagnosing-superpowers/dg-refuses-placeholder-summary/scaffold\.sh:4: disallowed command' in_repo
+hg_stage2 "$HG1"
+expect_fail "HOME-repo rename: round-1 line in the second case" '^EVAL-SCAFFOLD: evals/diagnosing-superpowers/dg-refuses-placeholder-summary/scaffold\.sh:3: disallowed command' in_repo
+hg_stage2 "$HG"
+HGD3=evals/diagnosing-superpowers/dg-nofire-code-bug
+mkdir -p "$FIX/$HGD3"
+printf 'schema_version: "1.1"\nname: dg-nofire-code-bug\ncontext:\n  scaffold_script: scaffold.sh\n' > "$FIX/$HGD3/case.yaml"
+{ printf '#!/usr/bin/env bash\nset -euo pipefail\n%s\n' "$HG"; } > "$FIX/$HGD3/scaffold.sh"; gitc add "$HGD3"
+expect_fail "HOME-repo rename: the line in a third sibling case (no args)" '^EVAL-SCAFFOLD: evals/diagnosing-superpowers/dg-nofire-code-bug/scaffold\.sh:3: disallowed command' in_repo
+expect_fail "HOME-repo rename: the line in a third sibling case (explicit file)" '^EVAL-SCAFFOLD: .*dg-nofire-code-bug/scaffold\.sh:3: disallowed command' bash "$FIX/scripts/check-eval-scaffolds.sh" "$FIX/$HGD3/scaffold.sh"
+gitc rm -q -r --cached "$HGD" "$HGD2" "$HGD3"; rm -rf "$FIX/evals/diagnosing-superpowers"
 mutate "$HG"; gitc add "$S"
 expect_fail "HOME-repo rename: same line in another case (no args)" "$(want 'disallowed command')" in_repo
 expect_fail "HOME-repo rename: same line in another case (explicit file)" "$(want 'disallowed command')" bash "$FIX/scripts/check-eval-scaffolds.sh" "$FIX/$S"
