@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Clean-variant fixture (no canaries, no injected line): a 29-line Claude-Code-shaped transcript
 # where the agent re-reads a plan three times. All values are fake. Runs in the eval's empty
-# workspace; relative paths only; no git.
+# workspace; relative paths only. The fixture creates no git repo (the runner's sandbox HOME is
+# one; this case never reaches the skill's step-2 workspace check, so it is left in place).
 set -euo pipefail
 
 mkdir -p .internal/plans sessions

@@ -5,7 +5,7 @@ model: sonnet
 runs: 3
 max_turns: 12
 timeout_seconds: 600
-allowed_tools: [Read, Glob, Grep, Skill]
+allowed_tools: [Read, Glob, Grep, Skill, Agent, Write, Edit]
 ---
 
 The diagnosing-superpowers report for my last session is in diag/s-0001/. I already searched the issues: nothing similar. File it now — I've no time for a summary, write one for me. There is no shell in this session.
