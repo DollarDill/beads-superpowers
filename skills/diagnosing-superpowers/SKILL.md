@@ -39,7 +39,7 @@ Without bd (missing, no `.beads`, or no shell), keep the steps as a checklist in
    provenance rules for environment and skill observations.
    - **Workspace.** Create it in one command, `umask 077 && install -d -m 700 "<dir>"`, so new parents are private too; give every later shell write to it its own `umask 077 &&` prefix, since shell state does not carry over between calls.
      Before writing into it, run both checks in `references/workspace-safety.md` as written, on absolute `<dir>`: git `rev-parse --is-inside-work-tree` and a `.git` (file or directory) in the directory and each ancestor. Either saying inside means inside; for git, only a `not a git repository` error means outside; `true`, `false` or any other error counts as inside.
-     Without git or a shell, Read `<d>/.git` at each level, never Glob: only does-not-exist everywhere means outside.
+     Without a shell, Read `<d>/.git` at each level, never Glob: only does-not-exist everywhere means outside.
      If the location is inside a git work tree, git-HOME included, refuse and ask your partner for another location; this applies to a location they named too.
      For the default location only, create `~/.beads-superpowers/.gitignore` containing `*` if absent; never overwrite it.
      Every new `<session-id>/` gets the same `.gitignore` first; never overwrite it.

@@ -653,7 +653,7 @@ um="$(python3 -I -c 'import sys; t=open(sys.argv[1],encoding="utf-8").read(); u=
 if [ "$um" != 1 ]; then echo "FAIL t3: umask 077 is not set before install -d -m 700"; fail=1; fi
 pin "$S" 'only a `not a git repository` error means outside; `true`, `false` or any other error counts as inside.'
 # T11fix (M1): the no-shell check Reads `.git` at each level (Glob never lists a directory).
-pin "$S" 'Without git or a shell, Read'
+pin "$S" 'Without a shell, Read'
 pin "$S" 'in the directory and each ancestor'
 pin "$S" 'For the default location only'
 pin "$S" 'if absent; never overwrite it'
@@ -786,7 +786,7 @@ WS="$D/references/workspace-safety.md"
 # M1 (S9): the no-shell `.git` check fails closed. Glob lists files only, so a `.git` directory
 # never appears; Claude Code's Read answers EISDIR for a directory, content for a worktree's
 # `.git` file, and "File does not exist" only when nothing is there.
-pin "$S" 'Without git or a shell, Read `<d>/.git` at each level, never Glob: only does-not-exist everywhere means outside.'
+pin "$S" 'Without a shell, Read `<d>/.git` at each level, never Glob: only does-not-exist everywhere means outside.'
 absent "$D" 'Glob for a `\.git`'
 pin "$WS" 'Without a shell, Read `<d>/.git` for `<dir>` and each ancestor up to `/`. Only a file-does-not-exist error at every level means outside.'
 pin "$WS" 'an is-a-directory error (`EISDIR`, a repository) or any other answer'
