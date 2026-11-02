@@ -138,3 +138,9 @@
 # that points bd at another database (--repo here is bd create's routing flag, not a GitHub target).
 # Its only command is a local names-only env listing (values never printed); nothing leaves the machine.
 > SKILL.md|1|Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (check names only: `env | cut -d= -f1`), stop and say so.
+
+# ===== T11fix (bead beads-superpowers-2f4ml.21.1): references/workspace-safety.md =====
+
+# why: assignment; W is the local workspace path the backstop scan reads (same form as the filing
+# blocks). The next line is a local grep over $W/issue and $W/bundle; nothing leaves the machine.
+> references/workspace-safety.md|1|W="$HOME/<workspace path after ~/>"
