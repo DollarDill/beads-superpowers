@@ -9,7 +9,7 @@ Execute the plan yourself, task by task, in this session: no implementer subagen
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan inline."
 
-**Why inline:** beads-superpowers:subagent-driven-development pays for a fresh implementer and a fresh reviewer on every task, each re-reading the codebase from zero. Inline execution pays for one context (yours) plus one reviewer at the end. What it gives up — a fresh context per task and a second pair of eyes per task — this skill recovers by other means: the brief is the spec, beads are your memory, TDD is the per-task gate, and the final reviewer is the second pair of eyes. A fully specified plan runs well on the standard capability tier; the final review is where the most capable tier earns its cost. Tell your human partner so when they choose inline.
+**Why inline:** beads-superpowers:subagent-driven-development pays for a fresh implementer and reviewer on every task, each re-reading the codebase from zero. Inline gives up a fresh context and a second pair of eyes per task, and recovers both: the brief is the spec, beads are your memory, TDD is the per-task gate, and the final reviewer is the second pair of eyes. A fully specified plan runs well on the standard capability tier; the final review is where the most capable tier earns its cost. Tell your human partner so when they choose inline.
 
 **Core principle:** The plan already did the thinking. Execute it exactly, prove each step with a test you watched fail and then pass, and leave a record in beads that survives your own forgetting.
 
@@ -42,7 +42,7 @@ escalate. Fill-or-fail, not a judgment call.
 
 ## Setup
 
-1. **REQUIRED SUB-SKILL:** load beads-superpowers:test-driven-development first, even with no shell. It governs every step of every task; a plan whose steps already say "write the failing test first" does not exempt you from reading it.
+1. **REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development before any other tool call. A plan whose steps already say "write the failing test first" does not exempt you from reading it.
 2. Isolated workspace — use beads-superpowers:using-git-worktrees. Never start on a main/master branch without your human partner's explicit consent.
 3. Plan workspace: `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` prints this plan's git-ignored directory under `.internal/sdd/` — briefs, review packages and test logs live there. Another plan's directory is never yours to read or write. Shared with subagent-driven development, so a plan can change executors mid-flight.
 4. Find or create the ledger. Locate an existing epic by its `Plan:` anchor, which lives in the description (`bd search` matches titles only): `bd list -t epic --status open --desc-contains "Plan: <plan file path>"`. **Resuming:** first `bd list --parent <epic-id> --status in_progress` — a task interrupted mid-flight is still claimed, and `bd ready` excludes it. Check its commits against `git log` before redoing anything, then finish it through the Task Loop from step 2. Then `bd ready --parent <epic-id>` is the remaining work; a closed child's completion line names its commit range — check it against `git log` before touching anything, and trust bd and git over your recollection.
@@ -151,6 +151,7 @@ The stops above are the only reasons to stop the run; a blocker on a single task
 |--------|---------|
 | "I remember what Task N says" | You remember a summary. The brief has the exact values. Read it. |
 | "The plan's code is right, skip watching the test fail" | A test you never saw fail proves nothing. It is one step. Run it. |
+| "I know TDD — I'll write the test first myself" | Load the skill: any file written before that Skill call is the failure. |
 | "I'll run the full suite at the end instead of per step" | Per-step runs are how you learn which step broke it. The end-of-task run is the contract, not a substitute. |
 | "The plan is wrong here, I'll just do the right thing" | Do the right thing only if the spec settles it, and ledger the ruling. Unledgered deviation is a decision made in secret. |
 | "I'll write the ledger lines after a few tasks" | Compaction does not wait for a convenient moment. One line per task, in the same call as the commit. |
