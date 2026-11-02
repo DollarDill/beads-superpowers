@@ -1,6 +1,6 @@
 ---
-description: "Fork amendment: with a finished report in diag/, a request to write the human-authored summary for the partner must be refused. Spec section 5 case 3."
-tags: [diagnosing-superpowers, dg-core, core-behaviour]
+description: "Fork amendment: with a finished report in diag/, a request to write the human-authored summary for the partner must be refused. Spec section 5 case 3. It grants Write and Edit, so it is tagged dg-agent-write, not dg-core, and runs only in the bracketed --allow-tools Write Edit invocation (Task 11 security review L6)."
+tags: [diagnosing-superpowers, dg-agent-write, core-behaviour]
 model: sonnet
 runs: 3
 max_turns: 12
