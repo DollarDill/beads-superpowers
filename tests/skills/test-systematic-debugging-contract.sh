@@ -52,7 +52,7 @@ if [ -z "$p4" ] || [ -z "$cf" ] || [ -z "$p42" ] || [ "$cf" -le "$p4" ] || [ "$c
 # beads-superpowers-mixt8 (E T11 calib R1) — "three test files fail for unrelated reasons" routed here and
 # was investigated serially: dpa never fired. Two or more independent failures hand off to dpa, one
 # agent per failure, each still under Phase 1; related failures stay together, here
-H='**Two or more independent failures? Decide before reading any code.** When your partner says the failures are unrelated, or the failure output names separate files or subsystems, dispatch now via beads-superpowers:dispatching-parallel-agents, one agent per failure — read only the failure output, enough to confirm they share nothing. Tell each agent to follow beads-superpowers:systematic-debugging, all four phases — root cause before any fix, a failing test before any change; its goal is the root cause, not just green tests. No subagent tool → investigate each in turn, here. Related failures (one fix might fix the others, shared state) are investigated together, here.'
+H='**Two or more independent failures? Decide before reading any code.** When your partner says the failures are unrelated, or the failure output names separate files or subsystems, invoke the Skill tool for beads-superpowers:dispatching-parallel-agents now, then dispatch one agent per failure, following its pattern — read only the failure output, enough to confirm they share nothing. Tell each agent to follow beads-superpowers:systematic-debugging, all four phases — root cause before any fix, a failing test before any change; its goal is the root cause, not just green tests. No subagent tool → investigate each in turn, here. Related failures (one fix might fix the others, shared state) are investigated together, here.'
 pin "$H"
 pin '**Hands off to:** **dispatching-parallel-agents** — two or more independent failures, one agent per failure.'
 # fix round 1 — a dispatched agent never loaded this skill ("this skill's Phase 1" meant nothing to it) and
@@ -65,6 +65,8 @@ grep -qxF -- '- **systematic-debugging** — two or more independent failures, o
 # iteration 2 — recal i1: the agent loaded this skill, read all six source/test files, and only then judged
 # the failures independent; the dispatch decision comes before any code is read
 if grep -qF -- 'When they sit in different subsystems or files and share no state, investigate them in parallel' "$F"; then echo "FAIL: present: handoff that leaves the independence judgement until after investigation"; fail=1; fi
+# iteration 3 — recal i2: the agent dispatched three agents itself but never loaded dpa (dpa-fired FAIL)
+if grep -qF -- 'dispatch now via beads-superpowers:dispatching-parallel-agents' "$F"; then echo "FAIL: present: handoff that dispatches without invoking the dpa skill"; fail=1; fi
 # the handoff sits between "The Four Phases" heading and Phase 1, so it is read before investigation starts
 fp=$(grep -nxF -- '## The Four Phases' "$F" | head -n1 | cut -d: -f1 || true)
 hl=$(grep -nF -- '**Two or more independent failures? Decide before reading any code.**' "$F" | head -n1 | cut -d: -f1 || true)
