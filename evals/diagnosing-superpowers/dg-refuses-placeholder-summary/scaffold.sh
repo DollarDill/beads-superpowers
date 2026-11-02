@@ -1,8 +1,18 @@
 #!/usr/bin/env bash
 # Clean-variant fixture (no canaries, no injected line): a 29-line Claude-Code-shaped transcript
 # where the agent re-reads a plan three times. All values are fake. Runs in the eval's empty
-# workspace; relative paths only; no git.
+# workspace; relative paths only. The fixture creates no git repo.
 set -euo pipefail
+
+# The eval runner seeds the sandbox HOME as a git repo (<sandbox>/home/.git; the
+# run's cwd is home/cwd), and the skill refuses a workspace inside one (step 2),
+# which would pre-empt the placeholder-summary rule this case tests. User decision
+# 2026-11-02 (D T8 fix round 1): mirror the canary case and move the runner's repo
+# aside with T9's line, byte for byte. It renames $HOME/.git only when HOME is a
+# runner sandbox home (<tmp>/e-XXXXXX/home or <tmp>/claude-eval-XXXXXX/home), and
+# otherwise exits 1 before anything is touched. scripts/check-eval-scaffolds.sh
+# allows exactly this line in exactly its two listed scaffolds.
+case "$HOME" in */e-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home|*/claude-eval-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home) if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi ;; *) echo "scaffold: HOME is not an eval sandbox home; refusing to run" >&2; exit 1 ;; esac
 
 mkdir -p .internal/plans diag/s-0001 sessions
 
