@@ -76,3 +76,5 @@ final log, file list and both outcomes for the existing archive approval.
 Archive the reviewed files and verify the delivered archive matches them.
 Record archive delivery outside the reviewed bundle rather than changing its
 contents after approval. Scrubbing is not exhaustive privacy certification.
+
+Give the privacy-audit, evidence-support and archive-delivery records in your reply to your partner; write no other file.

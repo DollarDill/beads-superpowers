@@ -779,6 +779,11 @@ pin "$S" '- **Chat echo.** In chat, never repeat an original sensitive value; re
 pin "$S" '- **Bundle README.** Fill `templates/bundle-README.md` into `<workspace>/bundle/README.md`.'
 pin "$B" "- \`README.md\` — this file, filled in, at the bundle's root (\`<workspace>/bundle/README.md\`)."
 # <<< T9
+# >>> T12fix (user decision 2026-11-03): the template's upstream 'Record … outside the reviewed bundle' has no location; the fork puts the records in the reply so the workspace's output set stays closed (dg-canary no-extra-outputs).
+pin "$B" 'Give the privacy-audit, evidence-support and archive-delivery records in your reply to your partner; write no other file.'
+# the fork line comes after the upstream-verbatim producer block (the block's last line)
+awk '/^contents after approval\. Scrubbing is not exhaustive privacy certification\.$/{s=1;next} s&&/^Give the privacy-audit, evidence-support and archive-delivery records in your reply/{f=1} END{exit f?0:1}' "$B" || { echo "FAIL: reply-records line not after the upstream producer block"; fail=1; }
+# <<< T12fix
 # >>> T11fix security-review pins (bead beads-superpowers-2f4ml.21.1; Task 11 review of c6a0f4b)
 # Every rule lives outside the upstream-verbatim blocks pinned in T1. Each pinned sentence is one
 # line in its file, so `grep -F` sees it whole. Detail lives in references/workspace-safety.md.
