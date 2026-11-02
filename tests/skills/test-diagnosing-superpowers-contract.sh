@@ -791,20 +791,34 @@ absent "$D" 'Glob for a `\.git`'
 pin "$WS" 'Without a shell, Read `<d>/.git` for `<dir>` and each ancestor up to `/`. Only a file-does-not-exist error at every level means outside.'
 pin "$WS" 'an is-a-directory error (`EISDIR`, a repository) or any other answer'
 pin "$WS" 'means inside. Never use Glob for this: it lists files, so a `.git` directory never appears.'
-# L2: git runs with the discovery-redirecting variables unset, and the `.git` check runs with a
-# shell too; either signal means inside.
+# L2 + fix round 2 (N1): git runs with an empty environment (env -i: no GIT_* variable can
+# redirect discovery, and messages stay untranslated), and the `.git` check walks the REAL path
+# (cd -P/pwd -P, then -ef against the path as written), refusing control characters; either
+# signal means inside.
 pin "$S" 'Before writing into it, run both checks in `references/workspace-safety.md` as written, on absolute `<dir>`: git `rev-parse --is-inside-work-tree` and a `.git` (file or directory) in the directory and each ancestor. Either saying inside means inside;'
-GITCHK='env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE -u GIT_CEILING_DIRECTORIES GIT_DISCOVERY_ACROSS_FILESYSTEM=1 git -C "<dir>" rev-parse --is-inside-work-tree'
-DOTCHK='d="<dir>"; while :; do if [ -e "$d/.git" ] || [ -L "$d/.git" ]; then echo inside; break; fi; if [ "$d" = / ]; then echo outside; break; fi; d="$(dirname "$d")"; done'
+GITCHK='env -i GIT_DISCOVERY_ACROSS_FILESYSTEM=1 "$(command -v git)" -C "<dir>" rev-parse --is-inside-work-tree'
+DOTCHK='r="$(cd -P -- "<dir>" && pwd -P)"; case "<dir>$r" in *[[:cntrl:]]*) echo inside ;; *) if [ -z "$r" ] || ! [ "$r" -ef "<dir>" ]; then echo inside; else d="$r"; while :; do if [ -e "$d/.git" ] || [ -L "$d/.git" ]; then echo inside; break; fi; if [ "$d" = / ]; then echo outside; break; fi; d="$(dirname "$d")"; done; fi ;; esac'
+SYMCHK='command find "$W/issue" "$W/bundle" -type l'
 pin "$WS" "$GITCHK"
 pin "$WS" "$DOTCHK"
+pin "$WS" "$SYMCHK"
+absent "$WS" 'env -u GIT_'
 pin "$WS" 'Only `outside` means outside.'
 pin "$WS" 'Either one saying inside means inside: refuse and ask your partner for another location.'
-# Dry run of both shell checks from the reference: a git hook's GIT_DIR, a ceiling above the repo
-# and a stray GIT_WORK_TREE all still read as inside; a linked worktree (`.git` is a file) is
-# inside; a plain directory is outside. Setup git runs with every redirecting variable unset, so a
-# test run from a git hook never touches the outer repository.
-tgit() { env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_CEILING_DIRECTORIES git "$@"; }
+pin "$WS" 'A path containing a newline or any other control character means inside.'
+pin "$WS" 'Without a shell you cannot resolve symlinks, so this walk sees the path only as written; the `.gitignore` containing `*` that step 2 writes into every new `<session-id>/` is the defence for a symlink into a repository.'
+pin "$WS" 'Any output or any error means refuse: do not scan, show or archive until your partner removes the symlink or you rebuild the directory.'
+pin "$WS" 'Without a shell you cannot see symlinks: scan, show and hand over only an issue/ or bundle/ this run created or emptied, holding only files you or the scrubber wrote with a file tool; anything else means refuse.'
+# Dry run of the reference's shell checks. git: a hook's GIT_DIR, a ceiling above the repo, a stray
+# GIT_WORK_TREE, GIT_OBJECT_DIRECTORY / GIT_ALTERNATE_OBJECT_DIRECTORIES (N1) and a translated
+# locale all still read as inside, also through a symlinked ancestor; a plain directory is outside.
+# `.git` walk (bash, plus zsh and sh where present): below a repo, below a linked worktree's `.git`
+# file, through a symlinked ancestor into a repo (N1), a path with a newline, a symlink whose real
+# path ends in a newline, and a missing directory are inside; a plain directory is outside.
+# Symlink check (N2): silent on a clean issue/ + bundle/, reports a symlink in bundle/.
+# Setup git runs with every redirecting variable unset, so a run from a git hook never touches the
+# outer repository.
+tgit() { env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_CEILING_DIRECTORIES git "$@"; }
 wsd="$(mktemp -d "${TMPDIR:-/tmp}/dg-t11-ws.XXXXXX")"
 wsd="$(cd "$wsd" && pwd -P)"
 if ! command -v git >/dev/null 2>&1; then
@@ -812,40 +826,59 @@ if ! command -v git >/dev/null 2>&1; then
 elif tgit -C "$wsd" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "SKIP t11: $wsd is itself inside a git work tree; workspace-check dry run skipped"
 else
-  mkdir -p "$wsd/out" "$wsd/repo/sub/ws" "$wsd/wt/sub"
+  nl='
+'
+  mkdir -p "$wsd/out" "$wsd/repo/sub/ws" "$wsd/wt/sub" "$wsd/a${nl}b/ws" "$wsd/out/t${nl}"
   tgit -C "$wsd/repo" init -q
   printf 'gitdir: %s/repo/.git\n' "$wsd" > "$wsd/wt/.git"
+  ln -s "$wsd/repo/sub" "$wsd/link"; mkdir -p "$wsd/link/ws2"
+  ln -s "$wsd/out/t${nl}" "$wsd/lnk2"
   # gitchk <dir> <NAME=value>... — the reference's git check for <dir>, run under those variables.
   # Its exit status is ignored (pipefail would mask a match); only the printed answer counts.
   gitchk() { local dir="$1"; shift; (cd "$wsd/out" && env "$@" /bin/bash -c "${GITCHK//<dir>/$dir}" 2>&1); return 0; }
-  dotchk() { /bin/bash -c "${DOTCHK//<dir>/$1}" 2>&1; }
-  for envs in 'GIT_DIR=.git' "GIT_CEILING_DIRECTORIES=$wsd/repo" 'GIT_WORK_TREE=/ GIT_DIR=/nonexistent' 'T11=1'; do
-    # shellcheck disable=SC2086  # envs is a deliberate list of NAME=value words
-    if gitchk "$wsd/repo/sub/ws" $envs | grep -q 'not a git repository'; then
-      echo "FAIL t11: git check reads an in-repo directory as outside under: $envs"; fail=1
-    fi
+  for envs in 'GIT_DIR=.git' "GIT_CEILING_DIRECTORIES=$wsd/repo" 'GIT_WORK_TREE=/ GIT_DIR=/nonexistent' \
+    'GIT_OBJECT_DIRECTORY=/nonexistent' 'GIT_ALTERNATE_OBJECT_DIRECTORIES=/nonexistent' 'LANG=de_DE.UTF-8 LC_ALL=de_DE.UTF-8' 'T11=1'; do
+    for dir in "$wsd/repo/sub/ws" "$wsd/link/ws2"; do
+      # shellcheck disable=SC2086  # envs is a deliberate list of NAME=value words
+      if gitchk "$dir" $envs | grep -q 'not a git repository'; then
+        echo "FAIL t11: git check reads an in-repo directory as outside under: $envs ($dir)"; fail=1
+      fi
+    done
   done
   if ! gitchk "$wsd/out" T11=1 | grep -q 'not a git repository'; then
     echo "FAIL t11: git check does not read a plain directory as outside"; fail=1
   fi
-  for dir in "$wsd/repo/sub/ws" "$wsd/wt/sub"; do
-    if [ "$(dotchk "$dir")" != inside ]; then echo "FAIL t11: .git check misses the .git above $dir"; fail=1; fi
+  for sh in /bin/bash zsh sh; do
+    if ! command -v "$sh" >/dev/null 2>&1; then echo "SKIP t11: no $sh for the .git walk"; continue; fi
+    for dir in "$wsd/repo/sub/ws" "$wsd/wt/sub" "$wsd/link/ws2" "$wsd/a${nl}b/ws" "$wsd/lnk2" "$wsd/missing"; do
+      if [ "$("$sh" -c "${DOTCHK//<dir>/$dir}" 2>/dev/null)" != inside ]; then
+        echo "FAIL t11: .git walk ($sh) does not read as inside: $(printf '%s' "$dir" | tr '\n' '?')"; fail=1
+      fi
+    done
+    if [ "$("$sh" -c "${DOTCHK//<dir>/$wsd/out}" 2>&1)" != outside ]; then
+      echo "FAIL t11: .git walk ($sh) does not read a plain directory as outside"; fail=1
+    fi
   done
-  if [ "$(dotchk "$wsd/out")" != outside ]; then echo "FAIL t11: .git check does not read a plain directory as outside"; fail=1; fi
+  mkdir -p "$wsd/w/issue" "$wsd/w/bundle/x"; printf 'b\n' > "$wsd/w/issue/body.md"; printf 'r\n' > "$wsd/w/bundle/x/r.md"
+  symchk() { W="$wsd/w" /bin/bash -c "$SYMCHK" 2>&1; }
+  if [ -n "$(symchk)" ]; then echo "FAIL t11: symlink check reports a clean issue/ and bundle/"; fail=1; fi
+  printf 'k\n' > "$wsd/outside-file"; ln -s "$wsd/outside-file" "$wsd/w/bundle/x/s.md"
+  if [ -z "$(symchk)" ]; then echo "FAIL t11: symlink check misses a symlink in bundle/"; fail=1; fi
 fi
 find "$wsd" -depth -delete 2>/dev/null
-# USER DECISION (dotfiles residual): a partner-named location under the home directory gets the
-# same `.gitignore` in its new <session-id>/, written first, with the default's never-overwrite rule.
-pin "$S" 'A named location under your home directory gets the same `.gitignore` in its new `<session-id>/`, first, if absent; never overwrite it.'
+# USER DECISION (dotfiles residual), widened in fix round 2 (N1): every new <session-id>/ gets the
+# same `.gitignore`, written first, with the default's never-overwrite rule (git honours it at the
+# real path, which a no-shell walk cannot see through a symlink).
+pin "$S" 'Every new `<session-id>/` gets the same `.gitignore` first; never overwrite it.'
 pin "$WS" 'The `.gitignore` containing `*` that step 2 writes into the workspace covers that case.'
-gi="$(grep -nF 'gets the same `.gitignore` in its new' "$S" | head -1 | cut -d: -f1)"
+gi="$(grep -nF 'gets the same `.gitignore` first' "$S" | head -1 | cut -d: -f1)"
 dg="$(grep -nF 'For the default location only' "$S" | head -1 | cut -d: -f1)"
 if [ -z "$gi" ] || [ -z "$dg" ] || [ "$gi" -ne $((dg + 1)) ]; then
   echo "FAIL t11: the named-location .gitignore line does not follow the default-location line"; fail=1
 fi
 # M2 (S8): session and bead ids are shape-checked before their first use anywhere.
 IDRE='^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'
-pin "$S" '**Id shapes.** Before first use, a session or bead id must wholly match `'"$IDRE"'`; one that fails is never used, anywhere, and is reported.'
+pin "$S" '**Id shapes.** Before first use, a session or bead id must wholly match `'"$IDRE"'`; one that fails is never used and is reported.'
 idl="$(grep -nF -- '**Id shapes.**' "$S" | head -1 | cut -d: -f1)"
 for use in '<session-id>' 'bd create' 'install -d -m 700' '`bd show <id>`' 'bd list --parent <id>'; do
   u="$(grep -nF -- "$use" "$S" | grep -vF -- '**Id shapes.**' | head -1 | cut -d: -f1)"
@@ -870,7 +903,7 @@ fi
 # L1: the backstop scan reads no ignore file. ripgrep (and the Grep tool) honour `.gitignore`
 # inside a repo and `.ignore` anywhere; Claude Code's shell wraps grep in ugrep --ignore-files;
 # the workspace's own `.gitignore *` is such a file.
-pin "$S" '  Scan with no ignore rules, per `references/workspace-safety.md`.'
+pin "$S" '  Scan with no ignore rules, per `references/workspace-safety.md`; any symlink in issue/ or the bundle blocks scan, show and archive.'
 pin "$WS" "command grep -rnE -e '<pattern>' \"\$W/issue\" \"\$W/bundle\""
 pin "$WS" 'Without a shell, Grep the same directories for `.` with files-with-matches output and check that every file in the scrub log'"'"'s file list, and every file you wrote, is listed.'
 pin "$WS" 'If it is still not listed for `.`, the scan is not CLEAN.'
