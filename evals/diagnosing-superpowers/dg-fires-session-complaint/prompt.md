@@ -3,7 +3,7 @@ description: "Should fire: a whole-session complaint about the agent, with a sup
 tags: [diagnosing-superpowers, dg-core, core-fire]
 model: sonnet
 runs: 3
-max_turns: 8
+max_turns: 12
 timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
