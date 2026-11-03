@@ -24,7 +24,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 REGDIR="$ROOT/tests/skills/skill-references-moved"
-SKILLS=(subagent-driven-development executing-plans write-documentation)
+SKILLS=(subagent-driven-development executing-plans write-documentation brainstorming)
 PTR='(\.\./[a-z0-9-]+/)?references/[a-z0-9-]+\.md'
 BROAD='(\.\./[A-Za-z0-9_-]+/)?references/[A-Za-z0-9_-]+\.md'
 rc=0

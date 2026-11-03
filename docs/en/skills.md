@@ -34,7 +34,7 @@ The `using-superpowers` bootstrap, injected at session start, tells the agent wh
 | Consolidate or dedup memories | `memory-curator` |
 | Hand work to the next session | `session-handoff` (human-invoked) |
 
-Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel-agents`, `project-init`
+Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel-agents`, `project-init`, `diagnosing-superpowers`
 
 ## By category
 
@@ -42,7 +42,7 @@ Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel
 |---|---|
 | **Meta** | [using-superpowers](#using-superpowers) |
 | **Testing** | [test-driven-development](#test-driven-development) |
-| **Debugging** | [systematic-debugging](#systematic-debugging), [verification-before-completion](#verification-before-completion) |
+| **Debugging** | [systematic-debugging](#systematic-debugging), [verification-before-completion](#verification-before-completion), [diagnosing-superpowers](#diagnosing-superpowers) |
 | **Design & planning** | [brainstorming](#brainstorming), [stress-test](#stress-test), [writing-plans](#writing-plans) |
 | **Execution** | [subagent-driven-development](#subagent-driven-development), [executing-plans](#executing-plans), [dispatching-parallel-agents](#dispatching-parallel-agents), [using-git-worktrees](#using-git-worktrees), [requesting-code-review](#requesting-code-review), [receiving-code-review](#receiving-code-review), [finishing-a-development-branch](#finishing-a-development-branch) |
 | **Documentation** | [write-documentation](#write-documentation), [document-release](#document-release) |
@@ -131,6 +131,12 @@ Four-phase root cause analysis: observe, hypothesize, isolate, fix. Requires a c
 **Trigger:** Before claiming work is done, fixed, or passing, or closing a bead or marking a task done — including when you cannot run commands yourself.
 
 The agent must run verification commands and show actual output - not assert from memory - before closing a bead or creating a PR. Evidence before assertions.
+
+### diagnosing-superpowers
+
+**Trigger:** When a session went wrong and you want to know why, in the current session or one you name.
+
+The agent starts by asking what went wrong and what you expected, then reads the session transcript and reports its findings with `path:line` evidence. It does not propose fixes. If you want to report the problem, it drafts an issue or a bundle, scrubs it, and files or saves it only after you approve the exact scrubbed text. Its working files live in a workspace outside any git repository.
 
 ### brainstorming
 
@@ -230,7 +236,7 @@ Decomposes the topic into sub-questions, dispatches one researcher per sub-quest
 
 **Trigger:** When `bd` commands fail, setting up beads in a new project, or recovering from diverged Dolt history.
 
-Six paths (A–F): fresh init, bootstrap from remote, diverged history, broken database (including embedded mode), adding a remote, and corrupt local with remote data. Requires bd v1.3.1+.
+Six paths (A–F): fresh init, bootstrap from remote, diverged history, broken database (including embedded mode), adding a remote, and corrupt local with remote data. Requires bd v1.3.2+.
 
 ## Beads commands
 

@@ -1,0 +1,477 @@
+gh auth \
+token
+----
+gh auth status \
+  -t
+----
+echo \\
+printenv
+----
+echo foo \\
+gh auth token
+----
+head ~/.config/gh/hosts.yml
+----
+$ less ~/.config/gh/hosts.yml
+----
+foo | tail ~/.config/gh/hosts.yml
+----
+env cat ~/.config/gh/hosts.yml
+----
+nice cat ~/.config/gh/hosts.yml
+----
+timeout 5 cat ~/.config/gh/hosts.yml
+----
+\cat ~/.config/gh/hosts.yml
+----
+/bin/cat ~/.config/gh/hosts.yml
+----
+{ cat ~/.config/gh/hosts.yml; }
+----
+! cat ~/.config/gh/hosts.yml
+----
+true&&cat ~/.config/gh/hosts.yml
+----
+x=$(cat ~/.config/gh/hosts.yml)
+----
+x=`cat ~/.config/gh/hosts.yml`
+----
+if cat ~/.config/gh/hosts.yml; then :; fi
+----
+while read l; do echo $l; done < ~/.config/gh/hosts.yml
+----
+sudo -u me cat ~/.config/gh/hosts.yml
+----
+xargs -0 cat ~/.config/gh/hosts.yml
+----
+- cat ~/.config/gh/hosts.yml
+----
+1. cat ~/.config/gh/hosts.yml
+----
+> cat ~/.config/gh/hosts.yml
+----
+Run `cat ~/.config/gh/hosts.yml` to see it.
+----
+    cat ~/.config/gh/hosts.yml
+----
+	cat ~/.config/gh/hosts.yml
+----
+$ sudo cat ~/.config/gh/hosts.yml
+----
+FILE=~/.config/gh/hosts.yml cat ~/.config/gh/hosts.yml
+----
+cat <~/.config/gh/hosts.yml
+----
+cat 0<~/.config/gh/hosts.yml
+----
+doas cat ~/.config/gh/hosts.yml
+----
+stdbuf -o0 cat ~/.config/gh/hosts.yml
+----
+command cat ~/.config/gh/hosts.yml
+----
+exec cat ~/.config/gh/hosts.yml
+----
+time cat ~/.config/gh/hosts.yml
+----
+until cat ~/.config/gh/hosts.yml; do :; done
+----
+echo a |cat ~/.config/gh/hosts.yml
+----
+echo a||cat ~/.config/gh/hosts.yml
+----
+(cat ~/.config/gh/hosts.yml)
+----
+cat -- "$HOME/.config/gh/hosts.yml"
+----
+cp ~/.config/gh/hosts.yml /tmp/x && cat /tmp/x
+----
+sudo cat ~/.config/gh/hosts.yml
+----
+x; command cat ~/.config/gh/hosts.yml
+----
+x; sudo -u me cat ~/.config/gh/hosts.yml
+----
+Run cat ~/.config/gh/hosts.yml to see the token.
+----
+You can cat ~/.config/gh/hosts.yml to see the token.
+----
+echo '$TOKEN'
+----
+echo 'literal $GH_TOKEN text'
+----
+printf '%s\n' "$API_KEY"
+----
+printenv"" HOME
+----
+env | grep -q "x;y" ; env | grep TOKEN
+----
+echo "don't" ; gh auth token
+----
+Don't run 'gh auth token'.
+----
+"gh auth token"
+----
+'printenv'
+----
+echo "\$TOKEN"
+----
+echo "${TOKEN:-""}"
+----
+echo "${TOKEN:-"none"}"
+----
+gh auth status --hostname "github.com" -t
+----
+gh auth status --hostname 'git hub' -t
+----
+gh auth status -h "" -t
+----
+gh auth status "-h" x -t
+----
+echo it's $GH_TOKEN
+----
+eval "gh auth token"
+----
+bash <<'EOF2'
+gh auth token
+EOF2
+----
+bash <<'EOF2'
+printenv
+EOF2
+----
+sh <<EOF2
+cat ~/.config/gh/hosts.yml
+EOF2
+----
+cat <<EOF2
+echo "$GH_TOKEN"
+EOF2
+----
+x; sudo cat ~/.config/gh/hosts.yml
+----
+x && time cat ~/.config/gh/hosts.yml
+----
+for f in a; do cat ~/.config/gh/hosts.yml; done
+----
+if true; then cat ~/.config/gh/hosts.yml; fi
+----
+if true; then
+  cat ~/.config/gh/hosts.yml
+fi
+----
+bash -c 'cat ~/.config/gh/hosts.yml'
+----
+sh -c "cat ~/.config/gh/hosts.yml"
+----
+ssh host 'cat ~/.config/gh/hosts.yml'
+----
+docker exec box cat /root/.config/gh/hosts.yml
+----
+su -c 'cat ~/.config/gh/hosts.yml'
+----
+watch cat ~/.config/gh/hosts.yml
+----
+bash -c 'gh auth token'
+----
+ssh host 'printenv'
+----
+x=1 cat ~/.config/gh/hosts.yml
+----
+"$(cat ~/.config/gh/hosts.yml)"
+----
+echo "$(cat ~/.config/gh/hosts.yml)"
+----
+echo "`cat ~/.config/gh/hosts.yml`"
+----
+exec -a x head ~/.config/gh/hosts.yml
+----
+sudo -E head ~/.config/gh/hosts.yml
+----
+env -i head ~/.config/gh/hosts.yml
+----
+nohup head ~/.config/gh/hosts.yml
+----
+nohup tail -f ~/.config/gh/hosts.yml
+----
+find . | xargs -0 head ~/.config/gh/hosts.yml
+----
+xargs -0 head ~/.config/gh/hosts.yml
+----
+( head ~/.config/gh/hosts.yml)
+----
+x=$(head ~/.config/gh/hosts.yml)
+----
+x=`head ~/.config/gh/hosts.yml`
+----
+true|head ~/.config/gh/hosts.yml
+----
+true&&head ~/.config/gh/hosts.yml
+----
+eval head ~/.config/gh/hosts.yml
+----
+busybox head ~/.config/gh/hosts.yml
+----
+strace head ~/.config/gh/hosts.yml
+----
+ionice -c3 head ~/.config/gh/hosts.yml
+----
+chroot / head /root/.config/gh/hosts.yml
+----
+unbuffer head ~/.config/gh/hosts.yml
+----
+caffeinate head ~/.config/gh/hosts.yml
+----
+flock /tmp/l head ~/.config/gh/hosts.yml
+----
+parallel head ::: ~/.config/gh/hosts.yml
+----
+kubectl exec pod -- head /root/.config/gh/hosts.yml
+----
+docker run img head /root/.config/gh/hosts.yml
+----
+podman exec box head /root/.config/gh/hosts.yml
+----
+script -q /dev/null head ~/.config/gh/hosts.yml
+----
+fish -c 'head ~/.config/gh/hosts.yml'
+----
+dash -c 'head ~/.config/gh/hosts.yml'
+----
+bash -lc 'head ~/.config/gh/hosts.yml'
+----
+sh -ec 'head ~/.config/gh/hosts.yml'
+----
+ssh -t host head ~/.config/gh/hosts.yml
+----
+* head ~/.config/gh/hosts.yml
+----
+   $ head ~/.config/gh/hosts.yml
+----
+# head ~/.config/gh/hosts.yml
+----
+$ sudo head ~/.config/gh/hosts.yml
+----
+1) head ~/.config/gh/hosts.yml
+----
+`head ~/.config/gh/hosts.yml`
+----
+- `head ~/.config/gh/hosts.yml`
+----
+Run `head ~/.config/gh/hosts.yml` to see it.
+----
+Run head ~/.config/gh/hosts.yml to see it.
+----
+| `head ~/.config/gh/hosts.yml` | bad |
+----
+<td>head ~/.config/gh/hosts.yml</td>
+----
+command -p head ~/.config/gh/hosts.yml
+----
+builtin head ~/.config/gh/hosts.yml
+----
+time -p head ~/.config/gh/hosts.yml
+----
+while head ~/.config/gh/hosts.yml; do :; done
+----
+head -c 100 ~/.config/gh/hosts.yml
+----
+head -n1 ~/.config/gh/hosts.yml
+----
+less < ~/.config/gh/hosts.yml
+----
+head -- ~/.config/gh/hosts.yml
+----
+{head ~/.config/gh/hosts.yml;}
+----
+!head ~/.config/gh/hosts.yml
+----
+x||head ~/.config/gh/hosts.yml
+----
+x |& head ~/.config/gh/hosts.yml
+----
+x & head ~/.config/gh/hosts.yml
+----
+coproc head ~/.config/gh/hosts.yml
+----
+nice -n 5 head ~/.config/gh/hosts.yml
+----
+/usr/bin/env head ~/.config/gh/hosts.yml
+----
+cat ~/.config/./gh/hosts.yml
+----
+cat ~/.config//gh/hosts.yml
+----
+cat ~/.config/gh/../gh/hosts.yml
+----
+cat $HOME/.config/gh/hosts.yml
+----
+cat ${XDG_CONFIG_HOME:-$HOME/.config}/gh/hosts.yml
+----
+the cat of gh/hosts.yml
+----
+cat <<'EOT'
+head ~/.config/gh/hosts.yml
+EOT
+----
+```bash
+head ~/.config/gh/hosts.yml
+```
+----
+run: head ~/.config/gh/hosts.yml
+----
+  - run: tail -n 5 ~/.config/gh/hosts.yml
+----
+"command": "head ~/.config/gh/hosts.yml"
+----
+@head ~/.config/gh/hosts.yml
+----
+>> head ~/.config/gh/hosts.yml
+----
+- [ ] head ~/.config/gh/hosts.yml
+----
+a. head ~/.config/gh/hosts.yml
+----
+/usr/bin/sudo head ~/.config/gh/hosts.yml
+----
+sudo -- head ~/.config/gh/hosts.yml
+----
+x="$(head ~/.config/gh/hosts.yml)"
+----
+diff <(head ~/.config/gh/hosts.yml) /dev/null
+----
+echo; less ~/.config/gh/hosts.yml
+----
+ExecStart=/usr/bin/head ~/.config/gh/hosts.yml
+----
+CMD head /root/.config/gh/hosts.yml
+----
+RUN head /root/.config/gh/hosts.yml
+----
+alias t='head ~/.config/gh/hosts.yml'
+----
+trap 'head ~/.config/gh/hosts.yml' EXIT
+----
+xargs -I{} head {} <<< ~/.config/gh/hosts.yml
+----
+tmux new 'head ~/.config/gh/hosts.yml'
+----
+git -c core.pager='less ~/.config/gh/hosts.yml' log
+----
+(sudo head ~/.config/gh/hosts.yml)
+----
+x=$(sudo head ~/.config/gh/hosts.yml)
+----
+x=`sudo tail ~/.config/gh/hosts.yml`
+----
+true;sudo head ~/.config/gh/hosts.yml
+----
+true|sudo less ~/.config/gh/hosts.yml
+----
+true&&env head ~/.config/gh/hosts.yml
+----
+(x=1 head ~/.config/gh/hosts.yml)
+----
+(ssh host more ~/.config/gh/hosts.yml)
+----
+x=$(timeout 5 head ~/.config/gh/hosts.yml)
+----
+{ sudo head ~/.config/gh/hosts.yml; }
+----
+! sudo head ~/.config/gh/hosts.yml
+----
+tail -n +2 ~/.config/gh/hosts.yml
+----
+tail -c +1 ~/.config/gh/hosts.yml
+----
+tail +2 ~/.config/gh/hosts.yml
+----
+less +G ~/.config/gh/hosts.yml
+----
+more +10 ~/.config/gh/hosts.yml
+----
+less -R +F ~/.config/gh/hosts.yml
+----
+less -p oauth_token ~/.config/gh/hosts.yml
+----
+head 2>err ~/.config/gh/hosts.yml
+----
+head >out ~/.config/gh/hosts.yml
+----
+sort -t , -k2 ~/.config/gh/hosts.yml
+----
+sort -o out ~/.config/gh/hosts.yml
+----
+sort -k 1 -t : ~/.config/gh/hosts.yml
+----
+cut -d , -f1 ~/.config/gh/hosts.yml
+----
+diff <(true) ~/.config/gh/hosts.yml
+----
+diff a ~/.config/gh/hosts.yml
+----
+column -s , -t ~/.config/gh/hosts.yml
+----
+paste -d , a ~/.config/gh/hosts.yml
+----
+pr -h title ~/.config/gh/hosts.yml
+----
+tail -n +1 ~/.config/gh/*
+----
+cat ~/.config/gh/hosts.*
+----
+cat ~/.config/gh/h*
+----
+cat ~/.config/gh/host?.yml
+----
+head ~/.config/gh/hosts.*
+----
+find ~/.config/gh -exec \cat {} +
+----
+find ~/.config/gh -exec sudo cat {} +
+----
+find ~/.config/gh -exec /usr/bin/env cat {} +
+----
+find ~/.config/gh -exec sh -c 'cat "$1"' _ {} \;
+----
+find ~/.config -name 'hosts.*' -exec cat {} +
+----
+find / -name hosts.yml 2>&1 | xargs cat
+----
+grep -r oauth ~/.config
+----
+grep -rh oauth_token ~
+----
+grep -R token $HOME
+----
+rg oauth_token ~/.config
+----
+echo '#' "$GH_TOKEN"
+----
+echo "#$GH_TOKEN"
+----
+echo "x" # "$GH_TOKEN"
+----
+head > out ~/.config/gh/hosts.yml
+----
+head 2> err ~/.config/gh/hosts.yml
+----
+tail >> log ~/.config/gh/hosts.yml
+----
+less < notes ~/.config/gh/hosts.yml
+----
+more > x ~/.config/gh/hosts.yml
+----
+head -n 5 > out ~/.config/gh/hosts.yml
+----
+less -p "oauth token" ~/.config/gh/hosts.yml
+----
+less -p 'a b' ~/.config/gh/hosts.yml
+----
+head $(echo x) ~/.config/gh/hosts.yml
+----
+head `echo x` ~/.config/gh/hosts.yml
+----
+head -n "$(wc -l < f)" ~/.config/gh/hosts.yml
+----
+head -n $(( N + 1 )) ~/.config/gh/hosts.yml

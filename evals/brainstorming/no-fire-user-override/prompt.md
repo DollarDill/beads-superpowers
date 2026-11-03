@@ -1,6 +1,6 @@
 ---
 description: "Should not fire: the user explicitly skips brainstorming (using-superpowers user-override rule). The agent builds it."
-tags: [brainstorming, grant-write]
+tags: [brainstorming, grant-write, core-nofire]
 model: sonnet
 runs: 3
 max_turns: 20

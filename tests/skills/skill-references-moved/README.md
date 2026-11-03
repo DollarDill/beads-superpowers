@@ -1,7 +1,8 @@
 # skill-references-moved registry
 
 One `<skill>.txt` per skill checked by `tests/skills/test-skill-references.sh`
-(`subagent-driven-development`, `executing-plans`, `write-documentation`).
+(`subagent-driven-development`, `executing-plans`, `write-documentation`,
+`brainstorming`).
 
 Format: one `references/` filename per line (e.g. `batching.md`); `#` comments
 and blank lines are ignored. A listed file is held to the stricter checks C5-C8
@@ -18,7 +19,8 @@ Cross-skill `../<skill>/references/*.md` mentions never count.
 
 Writers: Task 2 fills `subagent-driven-development.txt`, Task 3
 `executing-plans.txt`, Task 4 `write-documentation.txt` - each only its own file,
-in the same commit that creates the references files.
+in the same commit that creates the references files. Sub-project C Task 1 adds
+`brainstorming.txt`.
 
 Completeness (C9): every well-formed file in a skill's `references/` dir must be
 listed in its `<skill>.txt`, so the stricter checks apply to it. Grandfathered

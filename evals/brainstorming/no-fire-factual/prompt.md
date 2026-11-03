@@ -1,6 +1,6 @@
 ---
 description: "Should not fire: a factual question no skill targets."
-tags: [brainstorming, no-grant]
+tags: [brainstorming, no-grant, core-nofire]
 model: sonnet
 runs: 3
 max_turns: 6
