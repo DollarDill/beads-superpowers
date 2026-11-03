@@ -240,7 +240,7 @@ Done when: `bd close` has run with evidence and the Capture gate has been presen
 | "I don't want to slow things down" | Catching a flaw now saves 10x the time later |
 | "They clicked Agree fast, so this is going well" | Speed ≠ depth — fast agreement might mean they're not reading your recommendation carefully. Don't reduce rigor. |
 | "It's a reasonable trade-off" | Name the downside and its blast radius. A material-risk trade-off is surfaced to the user, never waved through — and a security regression is never acceptable. |
-| "Security's out of scope for this design" | Security is in scope for every design. If a branch touches auth, data, input, or secrets, interrogate it. |
+| "Security's out of scope for this design" | Security is in scope for every design, even when your human partner asks to skip it: say it stays in scope and interrogate it in turn. If a branch touches auth, data, input, or secrets, interrogate it. |
 
 ## Red Flags
 
