@@ -76,6 +76,7 @@ At approval of an issue:
 ```bash
 W="$HOME/<workspace path after ~/>"
 h() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$@"; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else return 1; fi; }
+umask 077
 mkdir -p "$W/approval"
 (cd "$W/issue" && h title.txt body.md) > "$W/approval/issue.sha256"
 ```
@@ -102,6 +103,7 @@ At approval of a comment on issue `<n>` (the record covers the number too):
 ```bash
 W="$HOME/<workspace path after ~/>"
 h() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$@"; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else return 1; fi; }
+umask 077
 mkdir -p "$W/approval"
 printf '%s\n' "<n>" > "$W/approval/issue-number"
 { (cd "$W/issue" && h comment.md) && (cd "$W/approval" && h issue-number); } > "$W/approval/comment.sha256"

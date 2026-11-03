@@ -21,7 +21,7 @@ never from memory.
 **Id shapes.** Before first use, a session or bead id must wholly match `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`; one that fails is never used and is reported.
 Track the steps in beads, as `beads-superpowers:brainstorming` does: once step 2 fixes the session id and workspace, `bd create` the session bead `diagnosing-superpowers <session-id>`, then `bd import` its step beads: `1 Problem intake`, `2 Locate`, `3 Triage`, `4 Report` up front; `5 GitHub issues`, `6 Export`, `7 Similar sessions` when their condition fires. Steps 5–7 run only on their stated condition.
 Close a step bead with reason `done` or `skipped: condition not met`. A bead's description is exactly the workspace path (as `~/…`) when under `~/.beads-superpowers/`, else `partner-named location, see case file`.
-Without bd (missing, no `.beads`, or no shell), keep the steps as a checklist in your response, as `beads-superpowers:getting-up-to-speed` does.
+Without bd (missing, no `.beads`, no shell, or a `BEADS_*` variable set: run step 2's check before any bd), keep the steps as a checklist in your response, as `beads-superpowers:getting-up-to-speed` does.
 
 1. **Problem intake.** Ask one question at a time until you can write a
    statement naming the session(s), the turn range if known, what your
@@ -50,7 +50,7 @@ Without bd (missing, no `.beads`, or no shell), keep the steps as a checklist in
      Never cd and never point --db at another project: a bd read there can migrate an unrelated database.
      Otherwise reconstruct the ledger from the transcript's own `bd` calls as `historical evidence`, and write the live snapshot as `unavailable: different project`.
      Never run `bd dolt` or any bd write except the step beads. No bd or no `.beads`: the section reads `unavailable`; proceed.
-     Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (check names only: `env | cut -d= -f1`), stop and say so.
+     Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (presence only: `env | grep -cE '^BEADS_(DIR|DB|DOLT_|SHARED_|PROXIED_)'`), run no bd and say so.
 3. **Triage.** Read the region around the reported problem yourself. Then
    dispatch one analyst subagent per dimension in parallel, each given the
    case file path, `prompts/analyst-common.md`, and one dimension file from
