@@ -329,7 +329,7 @@ done
 pin "$S" 'and /Users/|/home/|[A-Z]:\\Users\\. Any hit means not CLEAN: run the loop again. A backstop, not a guarantee.'
 pin "$S" '- **Independent audit.** The auditor is a fresh-context subagent given only BUNDLE and the two lists — never the controller, a fork, or a forked-context agent, which inherit the unscrubbed originals. The scrubber must be able to write files; if it cannot, fail closed. After 3 rounds without CLEAN, stop: show the MISSED descriptions, ask your partner to classify, and send nothing off the machine.'
 pin "$S" '- **No subagents, no export.** Where no subagent can be dispatched, analyse in-session one dimension at a time, but refuse the issue or comment draft and the bundle, and say why: the audit'"'"'s value is its independence.'
-pin "$S" '- **Refusal hand-off.** On any fail-closed refusal, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link, which carries no transcript content.'
+pin "$S" '- **Refusal hand-off.** Only once a fail-closed refusal happens, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link; never offer it in advance.'
 # Fork Red Flags rows (Thought column exact).
 pin "$S" "| \"The draft comes from my own report, it's clean\" |"
 pin "$S" "| \"They're in a hurry, I'll write the summary for them\" |"
