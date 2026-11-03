@@ -6,9 +6,12 @@ F="$R/SKILL.md"; REC="$R/references/recovery.md"
 fail=0
 pin() { grep -qF -- "$1" "${2:-$F}" || { echo "FAIL: missing: $1"; fail=1; }; }
 absent() { if grep -qF -- "$1" "${2:-$F}"; then echo "FAIL: still present: $1"; fail=1; fi; }
-# CHANGE-DETECTOR — bd v1.3.1 minimum (0.17.0 U3)
-pin '## Version floor: bd v1.3.1 minimum. NEVER install v1.2.0 or v1.2.1'
-pin '**Minimum supported: bd v1.3.1.**'
+# CHANGE-DETECTOR — bd v1.3.2 minimum (0.17.0 U3; raised from v1.3.1 for v1.3.2's security rebuild, 2f4ml.18)
+pin '## Version floor: bd v1.3.2 minimum. NEVER install v1.2.0 or v1.2.1'
+pin '**Minimum supported: bd v1.3.2.**'
+pin '**v1.3.1 — upgrade.**'
+pin 'run `bd recompute-blocked` once per workspace'
+absent '**Minimum supported: bd v1.3.1.**'
 pin 'The first bd command after upgrading runs the in-place v53→v66 schema migration — run any bd command once in a terminal before starting an agent session.'
 pin '--skip-agents'
 pin '--destroy-token'
