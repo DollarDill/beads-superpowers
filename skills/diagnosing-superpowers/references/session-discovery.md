@@ -31,6 +31,8 @@ discovery. If history is missing, inaccessible, or ambiguous, state the specific
 limitation and ask for the missing path, export, or identifying detail.
 
 <!-- beads-superpowers addition -->
+In chat, show each path as `~/…`, with the account segment removed.
+
 Starting points (verify, never assume):
 
 - Claude Code 2.1.312 (verified 2026-10-31): `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`; subagent transcripts in `<session-id>/subagents/agent-*.jsonl`, each with a `*.meta.json`; persisted large tool outputs in `<session-id>/tool-results/`. Cited evidence can live there, so the bundle and the scrub cover it.
