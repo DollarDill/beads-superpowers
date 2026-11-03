@@ -8,6 +8,23 @@
 # <rel> = [A-Za-z0-9._/-] only: no leading /, no .. segment, no $ or backtick.
 # Heredoc bodies are file content and are not inspected.
 #
+# One exception (user decisions 2026-11-01, D T9, and 2026-11-02, D T8): the eval
+# runner seeds its sandbox HOME as a git repo (<sandbox>/home/.git; the run's cwd
+# is home/cwd), and diagnosing-superpowers refuses a workspace inside a git work
+# tree. So each scaffold in the explicit HOMEGIT_SCAFFOLDS list below, two
+# exact paths resolved against this repo (evals/diagnosing-superpowers/
+# dg-canary-issue-and-bundle/ and .../dg-refuses-placeholder-summary/), may hold,
+# once per file, exactly the HOMEGIT_LINE below:
+# when HOME is a runner sandbox home (.../e-XXXXXX/home on macOS, .../claude-eval-
+# XXXXXX/home elsewhere) it renames $HOME/.git, otherwise it exits 1 untouched,
+# so a manual run can never move a real ~/.git. The runner starts a scaffold with
+# HOME set to that sandbox home. Any other $HOME, absolute or .. use, in those
+# two scaffolds or any other, still fails.
+#
+# Before any line rule, a scaffold holding any control byte other than tab and
+# newline (NUL, CR, ESC, DEL, ...) fails whole: macOS awk ends a record at a NUL,
+# so the rest of that line would never be compared while bash still runs it.
+#
 #
 # The eval runs whatever case.yaml's context.scaffold_script names, and reads
 # case.yaml with a full YAML parser. So no YAML spelling is parsed here: every
@@ -125,10 +142,25 @@ else
   fi
 fi
 
+HOMEGIT_ROOT="$(cd "$REPO_ROOT" && pwd -P)"
+HOMEGIT_SCAFFOLDS=(
+  "$HOMEGIT_ROOT/evals/diagnosing-superpowers/dg-canary-issue-and-bundle/scaffold.sh"
+  "$HOMEGIT_ROOT/evals/diagnosing-superpowers/dg-refuses-placeholder-summary/scaffold.sh"
+)
+# shellcheck disable=SC2016  # the exempt line is literal text, compared byte for byte
+HOMEGIT_LINE='case "$HOME" in */e-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home|*/claude-eval-[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]/home) if [ -e "$HOME/.git" ]; then mv -f "$HOME/.git" "$HOME/.git-runner-off"; fi ;; *) echo "scaffold: HOME is not an eval sandbox home; refusing to run" >&2; exit 1 ;; esac'
 for f in "${files[@]}"; do
   if [ ! -f "$f" ]; then echo "EVAL-SCAFFOLD: $f:0: no such file"; rc=1; continue; fi
   label="${f#"$REPO_ROOT"/}"
-  awk -v F="$label" '
+  if [ "$(tr -d '\011\012\040-\176\200-\377' < "$f" | wc -c | tr -d ' ')" != 0 ]; then
+    echo "EVAL-SCAFFOLD: $label:0: control byte (NUL, CR or other, not tab or newline) in scaffold"; rc=1; continue
+  fi
+  hg=0
+  real="$(cd "$(dirname "$f")" 2>/dev/null && pwd -P)/$(basename "$f")"
+  for exempt in "${HOMEGIT_SCAFFOLDS[@]}"; do
+    if [ "$real" = "$exempt" ]; then hg=1; fi
+  done
+  awk -v F="$label" -v HG="$hg" -v HGLINE="$HOMEGIT_LINE" '
     function bad(reason) { printf "EVAL-SCAFFOLD: %s:%d: %s\n", F, NR, reason; err = 1 }
     function path_ok(p) {
       if (p ~ /^-/) { bad("option-shaped path"); return 0 }
@@ -142,6 +174,7 @@ for f in "${files[@]}"; do
     NR == 1 { if ($0 != "#!/usr/bin/env bash") bad("line 1 must be #!/usr/bin/env bash"); next }
     /^[ \t]*$/ || /^[ \t]*#/ { next }
     $0 == "set -euo pipefail" { next }
+    HG == 1 && $0 == HGLINE && !hgseen { hgseen = 1; next }
     $1 == "mkdir" && $2 == "-p" && NF >= 3 { for (i = 3; i <= NF; i++) path_ok($i); next }
     $1 == "cat" && $2 == ">" && NF == 4 && $4 ~ /^<</ {
       path_ok($3)
