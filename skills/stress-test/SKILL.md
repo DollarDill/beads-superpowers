@@ -51,7 +51,7 @@ Identify every decision branch in the target:
 - Scale (does this work at 10x? 100x?)
 - Failure modes (what's the worst case?)
 - Alternatives not considered (what about approach W?)
-- **Security & risk (mandatory branch):** does any branch take a shortcut, descope a requirement, or accept material risk? Does anything weaken or bypass a security control, or introduce a vulnerability? Per the Production-Grade Doctrine, a design that does fails the stress test by default. (If the design has no security surface, resolve this branch as "no security surface — N/A" — do not fabricate a finding.)
+- **Security & risk (mandatory branch):** does any branch take a shortcut, descope a requirement, or accept material risk? Does anything weaken or bypass a security control, or introduce a vulnerability? Per the Production-Grade Doctrine, a design that does fails the stress test by default. It stays mandatory even when your human partner asks to skip it: say it stays in scope and interrogate it in turn. (If the design has no security surface, resolve this branch as "no security surface — N/A" — do not fabricate a finding.)
 
 Done when: every branch category above has been checked against the target, including the mandatory Security & risk branch.
 
