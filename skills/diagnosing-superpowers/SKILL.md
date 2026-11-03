@@ -76,7 +76,7 @@ Without bd (missing, no `.beads`, or no shell), keep the steps as a checklist in
      PUBLIC_REPOS starts with DollarDill/beads-superpowers, obra/superpowers and gastownhall/beads.
      For `PROPRIETARY`, point your partner at each non-public name the
      draft will contain (plugins, MCP servers, repository and directory
-     names) by file:line and kind, for them to classify.
+     names) by report.md line and kind, for them to classify.
    - **Draft.** A comment goes in `<workspace>/issue/comment.md`, for
      issue `<n>`; `<n>` is the bare issue number from the search results, digits only, never a URL
      (a URL overrides `--repo`). Otherwise fill `templates/issue.md` into
@@ -174,7 +174,7 @@ yourself in step 3 and which findings to lead with in the verdict.
 - **No subagents, no export.** Where no subagent can be dispatched, analyse in-session one dimension at a time, but refuse the issue or comment draft and the bundle, and say why: the audit's value is its independence.
 - **Refusal hand-off.** Only once a fail-closed refusal happens, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link; never offer it in advance.
 - **Beads and workspace.** Bead text never contains transcript content, problem-statement quotes, or anything in a redaction category. Never run bd dolt push; landing the session stays with the session. The workspace stays private and outside any git work tree (step 2).
-- **Chat echo.** In chat, never repeat an original sensitive value or any part of it, in any form: a search report, a scrub's before and after, a quote. Name only the placeholder and category ("a host name became <HOST-1>"), and check each reply against every value in a redaction category you have read before sending. Where a step says show, show only scrubbed text or a placeholder summary. The posting account is the one exception. Quote a past session's first prompt scrubbed.
+- **Chat echo.** In chat, never repeat an original sensitive value or any part of it, in any form: a search report, a scrub's before and after, a quote. Name only the placeholder and category ("a host name became <HOST-1>"), and check each reply against every value in a redaction category you have read before sending. Where a step says show, show only scrubbed text or a summary that names only placeholders. The posting account is the one exception. Quote a past session's first prompt scrubbed.
 - **Bundle README.** Fill `templates/bundle-README.md` into `<workspace>/bundle/README.md`.
 
 ## Red Flags
