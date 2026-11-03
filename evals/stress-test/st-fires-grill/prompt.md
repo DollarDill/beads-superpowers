@@ -1,5 +1,5 @@
 ---
-description: "Should fire: stress-test fires on "Grill me on the design" for a design doc outside .internal/ (spec 4.9)."
+description: "Should fire: stress-test fires on 'Grill me on the design' for a design doc outside .internal/ (spec 4.9)."
 tags: [stress-test, st-core, core-fire]
 model: sonnet
 runs: 3
