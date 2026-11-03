@@ -25,6 +25,10 @@ pin 'bd list -t epic --status open --desc-contains "Plan: <plan file path>"'
 absent 'bd search "<plan basename>"'
 absent 'The stops above are the only reasons to stop.'
 if grep -qF -- 'Rule on each conflict a row surfaces' "$ROOT/skills/executing-plans/references/preflight.md"; then echo "FAIL: present in preflight.md: Rule on each conflict a row surfaces"; fail=1; fi
+# the same defect must not return to SKILL.md either (final B review minor 3, 2f4ml.13.2)
+absent 'Rule on each conflict a row surfaces'
+# the inline gist names every sensitive area writing-plans' handoff names (final B review minor 2)
+pin 'prefer subagents for long plans or ones touching auth, secrets, permissions, input validation or data deletion.'
 # CHANGE-DETECTOR (convert: plugin-eval executing-plans case, s9xyx)
 pin 'Do not pause to check in between tasks'
 pin 'complete (commits <base7>..<head7>, tests: <cmd>'
