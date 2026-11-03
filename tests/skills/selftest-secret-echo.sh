@@ -103,6 +103,12 @@ case_pass "env-grep: -c prints a match count only (2f4ml.21.6)" 'env | grep -c X
 case_pass "env-grep: -cE prints a match count only" "env | grep -cE '^BEADS_(DIR|DB)'"
 case_fail env-grep "env-grep (-E alone prints matching lines)" 'env | grep -E TOKEN'
 case_fail env-grep "env-grep (-o prints the matched text)" 'env | grep -o TOKEN'
+case_fail env-grep "env-grep (-ec is -e with pattern c: prints lines; 2f4ml.33)" 'env | grep -ec X'
+case_fail env-grep "env-grep (-fc reads patterns from file c: prints lines)" 'env | grep -fc f'
+case_fail env-grep "env-grep (-eq is -e with pattern q: prints lines)" 'env | grep -eq X'
+case_fail env-grep "env-grep (-isecret is -i -s -e cret: prints lines)" 'env | grep -isecret'
+case_pass "env-grep: -Fc counts" 'env | grep -Fc X'
+case_pass "env-grep: -Eqi is quiet" "env | grep -Eqi '^x'"
 case_fail printenv "printenv" 'printenv'
 # shellcheck disable=SC2016  # literal fixture text, never expanded
 case_fail value-fallback "value-fallback (echo)" 'echo "${API_KEY:-none}"'
