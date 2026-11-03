@@ -107,6 +107,12 @@ case_fail env-grep "env-grep (-ec is -e with pattern c: prints lines; 2f4ml.33)"
 case_fail env-grep "env-grep (-fc reads patterns from file c: prints lines)" 'env | grep -fc f'
 case_fail env-grep "env-grep (-eq is -e with pattern q: prints lines)" 'env | grep -eq X'
 case_fail env-grep "env-grep (-isecret is -i -s -e cret: prints lines)" 'env | grep -isecret'
+case_fail env-grep "env-grep (ugrep -tc: file type c, prints lines)" 'env | grep -tc X'
+case_fail env-grep "env-grep (ugrep -Mc: file magic c, prints lines)" 'env | grep -Mc X'
+case_fail env-grep "env-grep (ugrep -Nq -e: negative pattern q, prints lines)" 'env | grep -Nq -e X'
+case_fail env-grep "env-grep (ugrep -Oc: extension c, prints lines)" 'env | grep -Oc X'
+case_fail env-grep "env-grep (ugrep -gc: glob c, prints lines)" 'env | grep -gc X'
+case_fail env-grep "env-grep (-Qc: a letter outside the no-argument allowlist stays flagged)" 'env | grep -Qc X'
 case_pass "env-grep: -Fc counts" 'env | grep -Fc X'
 case_pass "env-grep: -Eqi is quiet" "env | grep -Eqi '^x'"
 case_fail printenv "printenv" 'printenv'

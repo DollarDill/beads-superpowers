@@ -122,9 +122,11 @@ scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the l
 }
 
 # grep -q prints nothing and grep -c prints only a match count: both are presence-only (2f4ml.21.6).
-# The flag cluster is whole-word and holds no e or f, whose glued argument (-ec, -fc, -eq) would
-# turn q or c into a pattern or file name and print matching lines (2f4ml.33).
-scan env-grep '(env|printenv)[[:space:]]*\|[[:space:]]*grep' 'grep[[:space:]]+-[A-Za-dg-z]*[qc][A-Za-dg-z]*([[:space:]]|$)'
+# The flag cluster is whole-word and may hold only letters that take no argument in BSD grep or
+# ugrep (Claude Code's grep), so no glued argument (-ec, -fc, ugrep -tc/-Mc/-Oc/-gc/-Nq) can turn
+# q or c into a pattern, file, type or glob and print matching lines (2f4ml.33). An allowlist, not
+# a denylist: a new argument-taking option stays flagged until someone checks it.
+scan env-grep '(env|printenv)[[:space:]]*\|[[:space:]]*grep' 'grep[[:space:]]+-[EFGHILPRUVabhilnorsvwxyz]*[qc][EFGHILPRUVabchilnoqrsvwxyz]*([[:space:]]|$)'
 scan printenv '(^|[^[:alnum:]_])printenv([^[:alnum:]_]|$)'
 scan value-fallback "\\$\\{${CLASS}:?-[^}]"
 # A `#` never stops the scan: quotes are deleted before matching, so `echo '#' "$X"` and a real
