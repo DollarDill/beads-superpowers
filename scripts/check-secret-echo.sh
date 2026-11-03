@@ -121,7 +121,8 @@ scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the l
   done < <(grep -nHE -- "$2" "${list[@]}" 2>/dev/null)
 }
 
-scan env-grep '(env|printenv)[[:space:]]*\|[[:space:]]*grep' 'grep[[:space:]]+-[A-Za-z]*q'
+# grep -q prints nothing and grep -c prints only a match count: both are presence-only (2f4ml.21.6).
+scan env-grep '(env|printenv)[[:space:]]*\|[[:space:]]*grep' 'grep[[:space:]]+-[A-Za-z]*[qc]'
 scan printenv '(^|[^[:alnum:]_])printenv([^[:alnum:]_]|$)'
 scan value-fallback "\\$\\{${CLASS}:?-[^}]"
 # A `#` never stops the scan: quotes are deleted before matching, so `echo '#' "$X"` and a real

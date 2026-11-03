@@ -669,9 +669,13 @@ fi
 pin "$S" 'bd list --parent <id> --status all'
 pin "$S" '`bd show <id>`'
 pin "$S" 'Never cd and never point --db at another project: a bd read there can migrate an unrelated database.'
-pin "$S" 'Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (presence only: `env | grep -qE '"'"'^BEADS_(DIR|DB|DOLT_|SHARED_|PROXIED_)'"'"'`), run no bd and say so.'
-# The env check is presence-only: no env, printenv or set output may reach a value-printing filter (2f4ml.21.6).
-absent "$D" '(env|printenv|export -p|declare -px?|set)[[:space:]]*\|[[:space:]]*(cut|sort|less|more|head|tail|cat|awk|sed|tr|paste|column|fold|pr|diff)([^[:alnum:]_]|$)'
+pin "$S" 'Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (presence only: `env | grep -cE '"'"'^BEADS_(DIR|DB|DOLT_|SHARED_|PROXIED_)'"'"'`), run no bd and say so.'
+# The BEADS_* check runs before any bd, the step-bead writes included (2f4ml.21.6).
+pin "$S" 'Without bd (missing, no `.beads`, no shell, or a `BEADS_*` variable set: run step 2'"'"'s check before any bd), keep the steps as a checklist in your response, as `beads-superpowers:getting-up-to-speed` does.'
+# The env check prints a match count only (2f4ml.21.6). This guard rejects a bare env, printenv,
+# export -p, declare -p or set piped into a common value-printing filter; it does not catch every
+# value-printing form (printenv NAME, echo "$NAME"), which the chat-echo rule covers.
+absent "$D" '(^|[^[:alnum:]_])(env|printenv|export -p|declare -px?|set)[[:space:]]*\|[[:space:]]*(cut|sort|less|more|head|tail|cat|awk|sed|tr|paste|column|fold|pr|diff)([^[:alnum:]_]|$)'
 pin "$S" 'You, never an analyst'
 pin "$S" "only if the diagnosed session's cwd is the current project"
 pin "$S" 'Never run `bd dolt` or any bd write except the step beads'

@@ -136,9 +136,10 @@
 
 # why: prose; forbids every bd flag (-C, --db, --database, --global, --repo) and BEADS_* variable
 # that points bd at another database (--repo here is bd create's routing flag, not a GitHub target).
-# Its only command is a local presence-only env check (grep -q prints nothing, values never
-# printed, multi-line values included; 2f4ml.21.6); nothing leaves the machine.
-> SKILL.md|1|Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (presence only: `env | grep -qE '^BEADS_(DIR|DB|DOLT_|SHARED_|PROXIED_)'`), run no bd and say so.
+# Its only command is a local presence-only env check (grep -c prints only a match count and
+# reads all input, so no SIGPIPE under pipefail; values never printed, multi-line values
+# included; 2f4ml.21.6); nothing leaves the machine.
+> SKILL.md|1|Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (presence only: `env | grep -cE '^BEADS_(DIR|DB|DOLT_|SHARED_|PROXIED_)'`), run no bd and say so.
 
 # ===== T11fix (bead beads-superpowers-2f4ml.21.1): references/workspace-safety.md =====
 
