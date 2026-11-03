@@ -592,9 +592,9 @@ BLOCK_SHA = [
     "046f4bd967bfb27f386c5ad93c68b32baf5c96304ca287173fcf6c3de9f9d34e",
     "373a83ff2bad6fd4c76da3756dbadb80a2f0aa3e0996dfab726703aa69877bad",
     "585e69c509b53e9d3ce3f8b57027cf782acc47c0aff412ba5faf45c436e008ad",
-    "d9214bd881be7c3ead9d2e84c888a06664c32e4fc36a2fb832f03daa37bac7d1",
+    "8822db53e7cef0b4134f93cf0c8ef90994027b3ce8e696a5258948cf3cbffb8a",
     "360d80435221e93f5b786ada18d86f3348431b8ff5815e3823b02eb7f897b097",
-    "3894a091ab922ed5f56c5789f16b4d4372704e60b9cd578fbef50480caafe0da",
+    "009aa15e7a18884f27ff6d6437bbd897643425b6b9c554fe5bc693a6902ea0d0",
     "e33cac36fdeedc0de9706d98ccfce3e91ac3863d84c8031795ab582e4ea33ba9",
     "af5555df2908fa5c20b670980f0a08835afc72d1188d017cb9ed4ea260e6a16f",
 ]
@@ -669,7 +669,9 @@ fi
 pin "$S" 'bd list --parent <id> --status all'
 pin "$S" '`bd show <id>`'
 pin "$S" 'Never cd and never point --db at another project: a bd read there can migrate an unrelated database.'
-pin "$S" 'Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (check names only: `env | cut -d= -f1`), stop and say so.'
+pin "$S" 'Run bd only in the current project: no `-C`/`--directory`, `--db`/`--database`, `--global` or `--repo`, and no `BEADS_DIR`, `BEADS_DB`, `BEADS_DOLT_*`, `BEADS_SHARED_SERVER_DIR` or `BEADS_PROXIED_SERVER_*`; if one is already set (presence only: `env | grep -qE '"'"'^BEADS_(DIR|DB|DOLT_|SHARED_|PROXIED_)'"'"'`), run no bd and say so.'
+# The env check is presence-only: no env, printenv or set output may reach a value-printing filter (2f4ml.21.6).
+absent "$D" '(env|printenv|export -p|declare -px?|set)[[:space:]]*\|[[:space:]]*(cut|sort|less|more|head|tail|cat|awk|sed|tr|paste|column|fold|pr|diff)([^[:alnum:]_]|$)'
 pin "$S" 'You, never an analyst'
 pin "$S" "only if the diagnosed session's cwd is the current project"
 pin "$S" 'Never run `bd dolt` or any bd write except the step beads'
