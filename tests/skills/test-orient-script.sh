@@ -56,117 +56,130 @@ else
   echo "SKIP: planted json.py check (python3 absent)"
 fi
 
-# digest redaction covers credential-named KEY=VALUE / KEY: VALUE pairs, not only PEM/sk-/ghp_/AKIA
-# shapes (beads-superpowers-2f4ml.20.18, X1 review A4): the name stays, the value is masked.
+# Digest credential withholding (beads-superpowers-2f4ml.20.19): a memory whose body may hold a
+# credential prints no gist at all, only a pointer; masking by shape kept leaking new shapes.
 if command -v python3 >/dev/null 2>&1; then
-  mkdir -p "$TMP/bin2"
-  cat > "$TMP/bin2/bd" <<'FAKE'
-#!/usr/bin/env bash
-case "$1 $2" in
-  "memories --json") printf '%s\n' '{"staging-deploy":"never paste STAGING_DEPLOY_TOKEN=CANARY-fake-not-a-secret-7f3a into docs; rotate via acme-7","db-note":"@salience=4 always use password: hunter2-fake for the local db","api-note":"@salience=4 do not commit api_key = \"fake-key-0000\" anywhere"}' ;;
-  memories*) printf 'Memories (3):\n' ;;
-  *) exit 0 ;;
-esac
-FAKE
-  chmod +x "$TMP/bin2/bd"
-  out3=$(PATH="$TMP/bin2:$PATH" bash "$SCRIPT")
-  for leak in CANARY not-a-secret 7f3a hunter2 fake-key-0000; do
-    if echo "$out3" | grep -qF -- "$leak"; then echo "FAIL: digest leaked credential value part: $leak"; exit 1; fi
-  done
-  for keep in 'STAGING_DEPLOY_TOKEN=[REDACTED]' 'password: [REDACTED]' 'api_key = [REDACTED]'; do
-    echo "$out3" | grep -qF -- "$keep" || { echo "FAIL: digest did not keep the name with a masked value: $keep"; exit 1; }
-  done
-else
-  echo "SKIP: digest KEY=VALUE redaction check (python3 absent)"
-fi
-
-# Hardened redaction (beads-superpowers-2f4ml.20.19): every operator form, whole values (unterminated or
-# escaped quotes, commas, a no-space semicolon, multi-word clauses), JSON keys, Bearer, URL userinfo,
-# space-separated CLI flags and the extra credential names. No part of any value survives; the name and
-# operator stay. Each expected gist is pinned as an exact digest line.
-if command -v python3 >/dev/null 2>&1; then
-  mkdir -p "$TMP/bin3"
-  cat > "$TMP/bin3/bd" <<'FAKE'
+  DATA="$(cd "$(dirname "$SCRIPT")/../../.." && pwd)/tests/skills/orient-digest-data"
+  # One fake bd serves mem.json from its own directory; each check gets its own copy.
+  fake_bd() {
+    mkdir -p "$1"
+    cat > "$1/bd" <<'FAKE'
 #!/usr/bin/env bash
 case "$1 $2" in
   "memories --json") cat "$(dirname "$0")/mem.json" ;;
-  memories*) printf 'Memories (25):\n' ;;
+  memories*) printf 'Memories:\n' ;;
   *) exit 0 ;;
 esac
 FAKE
-  chmod +x "$TMP/bin3/bd"
-  cat > "$TMP/bin3/mem.json" <<'JSON'
+    chmod +x "$1/bd"
+  }
+
+  # (T1) Every credential shape is withheld: each memory prints exactly the withheld pointer line
+  # naming its key, and no fragment of any value appears anywhere in the output.
+  t1_check() {  # $1 = orient.sh to run; prints failures, returns 1 on any
+    local t1out
+    t1out=$(PATH="$TMP/bin-t1:$PATH" bash "$1")
+    # shellcheck disable=SC2016  # backticks are the literal digest line format inside the Python source
+    printf '%s\n' "$t1out" | python3 -I -c '
+import json, sys
+mem = json.load(open(sys.argv[1], encoding="utf-8"))
+out = sys.stdin.read()
+lines = set(out.splitlines())
+bad = 0
+for k in mem:
+    want = "`%s` — [gist withheld: may hold a credential; bd recall %s]" % (k, k)
+    if want not in lines:
+        bad += 1
+        print("FAIL: T1 withheld line missing for " + k)
+for frag in ("LEAK", "CANARY", "hunter2", "fake-key", "fakeab", "fakecd", "REDACTED"):
+    if frag in out:
+        bad += 1
+        print("FAIL: T1 output contains " + frag)
+n = sum(1 for ln in out.splitlines() if ln.endswith("]") and "[gist withheld: may hold a credential; bd recall " in ln)
+print("T1 withheld=%d of %d" % (n, len(mem)))
+sys.exit(1 if bad else 0)
+' "$DATA/credential-memories.json"
+  }
+  fake_bd "$TMP/bin-t1"
+  cp -f "$DATA/credential-memories.json" "$TMP/bin-t1/mem.json"
+  if ! t1_check "$SCRIPT"; then echo "FAIL: T1 a credential shape was not withheld"; exit 1; fi
+
+  # (T2) Memories with no credential word print exactly as bbeac1c printed them (the gist, the
+  # _SECRET backstop on a bare sk-/ghp_ shape, ordering, truncation, the counts line).
+  fake_bd "$TMP/bin-t2"
+  cat > "$TMP/bin-t2/mem.json" <<'JSON'
 {
-"k-op-arrow": "@salience=4 password => LEAKOPA1 here",
-"k-op-walrus": "@salience=4 password := LEAKOPB1 here",
-"k-unterm": "@salience=4 password: \"LEAKA LEAKB",
-"k-escq": "@salience=4 password=\"fakeab\\\"LEAKC fakecd\" ok",
-"k-comma": "@salience=4 password=fakeabc,LEAKD",
-"k-semi": "@salience=4 secret=fakeabc;LEAKD2 here",
-"k-words": "@salience=4 password: correct horse LEAKE",
-"k-json": "@salience=4 cfg {\"api_key\": \"LEAKF\"}",
-"k-authz": "@salience=4 Authorization: Bearer LEAKG1 sent",
-"k-bearer": "@salience=4 send Bearer LEAKG2 to the api",
-"k-url": "@salience=4 dsn postgres://fakeuser:LEAKH@db.example/app",
-"k-flag": "@salience=4 run tool --password LEAKI now",
-"k-n-passphrase": "@salience=4 passphrase=LEAKN1",
-"k-n-pwd": "@salience=4 DB_PWD=LEAKN2",
-"k-n-pass": "@salience=4 db_pass: LEAKN3",
-"k-n-pass2": "@salience=4 pass = LEAKN4",
-"k-n-auth": "@salience=4 x-auth: LEAKN5",
-"k-n-bearer": "@salience=4 bearer=LEAKN6",
-"k-n-session": "@salience=4 session_key => LEAKN7",
-"k-quoted-space": "@salience=4 api_key = \"fake key 0000\" then rotate",
-"k-segment": "@salience=4 the compass: fake-north"
+"guards-first": "always run just guards before committing",
+"no-add-all": "@type=lesson @created=2026-01-01 never use git add -A; stage explicit paths",
+"ff-only": "@salience=5 the release cut is a fast-forward merge from dev to main",
+"long-hazard": "@salience=2 never edit the plugin cache directly because the symlink to this repo is what makes skill edits visible without a reinstall step",
+"ticks": "do not wrap `just check` output — it is the evidence",
+"low-salience": "@salience=2 the docs site builds from another repo",
+"backstop-sk": "@salience=4 never paste sk-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA into chat",
+"backstop-ghp": "@salience=4 rotate ghp_AAAAAAAAAAAAAAAAAAAAAAAAA after use"
 }
 JSON
-  out4=$(PATH="$TMP/bin3:$PATH" bash "$SCRIPT")
-  for leak in LEAK fakeab fakecd correct horse 'fake key' 'key 0000' '[REDACTED][REDACTED]'; do
-    if echo "$out4" | grep -qF -- "$leak"; then echo "FAIL: hardened digest leaked or double-masked: $leak"; exit 1; fi
-  done
-  while IFS='|' read -r key gist; do
-    # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
-    line=$(printf '`%s` — %s' "$key" "$gist")
-    echo "$out4" | grep -qxF -- "$line" || { echo "FAIL: hardened digest line missing or wrong: $line"; exit 1; }
-  done <<'EXPECT'
-k-op-arrow|password => [REDACTED]
-k-op-walrus|password := [REDACTED]
-k-unterm|password: [REDACTED]
-k-escq|password=[REDACTED] ok
-k-comma|password=[REDACTED]
-k-semi|secret=[REDACTED]
-k-words|password: [REDACTED]
-k-json|cfg {"api_key": [REDACTED]}
-k-authz|Authorization: [REDACTED]
-k-bearer|send Bearer [REDACTED] to the api
-k-url|dsn postgres://fakeuser:[REDACTED]@db.example/app
-k-flag|run tool --password [REDACTED]
-k-n-passphrase|passphrase=[REDACTED]
-k-n-pwd|DB_PWD=[REDACTED]
-k-n-pass|db_pass: [REDACTED]
-k-n-pass2|pass = [REDACTED]
-k-n-auth|x-auth: [REDACTED]
-k-n-bearer|bearer=[REDACTED]
-k-n-session|session_key => [REDACTED]
-k-quoted-space|api_key = [REDACTED] then rotate
-k-segment|the compass: fake-north
-EXPECT
-
-  # Bounded name parts: a 32 KB body of "a." repeated must not go quadratic (it took 28 s unbounded).
-  mkdir -p "$TMP/bin4"
-  cp -f "$TMP/bin3/bd" "$TMP/bin4/bd"
-  python3 -I -c 'import json,sys; sys.stdout.write(json.dumps({"perf": "@salience=4 " + "a." * 16384}))' > "$TMP/bin4/mem.json"
-  t0=$(python3 -I -c 'import time; print(time.time())')
-  out5=$(PATH="$TMP/bin4:$PATH" bash "$SCRIPT")
-  t1=$(python3 -I -c 'import time; print(time.time())')
-  elapsed=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.2f", b - a }')
-  echo "orient.sh on a 32 KB dotted body: ${elapsed}s"
-  echo "$out5" | grep -qF -- "total=1 digest=1" || { echo "FAIL: 32 KB dotted body produced no digest"; exit 1; }
-  if awk -v e="$elapsed" 'BEGIN { exit !(e >= 2) }'; then
-    echo "FAIL: 32 KB dotted body took ${elapsed}s (limit 2s)"; exit 1
+  t2out=$(PATH="$TMP/bin-t2:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  t2want='== memories ==
+`backstop-sk` — never paste [REDACTED] into chat
+`guards-first` — always run just guards before committing
+`long-hazard` — never edit the plugin cache directly because the symlink to this repo is what…
+`no-add-all` — never use git add -A; stage explicit paths
+`ticks` — do not wrap just check output - it is the evidence
+`backstop-ghp` — rotate [REDACTED] after use
+`ff-only` — the release cut is a fast-forward merge from dev to main
+total=8 digest=7 hazard=5
+== handoff =='
+  if [ "$t2out" != "$t2want" ]; then
+    echo "FAIL: T2 non-credential digest changed from bbeac1c output"; diff <(printf '%s\n' "$t2want") <(printf '%s\n' "$t2out"); exit 1
   fi
+
+  # (T3) Linear time: 32 KB bodies finish in under 2 s each. Timed and compared in Python, so a
+  # comma-decimal locale cannot make the comparison vacuous; a crash fails on the missing total= line.
+  fake_bd "$TMP/bin-t3"
+  if ! python3 -I - "$SCRIPT" "$TMP/bin-t3" <<'PY'
+import json, os, subprocess, sys, time
+script, bindir = sys.argv[1], sys.argv[2]
+env = dict(os.environ, PATH=bindir + os.pathsep + os.environ["PATH"])
+bad = 0
+for name, unit in (("a.", "a."), ("token.", "token."), ("pass ", "pass ")):
+    body = "@salience=4 " + unit * (32768 // len(unit))
+    with open(os.path.join(bindir, "mem.json"), "w", encoding="utf-8") as fh:
+        json.dump({"perf": body}, fh)
+    t0 = time.perf_counter()
+    out = subprocess.run(["bash", script], capture_output=True, text=True, env=env).stdout
+    dt = time.perf_counter() - t0
+    print("orient.sh on a 32 KB %r body: %.2fs" % (name, dt))
+    if "total=1 digest=1" not in out:
+        bad += 1
+        print("FAIL: T3 %r body produced no total=1 digest=1 line" % name)
+    if dt >= 2.0:
+        bad += 1
+        print("FAIL: T3 %r body took %.2fs (limit 2s)" % (name, dt))
+sys.exit(1 if bad else 0)
+PY
+  then echo "FAIL: T3 timing"; exit 1; fi
+
+  # (T4) Mutation: with the detector call removed, or narrowed to one word, T1 must fail.
+  if ! python3 -I - "$SCRIPT" "$TMP" <<'PY'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+anchor = "if _cred(body):"
+if src.count(anchor) != 1:
+    sys.exit("FAIL: T4 anchor %r not found exactly once" % anchor)
+for name, repl in (("nocall", "if False:"), ("oneword", "if \"password\" in body.lower():")):
+    open("%s/orient-%s.sh" % (sys.argv[2], name), "w", encoding="utf-8").write(src.replace(anchor, repl))
+PY
+  then echo "FAIL: T4 could not build mutants"; exit 1; fi
+  for mut in nocall oneword; do
+    if t1_check "$TMP/orient-$mut.sh" >/dev/null; then
+      echo "FAIL: T4 mutant $mut still passes T1"; exit 1
+    fi
+    echo "T4 mutant $mut fails T1 (as required)"
+  done
 else
-  echo "SKIP: hardened digest redaction and timing checks (python3 absent)"
+  echo "SKIP: digest credential withholding checks (python3 absent)"
 fi
 
 # bd absent: visible SKIP, still exits 0

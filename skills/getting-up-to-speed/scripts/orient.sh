@@ -35,7 +35,7 @@ else
     else
 # shellcheck disable=SC2016  # the markdown-style backticks around {k} are literal Python print output, not bash command substitution; single quotes are intentional to keep the whole python3 -c script opaque to bash
 bd memories --json 2>/dev/null | python3 -I -c '
-import json,sys,re
+import json,sys,re,unicodedata
 d=json.load(sys.stdin); items={}
 def absorb(o):
     if isinstance(o,dict):
@@ -48,44 +48,55 @@ absorb(d)
 haz,hi=[],[]
 _HAZ=re.compile(r"\b(never|always|do not|dont)\b",re.I)
 # Read-side defence in depth: the write-side memory-curator kernel is the
-# primary control, but this script now emits many excerpts, so redact
-# high-confidence credential shapes before printing. _MASK is a plain
-# variable (not a literal inline) because this whole block sits inside a
-# bash single-quoted python3 -c "..." — any single-quote character here
-# would break out of the outer bash quoting, and a same-quote literal
-# nested inside an f-string expression needs Python 3.12+ (PEP 701).
+# primary control. A memory body that may hold a credential prints no gist at
+# all, only a pointer to bd recall: masking by shape kept leaking new shapes
+# (prose such as "the password is x" has no shape), so the digest withholds
+# instead (beads-superpowers-2f4ml.20.19). _cred fails closed: it over-withholds
+# ordinary words (compass, bypass, author, session, assess) rather than leak.
+# This whole block sits inside a bash single-quoted python3 -c "..." script, so
+# it holds no single-quote character; \x27 stands in for one where needed.
 _MASK="[REDACTED]"
 # Branch 1 matches a full BEGIN..END block. Branch 2 is the fallback for
 # when no END marker follows the header: it redacts from the header to
 # the end of the string, not just the header label, so key bytes can
 # never survive merely because no END line was captured.
 _SECRET=re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----|-----BEGIN [A-Z ]*PRIVATE KEY-----.*|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})")
-# A credential-named pair keeps its name and operator and loses its whole value: the digest may
-# say a credential is present and where, never any part of it (beads-superpowers-2f4ml.20.18,
-# hardened in .20.19). _NAME starts AT the credential word, so a name prefix such as STAGING_DEPLOY_
-# is never consumed and stays in the text as is; the suffix is bounded ({0,64}) so a long dotted run
-# cannot go quadratic. pass, pwd and auth/authorization count only as a whole name segment.
-_NAME=r"(?:token|secret|passphrase|passw(?:or)?d|api[_-]?key|access[_-]?key|private[_-]?key|session[_-]?key|credential|bearer|(?<![A-Za-z0-9])(?:pass|pwd|auth(?:orization)?)(?![A-Za-z0-9]))[A-Za-z0-9_.-]{0,64}"
-# A quoted value honours backslash escapes; an unterminated quote masks to the end of the string.
-_QV=r"\"(?:[^\"\\]|\\.)*(?:\"|[\s\S]*)|\x27(?:[^\x27\\]|\\.)*(?:\x27|[\s\S]*)"
-# An unquoted value runs to the end of its clause (a semicolon followed by whitespace, a newline,
-# or the end), not to the first space or comma. That over-masks prose a little; it never leaks.
-_UV=r"[^\s;](?:[^;\n]|;(?=\S))*"
-# KEY=VALUE, KEY: VALUE, KEY => VALUE, KEY := VALUE, and a JSON key whose closing quote sits
-# between the name and the colon.
-_KV=re.compile(r"("+_NAME+r")([\"\x27]?\s*(?:=>|:=|=|:)\s*)("+_QV+r"|"+_UV+r")",re.I)
-# A space-separated CLI flag: --password VALUE.
-_FLAG=re.compile(r"(?<!\S)(--?[A-Za-z0-9_.-]{0,64}?"+_NAME+r")(\s+)("+_QV+r"|"+_UV+r")",re.I)
-# A bare Bearer credential: one token, or one quoted value.
-_BEARER=re.compile(r"\b(bearer)(\s+)("+_QV+r"|\S+)",re.I)
-# URL userinfo: scheme://user:PASSWORD@host keeps the user and masks the password up to the last @.
-_URL=re.compile(r"([A-Za-z][A-Za-z0-9+.-]{0,32}://[^\s/:@]{0,256}:)\S{1,256}(?=@)")
-def _redact(t):
-    t=_SECRET.sub(_MASK, t)
-    t=_URL.sub(lambda m: m.group(1)+_MASK, t)
-    t=_KV.sub(lambda m: m.group(1)+m.group(2)+_MASK, t)
-    t=_FLAG.sub(lambda m: m.group(1)+m.group(2)+_MASK, t)
-    return _BEARER.sub(lambda m: m.group(1)+m.group(2)+_MASK, t)
+# Credential indicators, case-insensitive. Every branch is a literal or a
+# bounded run, so a search stays linear on long bodies. In order: credential
+# words anywhere; pass/pwd/auth/sess opening or closing a name run (dbpass,
+# sessionid, authKey); pw/sid/cred/creds as a whole segment; a compound key
+# name with an optional separator (api key, aws.access.key, ssh-key); any word
+# ending in key or keys followed by = or :, with optional quotes or ] between.
+_CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]"
+    r"|(?<![a-z0-9])(?:pass|pwd|auth|sess)|(?:pass|pwd|auth|sess)(?![a-z0-9])"
+    r"|(?<![a-z0-9])(?:pw|sid|creds?)(?![a-z0-9])"
+    r"|(?:api|access|private|secret|encryption|signing|session|ssh)[\s_.-]{0,2}key"
+    r"|keys?[\"\x27\]]{0,4}\s{0,8}[=:]",re.I)
+# camelCase segments, case-sensitive: dbPass, mysqlPwd, xAuth, userSid, dbCreds.
+_CRED_CAMEL=re.compile(r"[a-z0-9](?:Pass|PASS|Pwd|PWD|Pw|PW|Auth|AUTH|Sess|SESS|Sid|SID|Cred|CRED)")
+# mysql -p<value> and curl -u user:value.
+_PFLAG=re.compile(r"(?<!\S)-p\S")
+_UFLAG=re.compile(r"(?<!\S)(?:-u|--user)")
+def _cred(t):
+    # Normalize first so fullwidth letters and zero-width joiners cannot split
+    # a credential word: NFKC folds compatibility forms, Cf characters drop.
+    t=unicodedata.normalize("NFKC",t)
+    t="".join(c for c in t if unicodedata.category(c)!="Cf")
+    if _CRED_I.search(t) or _CRED_CAMEL.search(t):
+        return True
+    low=t.lower()
+    if ("mysql" in low or "mariadb" in low) and _PFLAG.search(t):
+        return True
+    if "curl" in low and _UFLAG.search(t):
+        return True
+    # URL userinfo (scheme://user:x@host, scheme://token@host) and scheme-less
+    # user:x@host: a colon before an @ inside one whitespace-free word.
+    for w in t.split():
+        i=w.find(":")
+        if i>=0 and w.find("@",i)>0:
+            return True
+    return False
+_WITHHELD="[gist withheld: may hold a credential; bd recall {}]"
 for k,v in sorted(items.items()):
     # Strip leading @key=value metadata tokens by known key name, not any
     # @\S+ token: an unclassified @-prefixed token is body content, not
@@ -108,7 +119,7 @@ for k,v in sorted(items.items()):
     # pattern itself imposes — printing unredacted. Redact-then-truncate
     # makes a partial secret structurally impossible: it is already
     # [REDACTED] before any cutting happens.
-    body_r=_redact(body)
+    body_r=_SECRET.sub(_MASK, body)
     # Gist text only: strip backticks and collapse em-dashes so the
     # `key` — gist line can never contain a stray backtick or em-dash
     # that makes the separator ambiguous. The key itself is untouched.
@@ -128,6 +139,10 @@ for k,v in sorted(items.items()):
             if cut>0:
                 excerpt=excerpt[:cut]
         excerpt=excerpt.rstrip()+"…"
+    # A body that may hold a credential prints only the pointer, never any of
+    # its text; the check runs on the whole pre-redaction body.
+    if _cred(body):
+        excerpt=_WITHHELD.format(k)
     if is_haz:
         haz.append((k, excerpt))
     elif is_hi:
