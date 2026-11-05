@@ -73,7 +73,7 @@ _MASK="[REDACTED]"
 # rule would miss letter-only tokens. The underscore forms and npm_ need a
 # non-alphanumeric before them.
 _SECRET=re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----|-----BEGIN [A-Z ]*PRIVATE KEY-----.*"
-    r"|sk-(?:[A-Za-z0-9_]{1,19}-){0,6}[A-Za-z0-9_]{20}[A-Za-z0-9_-]*|(?<![A-Za-z0-9])[sr]k_(?:live|test)_[A-Za-z0-9]{10,}"
+    r"|sk-(?:[A-Za-z0-9_]{1,19}-){0,6}[A-Za-z0-9_]{20}[A-Za-z0-9_-]*|(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|(?<![A-Za-z0-9])[sr]k_(?:live|test)_[A-Za-z0-9]{10,}"
     r"|xox[a-z]-[A-Za-z0-9-]{10,}|(?i:hooks\.slack\.com/services/)\S*"
     r"|gh[oprsu]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{10,}"
     r"|AIza[0-9A-Za-z_-]{30,}|(?<![A-Za-z0-9])npm_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16})")
