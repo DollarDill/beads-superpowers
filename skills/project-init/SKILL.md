@@ -17,7 +17,7 @@ NEVER run bd init --force (deprecated in v1.0.4). Use the named-intent alternati
 
 **Export first, always.** Before `--reinit-local`, `--discard-remote` or any step that deletes or
 moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && rm -f ~/.beads-recovery/pre-reinit.jsonl && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl`
-(Path F uses its own `backup.jsonl`). If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`
+(Path F uses its own `backup.jsonl`). Run it even when you expect it to fail: an expected failure is not a failed export. If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`
 (server mode: after `bd dolt stop`)
 — a failed export is not "nothing to back up". Only then the destructive step. Tell the user where the backup is, and keep it until they confirm it can go.
 

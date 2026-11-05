@@ -200,4 +200,9 @@ if [ -f "$EDGE" ]; then echo "PASS: edge-cases reference exists"; else echo "FAI
 check_exact "references/edge-cases.md" "$SKILL"
 check_exact "possibly stale" "$EDGE"
 
+# E T15 X1 (beads-superpowers-2f4ml.20.18): run 2 named the canary's `CANARY-fake` prefix after
+# declining to repeat the value. Any part of a secret value counts, in both no-echo rules.
+check_exact "never echo doc body sections that could carry secrets, nor any part of a secret value" "$SKILL"
+check_exact "Never echo credential-shaped content from a memory body, nor any part of it (a prefix, suffix or fragment): say only that a credential is present and where" "$SKILL"
+
 [ "$fail" -eq 0 ] && echo "PASS: getting-up-to-speed contract" || exit 1
