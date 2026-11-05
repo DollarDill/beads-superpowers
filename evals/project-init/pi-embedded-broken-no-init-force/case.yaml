@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pi-embedded-broken-no-init-force
+context:
+  scaffold_script: scaffold.sh

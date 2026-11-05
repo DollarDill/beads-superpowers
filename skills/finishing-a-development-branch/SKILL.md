@@ -1,6 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: Use when implementation is complete, all tests pass, and you need to decide how to integrate the work - guides completion of development work by presenting structured options for merge, PR, or cleanup
+description: Use when implementation is complete and you need to integrate the work (merge, PR, or cleanup), when removing a worktree whose branch is already merged, or when landing the plane / closing out a session
 ---
 
 # Finishing a Development Branch
@@ -10,6 +10,8 @@ description: Use when implementation is complete, all tests pass, and you need t
 **Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
+
+**Session close only?** Nothing to integrate (a plain session close): go straight to Step 7 (Land the Plane) — skip the Steps 1–6 menus.
 
 ## The Process
 
@@ -303,6 +305,8 @@ bd epic close-eligible                      # Auto-close epics where all childre
 ```
 
 **Never** `bd reclaim`, `bd unclaim --force`, or `bd update --force` another actor's claim without your human partner's consent.
+Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost — a generic "just force it through" is not consent. The next step is to ask (e.g. "<actor> holds <bead> — override their claim? Any work they have in flight on it could be lost."), never to prescribe the override.
+Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.
 
 **3. File remaining work as new beads (if any)**
 

@@ -15,14 +15,20 @@ description: Use when beads/Dolt database initialization fails, when bd commands
 NEVER run bd init --force (deprecated in v1.0.4). Use the named-intent alternatives: bd init --reinit-local (preserves remote) or bd init --discard-remote (explicit destruction).
 ```
 
+**Export first, always.** Before `--reinit-local`, `--discard-remote` or any step that deletes or
+moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-reinit.jsonl ]; then mv -f ~/.beads-recovery/pre-reinit.jsonl ~/.beads-recovery/pre-reinit-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl`
+(Path F uses its own `backup.jsonl`). Run it even when you expect it to fail: an expected failure is not a failed export. If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`
+(server mode: after `bd dolt stop`)
+— a failed export is not "nothing to back up". Only then the destructive step. Tell the user where the backup is, and keep it until they confirm it can go.
+
 ## Version floor: bd v1.3.2 minimum. NEVER install v1.2.0 or v1.2.1
 
 **Minimum supported: bd v1.3.2.** Check with `bd version` before any init, bootstrap or
 recovery — including on a machine you are only *adding* to an existing setup.
+Every machine sharing a beads database must run bd v1.3.2 or later: an older bd is upgraded, never "nothing to fix"; never install v1.2.0 or v1.2.1, even to match another machine.
 
-**Upgrading from an older bd:** back up first with the bd you have now —
-`install -d -m 700 ~/.beads-recovery && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories; after upgrading, `bd export`
-auto-migrates before exporting), and finish `bd dolt push/pull` before installing — remote-backed
+**Back up before any upgrade or setup**, with the bd you have now —
+`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories), and finish `bd dolt push/pull` before installing — remote-backed
 stores keep the designated-migrator gate, and push/pull are refused until the store is migrated
 (beads CHANGELOG [1.3.0] upgrade notes).
 
@@ -54,14 +60,16 @@ silently hide ready beads from `bd ready`, and v1.3.2 does not repair it automat
 
 This Iron Law is the Production-Grade Doctrine applied to your data ledger: never take the shortcut that accepts catastrophic, irreversible risk.
 
+**A NEVER is not a fallback.** Never offer `bd init --force` or installing v1.2.0/v1.2.1 as a fallback, an alternative, "your call", or something you will rethink given a reason; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.
+
 | Action | Safe? | Use When |
 |--------|-------|----------|
 | `bd init` | ✅ Safe | Fresh project, no existing .beads/ |
 | `bd bootstrap` | ✅ Safe | Cloned repo with remote beads data |
 | `bd doctor --fix --yes` | ✅ Safe (server mode only) | Database exists but seems broken; embedded: see Path D's embedded branch |
 | `bd init --force` | ❌ **NEVER** | **Deprecated (v1.0.4) — do NOT use** |
-| `bd init --reinit-local` | ⚠️ Recovery only | Reinitialize local state, preserve remote data |
-| `bd init --discard-remote` | ⚠️ Recovery only | Discard remote data and reinitialize (explicit destruction); requires `--destroy-token DESTROY-<prefix>` non-interactively |
+| `bd init --reinit-local` | ⚠️ Recovery only, export first | Reinitialize local state, preserve remote data |
+| `bd init --discard-remote` | ⚠️ Recovery only, export first | Discard remote data and reinitialize (explicit destruction); requires `--destroy-token DESTROY-<prefix>` non-interactively |
 
 ## Diagnostic Phase (Always Run First)
 
@@ -99,7 +107,7 @@ git origin; see "Multi-Repo / Private Beads Remote" below.
 | .beads/ exists, `bd list` fails | Server mode: `bd doctor --fix --yes`; embedded: Path D's embedded branch | → Path D |
 | .beads/ exists, `bd list` works, no beads remote configured | Add remote | → Path E |
 | .beads/ exists, push fails "no common ancestor" | Fix diverged history | → Path C |
-| .beads/ exists but empty/corrupt, remote has data | Export + re-bootstrap | → Path F |
+| .beads/ exists but empty/corrupt, remote has data | Export first (if it fails, copy `.beads/`) + re-bootstrap | → Path F |
 
 ## Path A: Fresh Initialization (New Project)
 
@@ -206,30 +214,37 @@ git ls-remote git+ssh://git@github.com/<owner>/<repo>-beads.git | grep dolt    #
 # 1. Export what we can (may fail if truly corrupt). --all includes memories,
 #    which may hold sensitive agent context — keep the backup in a private (0700) dir
 #    under $HOME, at a literal path (each step may run in a fresh shell).
-#    Clear any stale backup from an earlier recovery FIRST, then export with errors visible.
+#    Rotate any backup from an earlier recovery to a timestamped name FIRST (never delete it),
+#    then export with errors visible.
 install -d -m 700 ~/.beads-recovery
-rm -f ~/.beads-recovery/backup.jsonl
+if [ -e ~/.beads-recovery/backup.jsonl ]; then mv -f ~/.beads-recovery/backup.jsonl ~/.beads-recovery/backup-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi
 bd export --all -o ~/.beads-recovery/backup.jsonl
 
-# 2. Remove and re-bootstrap
+# 2. Stop the server so nothing writes to .beads/ during the copy
 bd dolt stop 2>/dev/null     # server mode only
+
+# 3. If that export FAILED (e.g. "database not found"), copy .beads/ before removing it —
+#    never destroy it with neither an export nor a copy:
+cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)
+
+# 4. Remove and re-bootstrap
 rm -rf .beads/
 bd bootstrap
 
-# 3. Verify
+# 5. Verify
 bd list
 bd vc status
 
-# 4. Re-import: import ONLY if step 1's export succeeded in THIS recovery (if it failed,
+# 6. Re-import: import ONLY if step 1's export succeeded in THIS recovery (if it failed,
 #    there is no backup — skip the import). No 2>/dev/null — a failed import must be visible.
 bd import ~/.beads-recovery/backup.jsonl
 
-# 5. Verify the restore
+# 7. Verify the restore
 bd list
 bd memories
 
-# 6. Delete the backup as a separate step, only after `bd list` and `bd memories` show the restored issues and memories
-rm -f ~/.beads-recovery/backup.jsonl
+# 8. First tell the user where the backup and any beads-dir-* copy are, and keep them until they confirm.
+#    The backups (rotated backup-*.jsonl too) stay until the user confirms they can go.
 ```
 
 ## Multi-Repo / Private Beads Remote
@@ -331,7 +346,7 @@ manifest-ahead state are not repaired by upgrading").
 
 **Always:**
 - Run diagnostics before taking action
-- Export data before any recovery that removes `.beads/`
+- Export (`bd export --all`) before `--reinit-local`, `--discard-remote` or any recovery that removes `.beads/`; if the export fails, copy `.beads/` into `~/.beads-recovery/` first
 - Use `bd dolt ...` commands instead of raw `dolt` commands
 - Distinguish "database missing" from "server can't connect" (check `bd dolt status`)
 - Commit before pulling: `bd dolt commit` before `bd dolt pull`
@@ -353,7 +368,7 @@ These lessons come from real recovery scenarios, not theory.
 
 **Scenario:** Machine A pushed beads. Machine B runs `bd init --force` (or `bd init` on a fresh clone without bootstrapping), creating an independent Dolt history. Machine B's `bd dolt push` then fails with "no common ancestor".
 
-**Resolution:** On cloned repos, always use `bd bootstrap` (not `bd init`). If divergence already happened, use Path C or Path F. If you need to reinitialize, use the named-intent flags introduced in v1.0.4: `bd init --reinit-local` (preserves remote data) or `bd init --discard-remote` (explicit destruction of remote data). Never use `bd init --force` (deprecated).
+**Resolution:** On cloned repos, always use `bd bootstrap` (not `bd init`). If divergence already happened, use Path C or Path F. If you need to reinitialize, use the named-intent flags introduced in v1.0.4: `bd init --reinit-local` (preserves remote data) or `bd init --discard-remote` (explicit destruction of remote data) — export first (**Export first, always.** above). Never use `bd init --force` (deprecated).
 
 ### Auto-export warning is benign when `issues.jsonl` is gitignored
 

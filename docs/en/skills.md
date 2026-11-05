@@ -122,13 +122,13 @@ Iron Law: no production code without a failing test first - explicit failing-tes
 
 ### systematic-debugging
 
-**Trigger:** Any bug, test failure, or unexpected behavior - before proposing fixes.
+**Trigger:** Any bug, test failure (including flaky tests), or unexpected behavior - before proposing fixes, including a quick timeout or retry bump.
 
 Four-phase root cause analysis: observe, hypothesize, isolate, fix. Requires a confirmed root cause before any code change. Blocks "just try this and see."
 
 ### verification-before-completion
 
-**Trigger:** Before claiming work is done, fixed, or passing.
+**Trigger:** Before claiming work is done, fixed, or passing, or closing a bead or marking a task done — including when you cannot run commands yourself.
 
 The agent must run verification commands and show actual output - not assert from memory - before closing a bead or creating a PR. Evidence before assertions.
 
@@ -194,7 +194,7 @@ Anti-sycophancy protocol: requires technical evaluation of each suggestion rathe
 
 ### finishing-a-development-branch
 
-**Trigger:** Implementation complete, tests pass, ready to integrate.
+**Trigger:** Implementation complete and ready to integrate (merge, PR, or cleanup); removing a worktree whose branch is already merged; landing the plane or closing out a session.
 
 Detects environment (normal repo, named-branch worktree, or detached HEAD) and adapts options - 4 choices for normal/worktree, 3 for detached HEAD (no merge). A docs-audit gate runs before the options: `document-release` must have run on the branch, or is invoked on the spot (doc-irrelevant diffs exit cheaply). Provenance-based cleanup only removes `.worktrees/` paths. Ends with the mandatory Land the Plane sequence: `bd close` → `bd dolt push` → `git push`.
 

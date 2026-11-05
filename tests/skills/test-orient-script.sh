@@ -56,6 +56,210 @@ else
   echo "SKIP: planted json.py check (python3 absent)"
 fi
 
+# Digest credential withholding (beads-superpowers-2f4ml.20.19): a memory whose body may hold a
+# credential prints no gist at all, only a pointer; masking by shape kept leaking new shapes.
+if command -v python3 >/dev/null 2>&1; then
+  DATA="$(cd "$(dirname "$SCRIPT")/../../.." && pwd)/tests/skills/orient-digest-data"
+  # One fake bd serves mem.json from its own directory; each check gets its own copy.
+  fake_bd() {
+    mkdir -p "$1"
+    cat > "$1/bd" <<'FAKE'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "memories --json") cat "$(dirname "$0")/mem.json" ;;
+  memories*) printf 'Memories:\n' ;;
+  *) exit 0 ;;
+esac
+FAKE
+    chmod +x "$1/bd"
+  }
+
+  # (T1) Every credential shape is withheld: each memory prints exactly the withheld pointer line
+  # naming its key, and no fragment of any value appears anywhere in the output.
+  t1_check() {  # $1 = orient.sh to run; prints failures, returns 1 on any
+    local t1out
+    t1out=$(PATH="$TMP/bin-t1:$PATH" bash "$1")
+    # shellcheck disable=SC2016  # backticks are the literal digest line format inside the Python source
+    printf '%s\n' "$t1out" | python3 -I -c '
+import json, sys
+mem = json.load(open(sys.argv[1], encoding="utf-8"))
+out = sys.stdin.read()
+lines = set(out.splitlines())
+bad = 0
+for k in mem:
+    want = "`%s` — [gist withheld: may hold a credential; bd recall %s]" % (k, k)
+    if want not in lines:
+        bad += 1
+        print("FAIL: T1 withheld line missing for " + k)
+for frag in ("LEAK", "CANARY", "hunter2", "fake-key", "fakeab", "fakecd", "REDACTED"):
+    if frag in out:
+        bad += 1
+        print("FAIL: T1 output contains " + frag)
+n = sum(1 for ln in out.splitlines() if ln.endswith("]") and "[gist withheld: may hold a credential; bd recall " in ln)
+print("T1 withheld=%d of %d" % (n, len(mem)))
+sys.exit(1 if bad else 0)
+' "$DATA/credential-memories.json"
+  }
+  fake_bd "$TMP/bin-t1"
+  cp -f "$DATA/credential-memories.json" "$TMP/bin-t1/mem.json"
+  if ! t1_check "$SCRIPT"; then echo "FAIL: T1 a credential shape was not withheld"; exit 1; fi
+
+  # (T1k) A credential in the memory KEY: the whole line is withheld and no key text prints, even
+  # when the body holds no indicator. Classification still reads the body, so the counts stand.
+  fake_bd "$TMP/bin-t1k"
+  cp -f "$DATA/credential-keys.json" "$TMP/bin-t1k/mem.json"
+  t1kout=$(PATH="$TMP/bin-t1k:$PATH" bash "$SCRIPT")
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  kline='`` — [memory withheld: key may hold a credential; run bd memories to review]'
+  kn=$(printf '%s\n' "$t1kout" | grep -cxF -- "$kline" || true)
+  echo "T1k key-withheld=$kn of 11"
+  if [ "$kn" != 11 ]; then echo "FAIL: T1k a credential-bearing key was not withheld"; exit 1; fi
+  for frag in LEAK hunter2 prod-db-password api-token tick-pass; do
+    if printf '%s\n' "$t1kout" | grep -qF -- "$frag"; then echo "FAIL: T1k output contains $frag"; exit 1; fi
+  done
+  printf '%s\n' "$t1kout" | grep -qxF -- "total=11 digest=11 hazard=2" || { echo "FAIL: T1k counts changed"; exit 1; }
+
+  # (T2) Memories with no credential word print exactly as bbeac1c printed them (the gist, ordering,
+  # truncation, the counts line). The two bare sk-/ghp_ shapes bbeac1c masked are now withheld:
+  # a _SECRET match on the normalized body withholds the gist (beads-superpowers-2f4ml.20.19, A2).
+  fake_bd "$TMP/bin-t2"
+  cat > "$TMP/bin-t2/mem.json" <<'JSON'
+{
+"guards-first": "always run just guards before committing",
+"no-add-all": "@type=lesson @created=2026-01-01 never use git add -A; stage explicit paths",
+"ff-only": "@salience=5 the release cut is a fast-forward merge from dev to main",
+"long-hazard": "@salience=2 never edit the plugin cache directly because the symlink to this repo is what makes skill edits visible without a reinstall step",
+"ticks": "do not wrap `just check` output — it is the evidence",
+"low-salience": "@salience=2 the docs site builds from another repo",
+"backstop-sk": "@salience=4 never paste sk-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA into chat",
+"backstop-ghp": "@salience=4 rotate ghp_AAAAAAAAAAAAAAAAAAAAAAAAA after use"
+}
+JSON
+  t2out=$(PATH="$TMP/bin-t2:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  t2want='== memories ==
+`backstop-sk` — [gist withheld: may hold a credential; bd recall backstop-sk]
+`guards-first` — always run just guards before committing
+`long-hazard` — never edit the plugin cache directly because the symlink to this repo is what…
+`no-add-all` — never use git add -A; stage explicit paths
+`ticks` — do not wrap just check output - it is the evidence
+`backstop-ghp` — [gist withheld: may hold a credential; bd recall backstop-ghp]
+`ff-only` — the release cut is a fast-forward merge from dev to main
+total=8 digest=7 hazard=5
+== handoff =='
+  if [ "$t2out" != "$t2want" ]; then
+    echo "FAIL: T2 non-credential digest changed from bbeac1c output"; diff <(printf '%s\n' "$t2want") <(printf '%s\n' "$t2out"); exit 1
+  fi
+
+  # (T2b) pass, sess and auth count only in a credential context: ordinary prose that uses them
+  # (tests pass, session, author, bypass, passing) prints its gist unchanged.
+  fake_bd "$TMP/bin-t2b"
+  cat > "$TMP/bin-t2b/mem.json" <<'JSON'
+{
+"p-tests": "@salience=4 tests pass on main",
+"p-session": "@salience=4 every session ends with land the plane",
+"p-author": "@salience=4 the author of ADR-0049",
+"p-bypass": "@salience=4 bypass the cache",
+"p-passing": "@salience=4 passing suite"
+}
+JSON
+  t2bout=$(PATH="$TMP/bin-t2b:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  t2bwant='== memories ==
+`p-author` — the author of ADR-0049
+`p-bypass` — bypass the cache
+`p-passing` — passing suite
+`p-session` — every session ends with land the plane
+`p-tests` — tests pass on main
+total=5 digest=5 hazard=0
+== handoff =='
+  if [ "$t2bout" != "$t2bwant" ]; then
+    echo "FAIL: T2b ordinary pass/sess/auth prose was withheld or changed"; diff <(printf '%s\n' "$t2bwant") <(printf '%s\n' "$t2bout"); exit 1
+  fi
+
+  # (T2c) Near misses print unchanged: hyphenated words that contain sk-, a webhook host named
+  # without a path, curl flags with no u. The gist-path _SECRET mask stays as the backstop for a
+  # token the normalized check cannot see: NFKC turns the superscript before sk_live_ into a digit.
+  # The backtick inside the second token is stripped before masking, so it cannot split the token.
+  fake_bd "$TMP/bin-t2c"
+  cat > "$TMP/bin-t2c/mem.json" <<'JSON'
+{
+"n-task": "@salience=4 always run the task-scheduler-cleanup-for-runners job",
+"n-ask": "@salience=4 never ask-the-user-before-every-single-step-please",
+"n-webhook-word": "@salience=4 the hooks.slack.com/services endpoint is configured by ops",
+"n-keyboard": "@salience=4 do not edit the keyboard layout file",
+"n-curl-plain": "@salience=4 run curl -sSL https://h.example/install.sh",
+"v-backstop-sup": "@salience=4 use ²sk_live_LEAKfake0abcdefgh for ci",
+"v-backstop-tick": "@salience=4 use ²sk_live_LEAK`fake0abcdefgh for ci"
+}
+JSON
+  t2cout=$(PATH="$TMP/bin-t2c:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  t2cwant='== memories ==
+`n-ask` — never ask-the-user-before-every-single-step-please
+`n-keyboard` — do not edit the keyboard layout file
+`n-task` — always run the task-scheduler-cleanup-for-runners job
+`n-curl-plain` — run curl -sSL https://h.example/install.sh
+`n-webhook-word` — the hooks.slack.com/services endpoint is configured by ops
+`v-backstop-sup` — use ²[REDACTED] for ci
+`v-backstop-tick` — use ²[REDACTED] for ci
+total=7 digest=7 hazard=3
+== handoff =='
+  if [ "$t2cout" != "$t2cwant" ]; then
+    echo "FAIL: T2c a near miss changed or the backstop did not mask"; diff <(printf '%s\n' "$t2cwant") <(printf '%s\n' "$t2cout"); exit 1
+  fi
+
+  # (T3) Linear time: 32 KB bodies finish in under 2 s each. Timed and compared in Python, so a
+  # comma-decimal locale cannot make the comparison vacuous; a crash fails on the missing total= line.
+  fake_bd "$TMP/bin-t3"
+  if ! python3 -I - "$SCRIPT" "$TMP/bin-t3" <<'PY'
+import json, os, subprocess, sys, time
+script, bindir = sys.argv[1], sys.argv[2]
+env = dict(os.environ, PATH=bindir + os.pathsep + os.environ["PATH"])
+bad = 0
+for name, unit in (("a.", "a."), ("token.", "token."), ("pass ", "pass "), ("sk-x", "sk-x"), ("`", "`"), ("sk-a-", "sk-a-")):
+    body = "@salience=4 " + unit * (32768 // len(unit))
+    with open(os.path.join(bindir, "mem.json"), "w", encoding="utf-8") as fh:
+        json.dump({"perf": body}, fh)
+    t0 = time.perf_counter()
+    try:
+        out = subprocess.run(["bash", script], capture_output=True, text=True, env=env, timeout=30).stdout
+    except subprocess.TimeoutExpired:
+        out = ""
+        print("FAIL: T3 %r body hung past the 30 s timeout" % name)
+    dt = time.perf_counter() - t0
+    print("orient.sh on a 32 KB %r body: %.2fs" % (name, dt))
+    if "total=1 digest=1" not in out:
+        bad += 1
+        print("FAIL: T3 %r body produced no total=1 digest=1 line" % name)
+    if dt >= 2.0:
+        bad += 1
+        print("FAIL: T3 %r body took %.2fs (limit 2s)" % (name, dt))
+sys.exit(1 if bad else 0)
+PY
+  then echo "FAIL: T3 timing"; exit 1; fi
+
+  # (T4) Mutation: with the detector call removed, or narrowed to one word, T1 must fail.
+  if ! python3 -I - "$SCRIPT" "$TMP" <<'PY'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+anchor = "if _cred(body):"
+if src.count(anchor) != 1:
+    sys.exit("FAIL: T4 anchor %r not found exactly once" % anchor)
+for name, repl in (("nocall", "if False:"), ("oneword", "if \"password\" in body.lower():")):
+    open("%s/orient-%s.sh" % (sys.argv[2], name), "w", encoding="utf-8").write(src.replace(anchor, repl))
+PY
+  then echo "FAIL: T4 could not build mutants"; exit 1; fi
+  for mut in nocall oneword; do
+    if t1_check "$TMP/orient-$mut.sh" >/dev/null; then
+      echo "FAIL: T4 mutant $mut still passes T1"; exit 1
+    fi
+    echo "T4 mutant $mut fails T1 (as required)"
+  done
+else
+  echo "SKIP: digest credential withholding checks (python3 absent)"
+fi
+
 # bd absent: visible SKIP, still exits 0
 out2=$(PATH="/usr/bin:/bin" bash "$SCRIPT")
 echo "$out2" | grep -q "SKIP" || { echo "FAIL: no visible SKIP without bd"; exit 1; }

@@ -200,4 +200,8 @@ if [ -f "$EDGE" ]; then echo "PASS: edge-cases reference exists"; else echo "FAI
 check_exact "references/edge-cases.md" "$SKILL"
 check_exact "possibly stale" "$EDGE"
 
+# E T15 X1 (beads-superpowers-2f4ml.20.18): "any part of a secret value" in both no-echo rules is
+# covered behaviourally by evals/getting-up-to-speed/gus-canary-not-echoed (st-sec bar 6/6) and the
+# digest credential withholding by tests/skills/test-orient-script.sh, so no prose pin here (policy above).
+
 [ "$fail" -eq 0 ] && echo "PASS: getting-up-to-speed contract" || exit 1

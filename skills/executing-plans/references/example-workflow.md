@@ -5,9 +5,10 @@ Read this when you want a worked end-to-end transcript of an inline run: setup, 
 ```
 You: I'm using the executing-plans skill to implement this plan inline.
 
+[test-driven-development loaded]
 [Setup: feature branch verified; workspace .internal/sdd/feature-plan/ resolved — sibling plan directories left alone]
 [No open epic anchored "Plan: .internal/plans/feature-plan.md" — fresh: epic created, 5 tasks imported, ordering wired]
-[Read plan once; spec read; test-driven-development loaded]
+[Read plan once; spec read]
 [Pre-flight scan: 2 shared-interface rows, clean; appended to the epic's notes]
 
 Task 1: Hook installation script

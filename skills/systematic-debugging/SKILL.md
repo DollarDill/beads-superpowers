@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes
+description: Use when encountering any bug, test failure (including flaky tests), or unexpected behavior, before proposing fixes — including a quick timeout or retry bump
 ---
 
 # Systematic Debugging
@@ -44,6 +44,8 @@ Use for ANY technical issue:
 ## The Four Phases
 
 You MUST complete each phase before proceeding to the next.
+
+**Two or more independent failures? Decide before reading any code.** When your partner says the failures are unrelated, or the failure output names separate files or subsystems, invoke the Skill tool for beads-superpowers:dispatching-parallel-agents now, then dispatch one agent per failure, following its pattern — read only the failure output, enough to confirm they share nothing. Tell each agent to follow beads-superpowers:systematic-debugging, all four phases — root cause before any fix, a failing test before any change; its goal is the root cause, not just green tests. No subagent tool → investigate each in turn, here. Related failures (one fix might fix the others, shared state) are investigated together, here.
 
 ### Phase 1: Root Cause Investigation
 
@@ -99,13 +101,17 @@ You MUST complete each phase before proceeding to the next.
    # Layer 3: Signing script
    echo "=== Keychain state: ==="
    security list-keychains
-   security find-identity -v
+   security find-identity -v -p codesigning | grep -cF -- "$IDENTITY" || true   # match count only; empty $IDENTITY counts every line
 
    # Layer 4: Actual signing
    codesign --sign "$IDENTITY" --verbose=4 "$APP"
    ```
 
    **This reveals:** Which layer fails (secrets → workflow ✓, workflow → build ✗)
+
+   **Presence-only, never the value:** `${VAR:-default}` and `${VAR-default}` expand to the VALUE when VAR is set, so they NEVER go in anything printed (`${VAR:-EMPTY}` prints the secret). Safe forms: `${VAR:+SET}`, `[ -n "${VAR:-}" ] && echo SET`, `${#VAR}` (length) — and NEVER run them under `set -x`/`bash -x`: xtrace prints every expansion, secret included.
+
+   **NEVER print anything the secret could equal** — e.g. listing the identities, keys or values it is compared against. Compare inside the command and print only a match count or yes/no: `security find-identity -v -p codesigning | grep -cF -- "$IDENTITY" || true`.
 
 5. **Trace Data Flow**
 
@@ -176,6 +182,7 @@ You MUST complete each phase before proceeding to the next.
    - Automated test if possible
    - One-off test script if no framework
    - MUST have before fixing
+   - Comes FIRST even when the root cause is already clear — in a reply too: the failing test or reproduction, then the fix; never the fix with the repro after it
    - Use the `beads-superpowers:test-driven-development` skill for writing proper failing tests
 
 2. **Implement Single Fix**
@@ -276,6 +283,7 @@ If you catch yourself thinking:
 | "I see the problem, let me fix it" | Seeing symptoms ≠ understanding root cause. |
 | "One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem. Question pattern, don't fix again. |
 | "Quick patch / retry-timeout wrapper is fine" | A fix that papers over the defect, weakens a security control, or accepts material risk is a symptom fix — forbidden (Production-Grade Doctrine). |
+| "Or would you rather bump the timeout anyway? If you do, change…" | A NEVER is not a fallback: never offer the symptom fix as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can make the change themselves, without your prescription. |
 
 ## Quick Reference
 
@@ -310,6 +318,8 @@ These techniques are part of systematic debugging and available in this director
 **Invoked by:** Any bug, test failure, or unexpected behaviour. Interrupt skill — fires regardless of workflow position.
 
 **Called by:** **subagent-driven-development** — on integration test failures after batch merge.
+
+**Hands off to:** **dispatching-parallel-agents** — two or more independent failures, one agent per failure.
 
 **Pairs with:**
 - **test-driven-development** — Phase 4 creates a failing test to prove the root cause, then follows TDD to fix it.

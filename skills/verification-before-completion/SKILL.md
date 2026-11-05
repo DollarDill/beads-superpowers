@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always
+description: Use when about to claim work is complete, fixed, or passing, or to close a bead or mark a task done — including when you cannot run commands yourself — before committing or creating PRs
 ---
 
 # Verification Before Completion
@@ -72,9 +72,9 @@ When a skill **files a bead for discovered/follow-up work** (not planned work), 
 
 ## If Verification Cannot Run
 
-When no verification command exists (no test suite, CI down, external dependency unavailable):
+When verification cannot run — no verification command exists, or you cannot run it (no test suite, CI down, external dependency unavailable, no shell in this session):
 
-1. **Record the gap:** `bd note <id> "verification blocked: <reason>"`
+1. **Record the gap instead of closing:** say in your reply that verification could not run and give the exact command that would verify, then `bd note <id> "verification blocked: <reason>"` (e.g. `"verification blocked: no shell in this session"`). With no shell, hand your partner that `bd note` line — never a `bd close` for a result you have not seen.
 2. **Create a blocker:** `bd create "Set up verification for <feature>" -t task` and `bd dep add <current-task> <new-task>`
 3. **Document partial verification:** Note what WAS verifiable (e.g., "linter passes, manual smoke test done, but no automated test suite exists")
 4. **Never silently skip:** A bead closed without verification evidence AND without a documented gap is worse than a bead left open
