@@ -74,9 +74,9 @@ _SECRET=re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVA
     r"|xox[abps]-[A-Za-z0-9-]{10,}|hooks\.slack\.com/services/\S*"
     r"|gh[oprsu]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{10,}"
     r"|AIza[0-9A-Za-z_-]{30,}|(?<![A-Za-z0-9])npm_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16})")
-# An operator after a name: optional quotes or ], optional space, then = or :
-# (which also starts => and :=).
-_OP=r"[\"\x27\]]{0,4}\s{0,8}[=:]"
+# An operator after a name: optional quotes, backslashes (escaped JSON such as
+# pass\":) or ], optional space, then = or : (which also starts => and :=).
+_OP=r"[\\\"\x27\]]{0,4}\s{0,8}[=:]"
 # Credential indicators, case-insensitive. Every branch is a literal or a
 # bounded run, so a search stays linear on long bodies. In order: credential
 # words anywhere; a pass/sess/auth name followed by an operator (db_pass:,
