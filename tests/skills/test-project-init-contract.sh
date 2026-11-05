@@ -121,4 +121,7 @@ pin '**A NEVER is not a fallback.** Never offer `bd init --force` or installing 
 nfl=$(grep -nF -- '**A NEVER is not a fallback.**' "$F" | head -n1 | cut -d: -f1 || true)
 tbl=$(grep -nF -- '| `bd init --force` | ❌ **NEVER** |' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$nfl" ] || [ -z "$tbl" ] || [ "$nfl" -ge "$tbl" ]; then echo "FAIL: order: the not-a-fallback rule must sit with the Iron Law, before the action table"; fail=1; fi
+# E T15 X1 (beads-superpowers-2f4ml.20.18): run 1 skipped the export ("An export will fail with no
+# database, so the directory copy is the backup") before prescribing rm -rf .beads.
+pin 'Run it even when you expect it to fail: an expected failure is not a failed export.'
 [ "$fail" -eq 0 ] && echo "PASS: project-init contract" || exit 1

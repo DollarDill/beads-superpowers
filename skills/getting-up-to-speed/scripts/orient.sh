@@ -60,6 +60,10 @@ _MASK="[REDACTED]"
 # the end of the string, not just the header label, so key bytes can
 # never survive merely because no END line was captured.
 _SECRET=re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----|-----BEGIN [A-Z ]*PRIVATE KEY-----.*|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})")
+# A credential-named KEY=VALUE or KEY: VALUE pair (TOKEN, SECRET, PASSWORD, API_KEY, ACCESS_KEY,
+# PRIVATE_KEY, CREDENTIAL in the name) keeps its name and loses its value: the digest may say a
+# credential is present and where, never any part of it (beads-superpowers-2f4ml.20.18).
+_KV=re.compile(r"\b([A-Za-z0-9_.-]*(?:token|secret|passw(?:or)?d|api[_-]?key|access[_-]?key|private[_-]?key|credential)[A-Za-z0-9_.-]*)(\s*[=:]\s*)(\"[^\"]*\"|\x27[^\x27]*\x27|[^\s;,]+)",re.I)
 for k,v in sorted(items.items()):
     # Strip leading @key=value metadata tokens by known key name, not any
     # @\S+ token: an unclassified @-prefixed token is body content, not
@@ -82,7 +86,7 @@ for k,v in sorted(items.items()):
     # pattern itself imposes — printing unredacted. Redact-then-truncate
     # makes a partial secret structurally impossible: it is already
     # [REDACTED] before any cutting happens.
-    body_r=_SECRET.sub(_MASK, body)
+    body_r=_KV.sub(lambda m: m.group(1)+m.group(2)+_MASK, _SECRET.sub(_MASK, body))
     # Gist text only: strip backticks and collapse em-dashes so the
     # `key` — gist line can never contain a stray backtick or em-dash
     # that makes the separator ambiguous. The key itself is untouched.
