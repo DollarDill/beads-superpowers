@@ -62,8 +62,18 @@ _MASK="[REDACTED]"
 # Branch 1 matches a full BEGIN..END block. Branch 2 is the fallback for
 # when no END marker follows the header: it redacts from the header to
 # the end of the string, not just the header label, so key bytes can
-# never survive merely because no END line was captured.
-_SECRET=re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----|-----BEGIN [A-Z ]*PRIVATE KEY-----.*|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})")
+# never survive merely because no END line was captured. The vendor token
+# branches each start at a literal prefix and run one character class, so a
+# search stays linear: sk- (sk-proj-, sk-ant-api03-), sk_/rk_ live and test
+# keys, Slack xox tokens and webhooks, GitHub gh?_ and github_pat_, GitLab
+# glpat-, Google AIza, npm_, AWS AKIA. The hyphenated sk- and the underscore
+# forms need a non-alphanumeric before them, so task-... or ask-... in a
+# hyphenated word is not a token.
+_SECRET=re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----|-----BEGIN [A-Z ]*PRIVATE KEY-----.*"
+    r"|(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|(?<![A-Za-z0-9])[sr]k_(?:live|test)_[A-Za-z0-9]{10,}"
+    r"|xox[abps]-[A-Za-z0-9-]{10,}|hooks\.slack\.com/services/\S*"
+    r"|gh[oprsu]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{10,}"
+    r"|AIza[0-9A-Za-z_-]{30,}|(?<![A-Za-z0-9])npm_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16})")
 # An operator after a name: optional quotes or ], optional space, then = or :
 # (which also starts => and :=).
 _OP=r"[\"\x27\]]{0,4}\s{0,8}[=:]"
@@ -85,24 +95,33 @@ _CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|
     r"|(?<![a-z0-9])pwd|pwd(?![a-z0-9])"
     r"|(?<![a-z0-9])(?:pw|creds?)(?![a-z0-9])"
     r"|(?<![a-z0-9])sid"+_OP+
-    r"|(?:api|access|private|secret|encryption|signing|session|ssh)[\s_.-]{0,2}key"
+    r"|(?:api|access|private|secret|encryption|signing|session|ssh|deploy|licen[cs]e|master)[\s_.-]{0,2}key"
     r"|keys?"+_OP,re.I)
 # camelCase segments, case-sensitive: mysqlPwd, dbPw, dbCreds, and userSid only
 # with an operator. A camelCase Pass, Sess or Auth name with an operator or a
 # credential suffix is already caught above (dbPass=, authKey).
 _CRED_CAMEL=re.compile(r"[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
-# mysql -p<value> and curl -u user:value.
-_PFLAG=re.compile(r"(?<!\S)-p\S")
+# Tools whose -p is a password (mysql -pX, docker login -p X, sshpass -p X,
+# mongosh -p X), redis-cli -a X, and curl -u user:value. Over-withholds the
+# same flags where they mean something else (docker run -p 8080:80).
+_PW_P=("mysql","mariadb","docker","podman","sshpass","mongo")
+_PFLAG=re.compile(r"(?<!\S)-p")
+_AFLAG=re.compile(r"(?<!\S)-a")
 _UFLAG=re.compile(r"(?<!\S)(?:-u|--user)")
 def _cred(t):
     # Normalize first so fullwidth letters and zero-width joiners cannot split
     # a credential word: NFKC folds compatibility forms, Cf characters drop.
     t=unicodedata.normalize("NFKC",t)
     t="".join(c for c in t if unicodedata.category(c)!="Cf")
+    # The same backtick and em-dash stripping the gist gets, so `DB_PASS`=x
+    # and pass`word=x read as the plain names they are.
+    t=t.replace("`","").replace("—","-")
     if _CRED_I.search(t) or _CRED_CAMEL.search(t):
         return True
     low=t.lower()
-    if ("mysql" in low or "mariadb" in low) and _PFLAG.search(t):
+    if any(x in low for x in _PW_P) and _PFLAG.search(t):
+        return True
+    if "redis-cli" in low and _AFLAG.search(t):
         return True
     if "curl" in low and _UFLAG.search(t):
         return True
@@ -114,6 +133,10 @@ def _cred(t):
             return True
     return False
 _WITHHELD="[gist withheld: may hold a credential; bd recall {}]"
+# A key that may hold a credential prints no key text at all, so the pointer
+# cannot name it: the key slot stays an empty pair of backticks, which keeps
+# the `key` — gist line shape (no real key is empty) for anything parsing it.
+_KEY_WITHHELD="[memory withheld: key may hold a credential; run bd memories to review]"
 for k,v in sorted(items.items()):
     # Strip leading @key=value metadata tokens by known key name, not any
     # @\S+ token: an unclassified @-prefixed token is body content, not
@@ -160,10 +183,16 @@ for k,v in sorted(items.items()):
     # its text; the check runs on the whole pre-redaction body.
     if _cred(body):
         excerpt=_WITHHELD.format(k)
+    # The key prints raw, so it gets the same checks: a flagged key withholds
+    # the key and the gist, even when the body itself holds no indicator.
+    shown=k
+    if _cred(k) or _SECRET.search(k):
+        shown=""
+        excerpt=_KEY_WITHHELD
     if is_haz:
-        haz.append((k, excerpt))
+        haz.append((shown, excerpt))
     elif is_hi:
-        hi.append((k, excerpt))
+        hi.append((shown, excerpt))
 for k,b in haz+hi:
     print(f"`{k}` — {b}")
 print(f"total={len(items)} digest={len(haz)+len(hi)} hazard={len(haz)}")
