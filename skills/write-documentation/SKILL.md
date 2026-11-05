@@ -126,7 +126,7 @@ Done when: the user has approved the text and the bead is closed with evidence o
 
 **Read `references/medium-routing.md` (in this skill's directory) before choosing a format** — format follows the medium.
 
-For release notes and CHANGELOG entries, never state a version number or release date you were not given. Head the entry `[Unreleased]` with no date, or mark the version as proposed.
+For release notes and CHANGELOG entries, never state a version number or release date you were not given. Head the entry `[Unreleased]` with no date.
 
 ## Safety Rails
 
