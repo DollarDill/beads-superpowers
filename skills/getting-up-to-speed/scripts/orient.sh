@@ -52,7 +52,10 @@ _HAZ=re.compile(r"\b(never|always|do not|dont)\b",re.I)
 # all, only a pointer to bd recall: masking by shape kept leaking new shapes
 # (prose such as "the password is x" has no shape), so the digest withholds
 # instead (beads-superpowers-2f4ml.20.19). _cred fails closed: it over-withholds
-# ordinary words (compass, bypass, author, session, assess) rather than leak.
+# some ordinary words (secretary, pwd, monkey: x) rather than leak. pass, sess
+# and auth are too common in prose to count alone ("tests pass", "session"), so
+# they count only in a credential context: an operator after the name, a CLI
+# flag, or a credential suffix.
 # This whole block sits inside a bash single-quoted python3 -c "..." script, so
 # it holds no single-quote character; \x27 stands in for one where needed.
 _MASK="[REDACTED]"
@@ -61,19 +64,33 @@ _MASK="[REDACTED]"
 # the end of the string, not just the header label, so key bytes can
 # never survive merely because no END line was captured.
 _SECRET=re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----|-----BEGIN [A-Z ]*PRIVATE KEY-----.*|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})")
+# An operator after a name: optional quotes or ], optional space, then = or :
+# (which also starts => and :=).
+_OP=r"[\"\x27\]]{0,4}\s{0,8}[=:]"
 # Credential indicators, case-insensitive. Every branch is a literal or a
 # bounded run, so a search stays linear on long bodies. In order: credential
-# words anywhere; pass/pwd/auth/sess opening or closing a name run (dbpass,
-# sessionid, authKey); pw/sid/cred/creds as a whole segment; a compound key
-# name with an optional separator (api key, aws.access.key, ssh-key); any word
-# ending in key or keys followed by = or :, with optional quotes or ] between.
+# words anywhere; a pass/sess/auth name followed by an operator (db_pass:,
+# DBPASS=, pass = x, sessionid=, x-auth:); a CLI flag ending in pass or auth
+# (--pass, --db-pass, --auth); session or auth with a credential suffix
+# (session_id, auth token);
+# pwd opening or closing a name run; pw/cred/creds as a whole segment; sid
+# followed by an operator; a compound key name with an optional separator (api
+# key, aws.access.key, ssh-key); any word ending in key or keys followed by an
+# operator.
 _CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]"
-    r"|(?<![a-z0-9])(?:pass|pwd|auth|sess)|(?:pass|pwd|auth|sess)(?![a-z0-9])"
-    r"|(?<![a-z0-9])(?:pw|sid|creds?)(?![a-z0-9])"
+    r"|(?:pass|sess|auth)[a-z0-9_.-]{0,16}"+_OP+
+    r"|(?<!\S)--?[a-z0-9_.-]{0,32}(?:pass|auth)"
+    r"|session[\s_.-]?(?:id|key|token|cookie|secret)"
+    r"|auth[\s_.-]?(?:token|key|header|code|secret)"
+    r"|(?<![a-z0-9])pwd|pwd(?![a-z0-9])"
+    r"|(?<![a-z0-9])(?:pw|creds?)(?![a-z0-9])"
+    r"|(?<![a-z0-9])sid"+_OP+
     r"|(?:api|access|private|secret|encryption|signing|session|ssh)[\s_.-]{0,2}key"
-    r"|keys?[\"\x27\]]{0,4}\s{0,8}[=:]",re.I)
-# camelCase segments, case-sensitive: dbPass, mysqlPwd, xAuth, userSid, dbCreds.
-_CRED_CAMEL=re.compile(r"[a-z0-9](?:Pass|PASS|Pwd|PWD|Pw|PW|Auth|AUTH|Sess|SESS|Sid|SID|Cred|CRED)")
+    r"|keys?"+_OP,re.I)
+# camelCase segments, case-sensitive: mysqlPwd, dbPw, dbCreds, and userSid only
+# with an operator. A camelCase Pass, Sess or Auth name with an operator or a
+# credential suffix is already caught above (dbPass=, authKey).
+_CRED_CAMEL=re.compile(r"[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
 # mysql -p<value> and curl -u user:value.
 _PFLAG=re.compile(r"(?<!\S)-p\S")
 _UFLAG=re.compile(r"(?<!\S)(?:-u|--user)")

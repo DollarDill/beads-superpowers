@@ -135,6 +135,32 @@ total=8 digest=7 hazard=5
     echo "FAIL: T2 non-credential digest changed from bbeac1c output"; diff <(printf '%s\n' "$t2want") <(printf '%s\n' "$t2out"); exit 1
   fi
 
+  # (T2b) pass, sess and auth count only in a credential context: ordinary prose that uses them
+  # (tests pass, session, author, bypass, passing) prints its gist unchanged.
+  fake_bd "$TMP/bin-t2b"
+  cat > "$TMP/bin-t2b/mem.json" <<'JSON'
+{
+"p-tests": "@salience=4 tests pass on main",
+"p-session": "@salience=4 every session ends with land the plane",
+"p-author": "@salience=4 the author of ADR-0049",
+"p-bypass": "@salience=4 bypass the cache",
+"p-passing": "@salience=4 passing suite"
+}
+JSON
+  t2bout=$(PATH="$TMP/bin-t2b:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  t2bwant='== memories ==
+`p-author` — the author of ADR-0049
+`p-bypass` — bypass the cache
+`p-passing` — passing suite
+`p-session` — every session ends with land the plane
+`p-tests` — tests pass on main
+total=5 digest=5 hazard=0
+== handoff =='
+  if [ "$t2bout" != "$t2bwant" ]; then
+    echo "FAIL: T2b ordinary pass/sess/auth prose was withheld or changed"; diff <(printf '%s\n' "$t2bwant") <(printf '%s\n' "$t2bout"); exit 1
+  fi
+
   # (T3) Linear time: 32 KB bodies finish in under 2 s each. Timed and compared in Python, so a
   # comma-decimal locale cannot make the comparison vacuous; a crash fails on the missing total= line.
   fake_bd "$TMP/bin-t3"
