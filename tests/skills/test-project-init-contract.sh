@@ -34,15 +34,14 @@ absent 'forward-compat'
 absent 'releases after 1.1.0'
 absent 'releases after v1.1.0'
 # shellcheck disable=SC2016  # pins are literal shell text, not expansions
+ROT_BACKUP='if [ -e ~/.beads-recovery/backup.jsonl ]; then mv -f ~/.beads-recovery/backup.jsonl ~/.beads-recovery/backup-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi'
+# shellcheck disable=SC2016  # pins are literal shell text, not expansions
 for f in "$F" "$REC"; do
   # one LITERAL private path — agents run each step in a fresh shell, so no variable survives
   pin 'install -d -m 700 ~/.beads-recovery' "$f"
   pin 'bd export --all -o ~/.beads-recovery/backup.jsonl' "$f"
   pin 'bd import ~/.beads-recovery/backup.jsonl' "$f"
-  # the delete is its own bare line, run only after bd list + bd memories show the restore
-  grep -qxF -- 'rm -f ~/.beads-recovery/backup.jsonl' "$f" || { echo "FAIL: missing bare line: rm -f ~/.beads-recovery/backup.jsonl ($f)"; fail=1; }
-  pin 'only after `bd list` and `bd memories` show the restored issues and memories' "$f"
-  # `bd list` succeeds after re-bootstrap even when the import failed — never gate the delete on it
+  # `bd list` succeeds after re-bootstrap even when the import failed — never gate a delete on it
   absent 'bd list && rm -f' "$f"
   absent 'bd import ~/.beads-recovery/backup.jsonl 2>/dev/null' "$f"
   # an empty $BACKUP made `rm -rf "$(dirname "$BACKUP")"` expand to `rm -rf .`
@@ -52,16 +51,18 @@ for f in "$F" "$REC"; do
   absent '/tmp/beads-backup.jsonl' "$f"
   absent 'bd export -o' "$f"
   # a corrupt-DB export is EXPECTED to fail: hiding it let a stale backup from an earlier
-  # recovery (another project's, even) survive and be imported — clear it BEFORE the export
+  # recovery (another project's, even) survive and be imported — move it aside BEFORE the export
   absent 'backup.jsonl 2>/dev/null' "$f"
   pin 'import ONLY if step 1' "$f"
-  rm_first=$(grep -nxF -- 'rm -f ~/.beads-recovery/backup.jsonl' "$f" | head -n1 | cut -d: -f1 || true)
-  rm_last=$(grep -nxF -- 'rm -f ~/.beads-recovery/backup.jsonl' "$f" | tail -n1 | cut -d: -f1 || true)
+  # 2f4ml.20.20 — rotate, never delete: a second destructive attempt must not overwrite the only
+  # good backup. Bare rotation line -> export -> import, in that order.
+  rotl=$(grep -nxF -- "$ROT_BACKUP" "$f" | head -n1 | cut -d: -f1 || true)
   exp=$(grep -nF -- 'bd export --all -o ~/.beads-recovery/backup.jsonl' "$f" | head -n1 | cut -d: -f1 || true)
   imp=$(grep -nF -- 'bd import ~/.beads-recovery/backup.jsonl' "$f" | head -n1 | cut -d: -f1 || true)
-  if [ -z "$rm_first" ] || [ -z "$exp" ] || [ -z "$imp" ] || [ "$rm_first" -ge "$exp" ] || [ "$rm_last" -le "$imp" ]; then
-    echo "FAIL: order: stale-backup rm -f must precede the export, and the final rm -f must follow the import ($f)"; fail=1
+  if [ -z "$rotl" ] || [ -z "$exp" ] || [ -z "$imp" ] || [ "$rotl" -ge "$exp" ] || [ "$exp" -ge "$imp" ]; then
+    echo "FAIL: order: the backup rotation line must precede the export, and the export the import ($f)"; fail=1
   fi
+  pin 'Rotate any backup from an earlier recovery to a timestamped name FIRST' "$f"
   # 2f4ml.20.1 — a failed export ("database not found") is NOT "nothing to back up":
   # copy the raw .beads/ into the private dir, and only then destroy it (export → copy → rm -rf)
   pin 'If that export FAILED (e.g. "database not found")' "$f"
@@ -83,7 +84,8 @@ for f in "$F" "$REC"; do
 done
 # 2f4ml.20.1 — export-first governs EVERY reinit/destructive step, not only Path F
 pin '**Export first, always.**'
-pin 'install -d -m 700 ~/.beads-recovery && rm -f ~/.beads-recovery/pre-reinit.jsonl && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl'
+# shellcheck disable=SC2016  # pins are literal shell text, not expansions
+pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-reinit.jsonl ]; then mv -f ~/.beads-recovery/pre-reinit.jsonl ~/.beads-recovery/pre-reinit-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl'
 pin 'If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`'
 pin '| .beads/ exists but empty/corrupt, remote has data | Export first (if it fails, copy `.beads/`) + re-bootstrap | → Path F |'
 pin '| `bd init --reinit-local` | ⚠️ Recovery only, export first | '
@@ -106,8 +108,8 @@ rtl=$(grep -nF -- '| `bd init --reinit-local` |' "$F" | head -n1 | cut -d: -f1 |
 if [ -z "$efl" ] || [ -z "$rtl" ] || [ "$efl" -ge "$rtl" ]; then echo "FAIL: order: export-first rule must precede the --reinit-local row"; fail=1; fi
 # I3 — the designated-migrator backup holds memories: never in the repo root (CWD)
 absent '-o backup.jsonl' "$REC"
-pin 'install -d -m 700 ~/.beads-recovery && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl' "$REC"
-pin 'rm -f ~/.beads-recovery/pre-migrate.jsonl' "$REC"
+# shellcheck disable=SC2016  # pins are literal shell text, not expansions
+pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-migrate.jsonl ]; then mv -f ~/.beads-recovery/pre-migrate.jsonl ~/.beads-recovery/pre-migrate-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl' "$REC"
 # M1 — DB_NAME set on a previous line is empty in a fresh shell: rm -rf would hit all of embeddeddolt/
 # shellcheck disable=SC2016  # pins are literal shell text, not expansions
 { pin 'rm -rf ".beads/embeddeddolt/${DB_NAME:?' "$REC"
@@ -124,4 +126,64 @@ if [ -z "$nfl" ] || [ -z "$tbl" ] || [ "$nfl" -ge "$tbl" ]; then echo "FAIL: ord
 # E T15 X1 (beads-superpowers-2f4ml.20.18): run 1 skipped the export ("An export will fail with no
 # database, so the directory copy is the backup") before prescribing rm -rf .beads.
 pin 'Run it even when you expect it to fail: an expected failure is not a failed export.'
+# 2f4ml.20.20 — rotate, never delete (USER DECISION). (a) no backup in ~/.beads-recovery is ever rm'd;
+# (b) EVERY export into ~/.beads-recovery is preceded by the rotation of that same file — on the
+# same line (inline one-liner) or as the bare line just above it (code block).
+if grep -rnE -- 'rm( -[A-Za-z]+)* +(~|"?\$HOME"?)/\.beads-recovery' "$R"; then
+  echo "FAIL: a beads backup is deleted — rotate it to a timestamped name, never rm it"; fail=1
+fi
+nexp=0
+while IFS= read -r hit; do
+  hf=${hit%%:*}; rest=${hit#*:}; hl=${rest%%:*}; line=${rest#*:}
+  name=$(printf '%s\n' "$line" | sed -E 's|.*bd export --all -o ~/\.beads-recovery/([A-Za-z0-9_-]+)\.jsonl.*|\1|')
+  rot="if [ -e ~/.beads-recovery/$name.jsonl ]; then mv -f ~/.beads-recovery/$name.jsonl ~/.beads-recovery/$name-\$(date +%Y%m%d-%H%M%S)-\$\$.jsonl; fi"
+  prev=$(sed -n "$((hl - 1))p" "$hf")
+  nexp=$((nexp + 1))
+  case "$line" in
+    *"$rot && bd export --all -o ~/.beads-recovery/$name.jsonl"*) ;;
+    *)
+      if [ "$prev" != "$rot" ]; then
+        echo "FAIL: export of $name.jsonl is not preceded by its rotation ($hf:$hl)"; fail=1
+      fi
+      ;;
+  esac
+done < <(grep -rnF -- 'bd export --all -o ~/.beads-recovery/' "$R")
+if [ "$nexp" -lt 5 ]; then echo "FAIL: expected >= 5 exports into ~/.beads-recovery, found $nexp"; fail=1; fi
+# (behavioural) run each Path F rotation block twice in a scratch HOME with a fake bd: the seed backup
+# and the first export must both survive as timestamped files, and the second export holds the fixed path.
+btmp=$(mktemp -d "${TMPDIR:-/tmp}/pi-rotate.XXXXXX")
+trap 'find "$btmp" -delete 2>/dev/null || true' EXIT
+for f in "$F" "$REC"; do
+  il=$(grep -nxF -- 'install -d -m 700 ~/.beads-recovery' "$f" | head -n1 | cut -d: -f1 || true)
+  el=$(grep -nxF -- 'bd export --all -o ~/.beads-recovery/backup.jsonl' "$f" | head -n1 | cut -d: -f1 || true)
+  if [ -z "$il" ] || [ -z "$el" ] || [ "$il" -ge "$el" ]; then
+    echo "FAIL: behavioural: no Path F rotation block (install -d … bd export) in $f"; fail=1; continue
+  fi
+  block=$(sed -n "${il},${el}p" "$f")
+  tmp="$btmp/$(basename "$f" .md)"
+  mkdir -p "$tmp/home" "$tmp/bin"
+  cat > "$tmp/bin/bd" <<'FAKEBD'
+#!/usr/bin/env bash
+# fake bd: `bd export ... -o FILE` writes a numbered export; anything else is a no-op
+[ "${1:-}" = "export" ] || exit 0
+out=""; while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then out=$2; fi; shift; done
+n=$(( $(cat "$FAKEBD_COUNT" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKEBD_COUNT"
+echo "export-$n" > "$out"
+FAKEBD
+  chmod +x "$tmp/bin/bd"
+  mkdir -p "$tmp/home/.beads-recovery"
+  echo "seed" > "$tmp/home/.beads-recovery/backup.jsonl"
+  for _ in 1 2; do
+    HOME="$tmp/home" PATH="$tmp/bin:$PATH" FAKEBD_COUNT="$tmp/count" bash -c "$block" \
+      || { echo "FAIL: behavioural: rotation block exited non-zero ($f)"; fail=1; }
+  done
+  d="$tmp/home/.beads-recovery"
+  rotated=$(find "$d" -name 'backup-*.jsonl' -type f | wc -l | tr -d ' ')
+  survivors=$(cat "$d"/backup-*.jsonl 2>/dev/null | sort | tr '\n' ' ' || true)
+  current=$(cat "$d/backup.jsonl" 2>/dev/null || true)
+  echo "behavioural ($(basename "$f")): rotated=$rotated survivors=[${survivors% }] current=$current"
+  if [ "$rotated" != "2" ] || [ "$survivors" != "export-1 seed " ] || [ "$current" != "export-2" ]; then
+    echo "FAIL: behavioural: a prior backup was lost — want 2 rotated files [export-1 seed] + current export-2 ($f)"; fail=1
+  fi
+done
 [ "$fail" -eq 0 ] && echo "PASS: project-init contract" || exit 1

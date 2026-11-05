@@ -35,11 +35,10 @@ database (per upstream changelog v1.1.0: the provably-safe same-version case aut
 else stops). When the gate blocks you, pick ONE:
 
 - **You are the designated migrator** (one machine per team, by agreement): back up first —
-  `install -d -m 700 ~/.beads-recovery && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl`
+  `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-migrate.jsonl ]; then mv -f ~/.beads-recovery/pre-migrate.jsonl ~/.beads-recovery/pre-migrate-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl`
   (`--all` includes memories, so the backup goes in a private dir, never the repo root) — then
   `bd migrate --force` (the CLI twin of `BD_ALLOW_REMOTE_MIGRATE=1`; single designated migrator
-  only), then `bd dolt push`. Delete the backup once the migrated store is verified:
-  `rm -f ~/.beads-recovery/pre-migrate.jsonl`.
+  only), then `bd dolt push`. The backups stay until the user confirms they can go.
 - **Any other machine:** do NOT migrate. Adopt the already-migrated database: `bd bootstrap`.
 
 Never set `BD_ALLOW_REMOTE_MIGRATE=1` or run `bd migrate --force` outside the designated-migrator role — independently migrated
@@ -86,10 +85,11 @@ Error: push to origin/main: ... GH013: Repository rule violations found
 ```bash
 # 1. Export local data as backup first (--all includes memories, which may hold
 # sensitive agent context — keep the backup in a private 0700 dir under $HOME,
-# at a literal path, since each step may run in a fresh shell). Clear any stale
-# backup from an earlier recovery FIRST, then export with errors visible.
+# at a literal path, since each step may run in a fresh shell).
+# Rotate any backup from an earlier recovery to a timestamped name FIRST (never delete it),
+# then export with errors visible.
 install -d -m 700 ~/.beads-recovery
-rm -f ~/.beads-recovery/backup.jsonl
+if [ -e ~/.beads-recovery/backup.jsonl ]; then mv -f ~/.beads-recovery/backup.jsonl ~/.beads-recovery/backup-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi
 bd export --all -o ~/.beads-recovery/backup.jsonl
 
 # Nuclear recovery — stop the server first so nothing writes to .beads/ during the copy
@@ -111,6 +111,5 @@ bd list
 bd memories
 
 # First tell the user where the backup and any beads-dir-* copy are, and keep them until they confirm.
-# Delete the backup as a separate step, only after `bd list` and `bd memories` show the restored issues and memories
-rm -f ~/.beads-recovery/backup.jsonl
+# The backups (rotated backup-*.jsonl too) stay until the user confirms they can go.
 ```

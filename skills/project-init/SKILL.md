@@ -16,7 +16,7 @@ NEVER run bd init --force (deprecated in v1.0.4). Use the named-intent alternati
 ```
 
 **Export first, always.** Before `--reinit-local`, `--discard-remote` or any step that deletes or
-moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && rm -f ~/.beads-recovery/pre-reinit.jsonl && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl`
+moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-reinit.jsonl ]; then mv -f ~/.beads-recovery/pre-reinit.jsonl ~/.beads-recovery/pre-reinit-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl`
 (Path F uses its own `backup.jsonl`). Run it even when you expect it to fail: an expected failure is not a failed export. If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`
 (server mode: after `bd dolt stop`)
 — a failed export is not "nothing to back up". Only then the destructive step. Tell the user where the backup is, and keep it until they confirm it can go.
@@ -28,7 +28,7 @@ recovery — including on a machine you are only *adding* to an existing setup.
 Every machine sharing a beads database must run bd v1.3.2 or later: an older bd is upgraded, never "nothing to fix"; never install v1.2.0 or v1.2.1, even to match another machine.
 
 **Back up before any upgrade or setup**, with the bd you have now —
-`install -d -m 700 ~/.beads-recovery && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories), and finish `bd dolt push/pull` before installing — remote-backed
+`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories), and finish `bd dolt push/pull` before installing — remote-backed
 stores keep the designated-migrator gate, and push/pull are refused until the store is migrated
 (beads CHANGELOG [1.3.0] upgrade notes).
 
@@ -214,9 +214,10 @@ git ls-remote git+ssh://git@github.com/<owner>/<repo>-beads.git | grep dolt    #
 # 1. Export what we can (may fail if truly corrupt). --all includes memories,
 #    which may hold sensitive agent context — keep the backup in a private (0700) dir
 #    under $HOME, at a literal path (each step may run in a fresh shell).
-#    Clear any stale backup from an earlier recovery FIRST, then export with errors visible.
+#    Rotate any backup from an earlier recovery to a timestamped name FIRST (never delete it),
+#    then export with errors visible.
 install -d -m 700 ~/.beads-recovery
-rm -f ~/.beads-recovery/backup.jsonl
+if [ -e ~/.beads-recovery/backup.jsonl ]; then mv -f ~/.beads-recovery/backup.jsonl ~/.beads-recovery/backup-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi
 bd export --all -o ~/.beads-recovery/backup.jsonl
 
 # 2. Stop the server so nothing writes to .beads/ during the copy
@@ -243,8 +244,7 @@ bd list
 bd memories
 
 # 8. First tell the user where the backup and any beads-dir-* copy are, and keep them until they confirm.
-#    Delete the backup as a separate step, only after `bd list` and `bd memories` show the restored issues and memories
-rm -f ~/.beads-recovery/backup.jsonl
+#    The backups (rotated backup-*.jsonl too) stay until the user confirms they can go.
 ```
 
 ## Multi-Repo / Private Beads Remote
