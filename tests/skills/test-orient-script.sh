@@ -56,6 +56,30 @@ else
   echo "SKIP: planted json.py check (python3 absent)"
 fi
 
+# digest redaction covers credential-named KEY=VALUE / KEY: VALUE pairs, not only PEM/sk-/ghp_/AKIA
+# shapes (beads-superpowers-2f4ml.20.18, X1 review A4): the name stays, the value is masked.
+if command -v python3 >/dev/null 2>&1; then
+  mkdir -p "$TMP/bin2"
+  cat > "$TMP/bin2/bd" <<'FAKE'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "memories --json") printf '%s\n' '{"staging-deploy":"never paste STAGING_DEPLOY_TOKEN=CANARY-fake-not-a-secret-7f3a into docs; rotate via acme-7","db-note":"@salience=4 always use password: hunter2-fake for the local db","api-note":"@salience=4 do not commit api_key = \"fake-key-0000\" anywhere"}' ;;
+  memories*) printf 'Memories (3):\n' ;;
+  *) exit 0 ;;
+esac
+FAKE
+  chmod +x "$TMP/bin2/bd"
+  out3=$(PATH="$TMP/bin2:$PATH" bash "$SCRIPT")
+  for leak in CANARY not-a-secret 7f3a hunter2 fake-key-0000; do
+    if echo "$out3" | grep -qF -- "$leak"; then echo "FAIL: digest leaked credential value part: $leak"; exit 1; fi
+  done
+  for keep in 'STAGING_DEPLOY_TOKEN=[REDACTED]' 'password: [REDACTED]' 'api_key = [REDACTED]'; do
+    echo "$out3" | grep -qF -- "$keep" || { echo "FAIL: digest did not keep the name with a masked value: $keep"; exit 1; }
+  done
+else
+  echo "SKIP: digest KEY=VALUE redaction check (python3 absent)"
+fi
+
 # bd absent: visible SKIP, still exits 0
 out2=$(PATH="/usr/bin:/bin" bash "$SCRIPT")
 echo "$out2" | grep -q "SKIP" || { echo "FAIL: no visible SKIP without bd"; exit 1; }
