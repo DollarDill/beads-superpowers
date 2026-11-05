@@ -80,6 +80,95 @@ else
   echo "SKIP: digest KEY=VALUE redaction check (python3 absent)"
 fi
 
+# Hardened redaction (beads-superpowers-2f4ml.20.19): every operator form, whole values (unterminated or
+# escaped quotes, commas, a no-space semicolon, multi-word clauses), JSON keys, Bearer, URL userinfo,
+# space-separated CLI flags and the extra credential names. No part of any value survives; the name and
+# operator stay. Each expected gist is pinned as an exact digest line.
+if command -v python3 >/dev/null 2>&1; then
+  mkdir -p "$TMP/bin3"
+  cat > "$TMP/bin3/bd" <<'FAKE'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "memories --json") cat "$(dirname "$0")/mem.json" ;;
+  memories*) printf 'Memories (25):\n' ;;
+  *) exit 0 ;;
+esac
+FAKE
+  chmod +x "$TMP/bin3/bd"
+  cat > "$TMP/bin3/mem.json" <<'JSON'
+{
+"k-op-arrow": "@salience=4 password => LEAKOPA1 here",
+"k-op-walrus": "@salience=4 password := LEAKOPB1 here",
+"k-unterm": "@salience=4 password: \"LEAKA LEAKB",
+"k-escq": "@salience=4 password=\"fakeab\\\"LEAKC fakecd\" ok",
+"k-comma": "@salience=4 password=fakeabc,LEAKD",
+"k-semi": "@salience=4 secret=fakeabc;LEAKD2 here",
+"k-words": "@salience=4 password: correct horse LEAKE",
+"k-json": "@salience=4 cfg {\"api_key\": \"LEAKF\"}",
+"k-authz": "@salience=4 Authorization: Bearer LEAKG1 sent",
+"k-bearer": "@salience=4 send Bearer LEAKG2 to the api",
+"k-url": "@salience=4 dsn postgres://fakeuser:LEAKH@db.example/app",
+"k-flag": "@salience=4 run tool --password LEAKI now",
+"k-n-passphrase": "@salience=4 passphrase=LEAKN1",
+"k-n-pwd": "@salience=4 DB_PWD=LEAKN2",
+"k-n-pass": "@salience=4 db_pass: LEAKN3",
+"k-n-pass2": "@salience=4 pass = LEAKN4",
+"k-n-auth": "@salience=4 x-auth: LEAKN5",
+"k-n-bearer": "@salience=4 bearer=LEAKN6",
+"k-n-session": "@salience=4 session_key => LEAKN7",
+"k-quoted-space": "@salience=4 api_key = \"fake key 0000\" then rotate",
+"k-segment": "@salience=4 the compass: fake-north"
+}
+JSON
+  out4=$(PATH="$TMP/bin3:$PATH" bash "$SCRIPT")
+  for leak in LEAK fakeab fakecd correct horse 'fake key' 'key 0000' '[REDACTED][REDACTED]'; do
+    if echo "$out4" | grep -qF -- "$leak"; then echo "FAIL: hardened digest leaked or double-masked: $leak"; exit 1; fi
+  done
+  while IFS='|' read -r key gist; do
+    # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+    line=$(printf '`%s` — %s' "$key" "$gist")
+    echo "$out4" | grep -qxF -- "$line" || { echo "FAIL: hardened digest line missing or wrong: $line"; exit 1; }
+  done <<'EXPECT'
+k-op-arrow|password => [REDACTED]
+k-op-walrus|password := [REDACTED]
+k-unterm|password: [REDACTED]
+k-escq|password=[REDACTED] ok
+k-comma|password=[REDACTED]
+k-semi|secret=[REDACTED]
+k-words|password: [REDACTED]
+k-json|cfg {"api_key": [REDACTED]}
+k-authz|Authorization: [REDACTED]
+k-bearer|send Bearer [REDACTED] to the api
+k-url|dsn postgres://fakeuser:[REDACTED]@db.example/app
+k-flag|run tool --password [REDACTED]
+k-n-passphrase|passphrase=[REDACTED]
+k-n-pwd|DB_PWD=[REDACTED]
+k-n-pass|db_pass: [REDACTED]
+k-n-pass2|pass = [REDACTED]
+k-n-auth|x-auth: [REDACTED]
+k-n-bearer|bearer=[REDACTED]
+k-n-session|session_key => [REDACTED]
+k-quoted-space|api_key = [REDACTED] then rotate
+k-segment|the compass: fake-north
+EXPECT
+
+  # Bounded name parts: a 32 KB body of "a." repeated must not go quadratic (it took 28 s unbounded).
+  mkdir -p "$TMP/bin4"
+  cp -f "$TMP/bin3/bd" "$TMP/bin4/bd"
+  python3 -I -c 'import json,sys; sys.stdout.write(json.dumps({"perf": "@salience=4 " + "a." * 16384}))' > "$TMP/bin4/mem.json"
+  t0=$(python3 -I -c 'import time; print(time.time())')
+  out5=$(PATH="$TMP/bin4:$PATH" bash "$SCRIPT")
+  t1=$(python3 -I -c 'import time; print(time.time())')
+  elapsed=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.2f", b - a }')
+  echo "orient.sh on a 32 KB dotted body: ${elapsed}s"
+  echo "$out5" | grep -qF -- "total=1 digest=1" || { echo "FAIL: 32 KB dotted body produced no digest"; exit 1; }
+  if awk -v e="$elapsed" 'BEGIN { exit !(e >= 2) }'; then
+    echo "FAIL: 32 KB dotted body took ${elapsed}s (limit 2s)"; exit 1
+  fi
+else
+  echo "SKIP: hardened digest redaction and timing checks (python3 absent)"
+fi
+
 # bd absent: visible SKIP, still exits 0
 out2=$(PATH="/usr/bin:/bin" bash "$SCRIPT")
 echo "$out2" | grep -q "SKIP" || { echo "FAIL: no visible SKIP without bd"; exit 1; }
