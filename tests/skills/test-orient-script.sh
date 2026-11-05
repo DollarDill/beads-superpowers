@@ -112,15 +112,16 @@ sys.exit(1 if bad else 0)
   # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
   kline='`` — [memory withheld: key may hold a credential; run bd memories to review]'
   kn=$(printf '%s\n' "$t1kout" | grep -cxF -- "$kline" || true)
-  echo "T1k key-withheld=$kn of 6"
-  if [ "$kn" != 6 ]; then echo "FAIL: T1k a credential-bearing key was not withheld"; exit 1; fi
+  echo "T1k key-withheld=$kn of 11"
+  if [ "$kn" != 11 ]; then echo "FAIL: T1k a credential-bearing key was not withheld"; exit 1; fi
   for frag in LEAK hunter2 prod-db-password api-token tick-pass; do
     if printf '%s\n' "$t1kout" | grep -qF -- "$frag"; then echo "FAIL: T1k output contains $frag"; exit 1; fi
   done
-  printf '%s\n' "$t1kout" | grep -qxF -- "total=6 digest=6 hazard=2" || { echo "FAIL: T1k counts changed"; exit 1; }
+  printf '%s\n' "$t1kout" | grep -qxF -- "total=11 digest=11 hazard=2" || { echo "FAIL: T1k counts changed"; exit 1; }
 
-  # (T2) Memories with no credential word print exactly as bbeac1c printed them (the gist, the
-  # _SECRET backstop on a bare sk-/ghp_ shape, ordering, truncation, the counts line).
+  # (T2) Memories with no credential word print exactly as bbeac1c printed them (the gist, ordering,
+  # truncation, the counts line). The two bare sk-/ghp_ shapes bbeac1c masked are now withheld:
+  # a _SECRET match on the normalized body withholds the gist (beads-superpowers-2f4ml.20.19, A2).
   fake_bd "$TMP/bin-t2"
   cat > "$TMP/bin-t2/mem.json" <<'JSON'
 {
@@ -137,12 +138,12 @@ JSON
   t2out=$(PATH="$TMP/bin-t2:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
   # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
   t2want='== memories ==
-`backstop-sk` — never paste [REDACTED] into chat
+`backstop-sk` — [gist withheld: may hold a credential; bd recall backstop-sk]
 `guards-first` — always run just guards before committing
 `long-hazard` — never edit the plugin cache directly because the symlink to this repo is what…
 `no-add-all` — never use git add -A; stage explicit paths
 `ticks` — do not wrap just check output - it is the evidence
-`backstop-ghp` — rotate [REDACTED] after use
+`backstop-ghp` — [gist withheld: may hold a credential; bd recall backstop-ghp]
 `ff-only` — the release cut is a fast-forward merge from dev to main
 total=8 digest=7 hazard=5
 == handoff =='
@@ -176,41 +177,36 @@ total=5 digest=5 hazard=0
     echo "FAIL: T2b ordinary pass/sess/auth prose was withheld or changed"; diff <(printf '%s\n' "$t2bwant") <(printf '%s\n' "$t2bout"); exit 1
   fi
 
-  # (T2c) The _SECRET backstop masks modern vendor token shapes in a gist that has no indicator word.
+  # (T2c) Near misses print unchanged: hyphenated words that contain sk-, a webhook host named
+  # without a path, curl flags with no u. The gist-path _SECRET mask stays as the backstop for a
+  # token the normalized check cannot see: NFKC turns the superscript before sk_live_ into a digit.
+  # The backtick inside the second token is stripped before masking, so it cannot split the token.
   fake_bd "$TMP/bin-t2c"
   cat > "$TMP/bin-t2c/mem.json" <<'JSON'
 {
-"v-openai": "@salience=4 use sk-proj-LEAKfake0abcdefghijklmnopqrstu for ci",
-"v-anthropic": "@salience=4 use sk-ant-api03-LEAKfake0abcdefghijklmnop for ci",
-"v-stripe": "@salience=4 use sk_live_LEAKfake0abcdefgh for ci",
-"v-stripe-rk": "@salience=4 use rk_live_LEAKfake0abcdefgh for ci",
-"v-slack-bot": "@salience=4 use xoxb-LEAK-fake-abcdefghij for ci",
-"v-ghpat": "@salience=4 use github_pat_LEAKfake0abcdefghijklmn for ci",
-"v-gho": "@salience=4 use gho_LEAKfake0abcdefghijklmnop for ci",
-"v-glpat": "@salience=4 use glpat-LEAKfake0abcdef for ci",
-"v-aiza": "@salience=4 use AIzaLEAKfake0abcdefghijklmnopqrstuv for ci",
-"v-npm": "@salience=4 use npm_LEAKfake0abcdefghijklmnopqrstuv for ci",
-"v-webhook": "@salience=4 post to https://hooks.slack.com/services/LEAKfake/B0/fake0 now"
+"n-task": "@salience=4 always run the task-scheduler-cleanup-for-runners job",
+"n-ask": "@salience=4 never ask-the-user-before-every-single-step-please",
+"n-webhook-word": "@salience=4 the hooks.slack.com/services endpoint is configured by ops",
+"n-keyboard": "@salience=4 do not edit the keyboard layout file",
+"n-curl-plain": "@salience=4 run curl -sSL https://h.example/install.sh",
+"v-backstop-sup": "@salience=4 use ²sk_live_LEAKfake0abcdefgh for ci",
+"v-backstop-tick": "@salience=4 use ²sk_live_LEAK`fake0abcdefgh for ci"
 }
 JSON
   t2cout=$(PATH="$TMP/bin-t2c:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
   # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
   t2cwant='== memories ==
-`v-aiza` — use [REDACTED] for ci
-`v-anthropic` — use [REDACTED] for ci
-`v-gho` — use [REDACTED] for ci
-`v-ghpat` — use [REDACTED] for ci
-`v-glpat` — use [REDACTED] for ci
-`v-npm` — use [REDACTED] for ci
-`v-openai` — use [REDACTED] for ci
-`v-slack-bot` — use [REDACTED] for ci
-`v-stripe` — use [REDACTED] for ci
-`v-stripe-rk` — use [REDACTED] for ci
-`v-webhook` — post to https://[REDACTED] now
-total=11 digest=11 hazard=0
+`n-ask` — never ask-the-user-before-every-single-step-please
+`n-keyboard` — do not edit the keyboard layout file
+`n-task` — always run the task-scheduler-cleanup-for-runners job
+`n-curl-plain` — run curl -sSL https://h.example/install.sh
+`n-webhook-word` — the hooks.slack.com/services endpoint is configured by ops
+`v-backstop-sup` — use ²[REDACTED] for ci
+`v-backstop-tick` — use ²[REDACTED] for ci
+total=7 digest=7 hazard=3
 == handoff =='
   if [ "$t2cout" != "$t2cwant" ]; then
-    echo "FAIL: T2c a vendor token shape was not masked"; diff <(printf '%s\n' "$t2cwant") <(printf '%s\n' "$t2cout"); exit 1
+    echo "FAIL: T2c a near miss changed or the backstop did not mask"; diff <(printf '%s\n' "$t2cwant") <(printf '%s\n' "$t2cout"); exit 1
   fi
 
   # (T3) Linear time: 32 KB bodies finish in under 2 s each. Timed and compared in Python, so a
@@ -221,7 +217,7 @@ import json, os, subprocess, sys, time
 script, bindir = sys.argv[1], sys.argv[2]
 env = dict(os.environ, PATH=bindir + os.pathsep + os.environ["PATH"])
 bad = 0
-for name, unit in (("a.", "a."), ("token.", "token."), ("pass ", "pass "), ("sk-x", "sk-x"), ("`", "`")):
+for name, unit in (("a.", "a."), ("token.", "token."), ("pass ", "pass "), ("sk-x", "sk-x"), ("`", "`"), ("sk-a-", "sk-a-")):
     body = "@salience=4 " + unit * (32768 // len(unit))
     with open(os.path.join(bindir, "mem.json"), "w", encoding="utf-8") as fh:
         json.dump({"perf": body}, fh)

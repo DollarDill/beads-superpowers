@@ -66,17 +66,21 @@ _MASK="[REDACTED]"
 # branches each start at a literal prefix and run one character class, so a
 # search stays linear: sk- (sk-proj-, sk-ant-api03-), sk_/rk_ live and test
 # keys, Slack xox tokens and webhooks, GitHub gh?_ and github_pat_, GitLab
-# glpat-, Google AIza, npm_, AWS AKIA. The hyphenated sk- and the underscore
-# forms need a non-alphanumeric before them, so task-... or ask-... in a
-# hyphenated word is not a token.
+# glpat-, Google AIza, npm_, AWS AKIA. sk- matches with any character before
+# it (Xsk-...) but needs an unbroken run of 20 after at most six short
+# hyphen-ended segments (proj-, ant-, api03-): a hyphenated phrase such as
+# task-scheduler-cleanup or ask-the-user never has one, a token does. A digit
+# rule would miss letter-only tokens. The underscore forms and npm_ need a
+# non-alphanumeric before them.
 _SECRET=re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----|-----BEGIN [A-Z ]*PRIVATE KEY-----.*"
-    r"|(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|(?<![A-Za-z0-9])[sr]k_(?:live|test)_[A-Za-z0-9]{10,}"
-    r"|xox[abps]-[A-Za-z0-9-]{10,}|hooks\.slack\.com/services/\S*"
+    r"|sk-(?:[A-Za-z0-9_]{1,19}-){0,6}[A-Za-z0-9_]{20}[A-Za-z0-9_-]*|(?<![A-Za-z0-9])[sr]k_(?:live|test)_[A-Za-z0-9]{10,}"
+    r"|xox[a-z]-[A-Za-z0-9-]{10,}|(?i:hooks\.slack\.com/services/)\S*"
     r"|gh[oprsu]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{10,}"
     r"|AIza[0-9A-Za-z_-]{30,}|(?<![A-Za-z0-9])npm_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16})")
 # An operator after a name: optional quotes, backslashes (escaped JSON such as
-# pass\":) or ], optional space, then = or : (which also starts => and :=).
-_OP=r"[\\\"\x27\]]{0,4}\s{0,8}[=:]"
+# pass\":), ] or markdown emphasis (**pass**:), optional space, then = or :
+# (which also starts => and :=).
+_OP=r"[\\\"\x27\]*]{0,4}\s{0,8}[=:]"
 # Credential indicators, case-insensitive. Every branch is a literal or a
 # bounded run, so a search stays linear on long bodies. In order: credential
 # words anywhere; a pass/sess/auth name followed by an operator (db_pass:,
@@ -89,7 +93,7 @@ _OP=r"[\\\"\x27\]]{0,4}\s{0,8}[=:]"
 # operator.
 _CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]"
     r"|(?:pass|sess|auth)[a-z0-9_.-]{0,16}"+_OP+
-    r"|(?<!\S)--?[a-z0-9_.-]{0,32}(?:pass|auth)"
+    r"|(?<![a-z0-9-])--?[a-z0-9_.-]{0,32}(?:pass|auth)"
     r"|session[\s_.-]?(?:id|key|token|cookie|secret)"
     r"|auth[\s_.-]?(?:token|key|header|code|secret)"
     r"|(?<![a-z0-9])pwd|pwd(?![a-z0-9])"
@@ -102,12 +106,15 @@ _CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|
 # credential suffix is already caught above (dbPass=, authKey).
 _CRED_CAMEL=re.compile(r"[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
 # Tools whose -p is a password (mysql -pX, docker login -p X, sshpass -p X,
-# mongosh -p X), redis-cli -a X, and curl -u user:value. Over-withholds the
-# same flags where they mean something else (docker run -p 8080:80).
+# mongosh -p X), redis-cli -a X, and curl -u user:value, including combined
+# short flags (-su, -sSu, -ku), -U and --proxy-user. Over-withholds the same
+# flags where they mean something else (docker run -p 8080:80). Each flag may
+# follow a quote, bracket, paren, = or comma (["mysql", "-pX"], cmd=--pass X),
+# not only whitespace; a letter, digit or hyphen before it means mid-word.
 _PW_P=("mysql","mariadb","docker","podman","sshpass","mongo")
-_PFLAG=re.compile(r"(?<!\S)-p")
-_AFLAG=re.compile(r"(?<!\S)-a")
-_UFLAG=re.compile(r"(?<!\S)(?:-u|--user)")
+_PFLAG=re.compile(r"(?<![A-Za-z0-9-])-p")
+_AFLAG=re.compile(r"(?<![A-Za-z0-9-])-a")
+_UFLAG=re.compile(r"(?<![A-Za-z0-9-])(?:-[A-Za-z]{0,8}[uU]|--user|--proxy-user)")
 def _cred(t):
     # Normalize first so fullwidth letters and zero-width joiners cannot split
     # a credential word: NFKC folds compatibility forms, Cf characters drop.
@@ -116,6 +123,10 @@ def _cred(t):
     # The same backtick and em-dash stripping the gist gets, so `DB_PASS`=x
     # and pass`word=x read as the plain names they are.
     t=t.replace("`","").replace("—","-")
+    # A vendor token shape in the normalized text withholds, not just masks:
+    # a zero-width or fullwidth split hides it from the gist-path mask.
+    if _SECRET.search(t):
+        return True
     if _CRED_I.search(t) or _CRED_CAMEL.search(t):
         return True
     low=t.lower()
@@ -159,11 +170,13 @@ for k,v in sorted(items.items()):
     # pattern itself imposes — printing unredacted. Redact-then-truncate
     # makes a partial secret structurally impossible: it is already
     # [REDACTED] before any cutting happens.
-    body_r=_SECRET.sub(_MASK, body)
     # Gist text only: strip backticks and collapse em-dashes so the
     # `key` — gist line can never contain a stray backtick or em-dash
     # that makes the separator ambiguous. The key itself is untouched.
-    body_r=body_r.replace("`","").replace("—","-")
+    # The strip comes first, so a backtick or em-dash inside a token
+    # cannot split it out of the mask.
+    body_r=body.replace("`","").replace("—","-")
+    body_r=_SECRET.sub(_MASK, body_r)
     # Gist always opens at the start of the body (readable, scannable), never
     # centered on a matched phrase — a mid-string window reads as noise
     # and defeats the point of a digest. Hazard classification is conveyed
@@ -186,7 +199,7 @@ for k,v in sorted(items.items()):
     # The key prints raw, so it gets the same checks: a flagged key withholds
     # the key and the gist, even when the body itself holds no indicator.
     shown=k
-    if _cred(k) or _SECRET.search(k):
+    if _cred(k) or _SECRET.search(k.replace("`","").replace("—","-")):
         shown=""
         excerpt=_KEY_WITHHELD
     if is_haz:
