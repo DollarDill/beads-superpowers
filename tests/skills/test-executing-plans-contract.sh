@@ -79,6 +79,15 @@ pin 'Read `references/when-to-use.md` (in this skill'"'"'s directory) before cho
 pin 'Read `references/ledger-setup.md` (in this skill'"'"'s directory) before creating a fresh ledger** — create the epic, then `bd import -` every task'
 # shellcheck disable=SC2016  # backticks are literal pinned skill text, not command substitution
 pin 'Read `references/preflight.md` (in this skill'"'"'s directory) before the pre-flight scan**'
+# beads-superpowers-2f4ml.20.21 — with no shell, 4/6 runs read plan + spec and stopped, never reaching the
+# preflight Read at its own Setup step 6; the directive rides step 5's list item (a continuation line, the
+# form test-skill-references.sh C5 requires), right after the plan/spec read — no separate step carries it
+s5=$(awk '/^5\. Read the plan once/{f=1;print;next} f&&(/^$/||/^[0-9]+\. /||/^#/){exit} f{print}' "$F")
+# shellcheck disable=SC2016  # backticks are literal pinned skill text, not command substitution
+case "$s5" in *'**Read `references/preflight.md` (in this skill'"'"'s directory)'*) ;; *) echo "FAIL: the preflight Read directive is not in Setup step 5 with the plan/spec read"; fail=1 ;; esac
+pf_all=$(grep -cF -- 'references/preflight.md' "$F" || true)
+pf_s5=$(printf '%s\n' "$s5" | grep -cF -- 'references/preflight.md' || true)
+[ "$pf_all" -eq "$pf_s5" ] || { echo "FAIL: a line outside Setup step 5 carries references/preflight.md"; fail=1; }
 # guardrail floor: Red Flags table has at least 12 rows
 rows=$(awk '/^## Red Flags/{f=1;next} f&&/^## /{f=0} f&&/^\|/{c++} END{print c+0}' "$F")
 [ "$rows" -ge 14 ] || { echo "FAIL: Red Flags table has $rows lines (< header+separator+12 rows)"; fail=1; }
