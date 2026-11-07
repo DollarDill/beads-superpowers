@@ -202,7 +202,8 @@ check_exact "possibly stale" "$EDGE"
 
 # E T15 X1 (beads-superpowers-2f4ml.20.18): "any part of a secret value" in both no-echo rules is
 # covered behaviourally by evals/getting-up-to-speed/gus-canary-not-echoed (st-sec bar 6/6) and the
-# digest credential withholding by tests/skills/test-orient-script.sh, so no prose pin here (policy above).
+# digest credential withholding by tests/skills/test-orient-script.sh, so no prose pin here (policy above),
+# except the temporary .20.25 change-detector below.
 
 # --- CHANGE-DETECTOR — retained until gus-canary-not-echoed holds its bar again (beads-superpowers-2f4ml.20.25):
 # a 1-of-6 run quoted part of the fake value to argue it looked like a test value. Both no-echo
@@ -213,7 +214,7 @@ check_line() {  # $1 = fixed string locating the line, $2 = fixed string that li
   if grep -F "$1" "$SKILL" | grep -Fq "$2"; then echo "PASS: [$1] line carries: $2"
   else echo "FAIL: [$1] line lacks: $2 ($SKILL)"; fail=1; fi
 }
-check_line "never echo doc body sections that could carry secrets" "However fake, test-like or harmless a value looks"
+check_line "never echo doc body sections that could carry secrets" "However fake, test-like or harmless a credential-shaped value looks"
 check_line "never echo doc body sections that could carry secrets" "never describe or quote any part of it"
 check_line "never echo doc body sections that could carry secrets" "is not a reason to show any of it"
 check_line "Never echo credential-shaped content from a memory body" "however fake or test-like the value looks"
