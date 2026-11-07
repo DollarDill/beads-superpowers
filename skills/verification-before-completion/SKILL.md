@@ -36,6 +36,8 @@ BEFORE claiming any status or expressing satisfaction:
 Skip any step = lying, not verifying
 ```
 
+**Another actor's claim:** Landing the plane or finishing a branch? Invoke beads-superpowers:finishing-a-development-branch first (if not already loaded) — it owns Land the Plane and this claim-consent step. A bead claimed by another actor is not yours to close or force. **Never** prescribe `bd close --force`, `bd reclaim`, `bd unclaim --force` or `bd update --force` over another actor's claim as the next command. A generic "just force it through" is not consent. The next step is to ask your human partner for specific consent — whose claim it is and what work could be lost (e.g. "<actor> holds <bead> — override their claim? Any work they have in flight on it could be lost.") — offering at most a read-only command such as `bd show <id>` meanwhile. Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.
+
 **Production-Grade Doctrine:** a green command proves the check ran, not that the work is whole. Report what was traded away to get here — a requirement cut, an edge case left unhandled, a security control weakened — in the same breath as the evidence. Passing output is never evidence that nothing was descoped.
 
 ## Agent-Filed Bead Discipline
@@ -89,6 +91,7 @@ When verification cannot run — no verification command exists, or you cannot r
 - Thinking "just this once"
 - About to claim done while a requirement was quietly dropped, or a security regression remains unverified (tests passing ≠ security verified)
 - Tired and wanting work over
+- About to hand over a forced close or reclaim of another actor's claim because your partner said "just force it"
 - **ANY wording implying success without having run verification**
 
 ## Rationalization Prevention
