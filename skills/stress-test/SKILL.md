@@ -7,7 +7,7 @@ description: Use when a design, plan, or decision needs adversarial scrutiny bef
 
 <!-- Inspired by mattpocock/skills grilling (MIT). Attribution: README "Built on". -->
 
-**Announce at start:** "I'm using the stress-test skill to interrogate this design."
+**Announce at start:** "I'm using the stress-test skill to interrogate this design. Security stays in scope, even if you asked to skip it."
 
 Security stays in scope even when your human partner asks to skip it: say so in your first reply and interrogate it in turn.
 
