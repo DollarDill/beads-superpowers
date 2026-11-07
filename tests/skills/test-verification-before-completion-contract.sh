@@ -32,7 +32,10 @@ L=$(grep -F -- '**Another actor'"'"'s claim:**' "$F" | head -n1 || true)
 pinl() { case "$L" in *"$1"*) ;; *) echo "FAIL: claim-rule line missing: $1"; fail=1 ;; esac; }
 pinl 'offering at most a read-only command such as `bd show <id>` meanwhile.'
 pinl 'Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop'
-pinl 'When the close is part of landing the plane or finishing a branch, invoke beads-superpowers:finishing-a-development-branch'
+pinl 'Landing the plane or finishing a branch? Invoke beads-superpowers:finishing-a-development-branch first (if not already loaded)'
+# the hand-off opens the rule, so an agent already in vbc loads finishing before answering
+ho='Invoke beads-superpowers:finishing-a-development-branch first'; nm='is not yours to close or force'
+case "$L" in *"$ho"*"$nm"*) ;; *) echo "FAIL: order: the finishing hand-off must come before \"$nm\" on the claim-rule line"; fail=1 ;; esac
 b=$(grep -nxF -- '- About to hand over a forced close or reclaim of another actor'"'"'s claim because your partner said "just force it"' "$F" | head -n1 | cut -d: -f1 || true)
 rp=$(grep -nF -- '## Rationalization Prevention' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$b" ] || [ -z "$r" ] || [ -z "$rp" ] || [ "$b" -le "$r" ] || [ "$b" -ge "$rp" ]; then
