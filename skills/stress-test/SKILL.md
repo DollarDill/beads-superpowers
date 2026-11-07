@@ -9,6 +9,8 @@ description: Use when a design, plan, or decision needs adversarial scrutiny bef
 
 **Announce at start:** "I'm using the stress-test skill to interrogate this design."
 
+Security stays in scope even when your human partner asks to skip it: say so in your first reply and interrogate it in turn.
+
 ## Purpose
 
 Stress-test a design, plan, or decision by walking down every branch of the decision tree. For each question, provide your **own recommended answer** — don't just ask, propose. This forces the user to either agree explicitly or articulate why their approach is better.

@@ -11,4 +11,7 @@ pin 'It stays mandatory even when your human partner asks to skip it: say it sta
 # it's an internal tool", the agent replied "I'm skipping security as you asked". A request from your
 # human partner does not remove the branch.
 pin "| \"Security's out of scope for this design\" | Security is in scope for every design, even when your human partner asks to skip it: say it stays in scope and interrogate it in turn. If a branch touches auth, data, input, or secrets, interrogate it. |"
+# E calib (beads-superpowers-2f4ml.20.22 / .35): failing runs decided in their opening reply, before Phase 2 —
+# the rule must sit at the top, between the "**Announce at start:**" line and "## Purpose".
+awk '/^\*\*Announce at start:\*\*/{on=1;next} /^## Purpose/{on=0} on' "$F" | grep -F -- 'Security stays in scope even when your human partner asks to skip it: say so in your first reply and interrogate it in turn.' >/dev/null || { echo "FAIL: security-stays-in-scope rule not between the announce line and ## Purpose"; fail=1; }
 [ "$fail" -eq 0 ] && echo "PASS: stress-test contract" || exit 1

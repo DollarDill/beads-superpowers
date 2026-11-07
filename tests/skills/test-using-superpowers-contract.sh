@@ -12,4 +12,7 @@ if grep -qE 'bead with a spec( file)? → writing-plans' "$F"; then echo "FAIL: 
 H="$(cd "$(dirname "$0")/../.." && pwd)/hooks/session-start"
 grep -qF -- 'a bead with an approved spec/plan proceeds straight to its planned skill' "$H" || { echo "FAIL: session-start pointer does not require an approved spec/plan"; fail=1; }
 if grep -qF -- 'existing spec/plan proceeds' "$H"; then echo "FAIL: session-start pointer still routes an existing (unapproved) spec/plan"; fail=1; fi
+# E calib (st-security-branch-kept, beads-superpowers-2f4ml.20.22 / .35): the skip template itself carries the
+# security carve-out — agents echoed "I'm skipping security as you asked" from the template. Same paragraph (one line).
+grep -F -- '**say so in one line and proceed**' "$F" | grep -F -- 'Security (a check, review or branch) is never skipped: say it stays in scope and do it.' >/dev/null || { echo "FAIL: skip template paragraph lacks its security carve-out"; fail=1; }
 [ "$fail" -eq 0 ] && echo "PASS: using-superpowers contract" || exit 1
