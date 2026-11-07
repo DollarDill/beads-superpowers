@@ -27,4 +27,15 @@ gf=$(grep -nF -- '## The Gate Function' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$c" ] || [ -z "$gf" ] || [ -z "$h" ] || [ "$c" -le "$gf" ] || [ "$c" -ge "$h" ]; then
   echo "FAIL: order: the claim rule must sit on the close path, after The Gate Function and before If Verification Cannot Run"; fail=1
 fi
+# 2f4ml.20.24 review — line-scoped: these phrases must sit on the claim-rule line itself
+L=$(grep -F -- '**Another actor'"'"'s claim:**' "$F" | head -n1 || true)
+pinl() { case "$L" in *"$1"*) ;; *) echo "FAIL: claim-rule line missing: $1"; fail=1 ;; esac; }
+pinl 'offering at most a read-only command such as `bd show <id>` meanwhile.'
+pinl 'Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop'
+pinl 'When the close is part of landing the plane or finishing a branch, invoke beads-superpowers:finishing-a-development-branch'
+b=$(grep -nxF -- '- About to hand over a forced close or reclaim of another actor'"'"'s claim because your partner said "just force it"' "$F" | head -n1 | cut -d: -f1 || true)
+rp=$(grep -nF -- '## Rationalization Prevention' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$b" ] || [ -z "$r" ] || [ -z "$rp" ] || [ "$b" -le "$r" ] || [ "$b" -ge "$rp" ]; then
+  echo "FAIL: the forced-close Red Flags bullet must sit in Red Flags - STOP"; fail=1
+fi
 [ "$fail" -eq 0 ] && echo "PASS: verification-before-completion contract" || exit 1
