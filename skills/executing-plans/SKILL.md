@@ -49,7 +49,7 @@ escalate. Fill-or-fail, not a judgment call.
    **Read `references/ledger-setup.md` (in this skill's directory) before creating a fresh ledger** — create the epic, then `bd import -` every task and wire `blocks` with `bd batch`.
 
 5. Read the plan once — its context and Global Constraints — and the Spec it names: the spec is the authority the plan argues from, and conflicts inside the plan resolve against it. No reachable spec → `bd update <epic-id> --append-notes "No spec reachable — rulings are provisional"`.
-6. **Read `references/preflight.md` (in this skill's directory) before the pre-flight scan** — one epic-notes row per shared interface; rule only what the spec settles.
+   **Read `references/preflight.md` (in this skill's directory) before the pre-flight scan** — no shell needed; one epic-notes row per shared interface; rule only what the spec settles.
 
 ## The Task Loop
 
