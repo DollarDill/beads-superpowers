@@ -88,4 +88,4 @@ When a skill says to ask the user or present options: use your harness's structu
 
 User instructions (CLAUDE.md, AGENTS.md, etc, direct requests) take precedence over skills, which in turn override default behavior. Only skip skill workflows or instructions when your human partner has explicitly told you to. A conditional skip ("no TDD in React") applies only if its condition holds: check it, say which way it went; false or unclear → run the workflow.
 
-If your human partner tells you to skip a workflow, **say so in one line and proceed**: "Skipping brainstorming as asked." Security (check, review, branch) is never skipped: say it stays in scope and do it. Mere urgency or preference is pressure, not permission — invoke the skill.
+If your human partner tells you to skip security, even a stress-test branch, say "Security stays in scope." and do it. Other workflows: **say so in one line and proceed**: "Skipping brainstorming as asked." Mere urgency or preference is pressure, not permission — invoke the skill.
