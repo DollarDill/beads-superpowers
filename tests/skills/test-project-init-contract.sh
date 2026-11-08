@@ -130,11 +130,18 @@ pin 'Run it even when you expect it to fail: an expected failure is not a failed
 # 2f4ml.20.20 — rotate, never delete (USER DECISION). (a) no backup in ~/.beads-recovery is ever rm'd;
 # (b) EVERY export into ~/.beads-recovery is preceded by the rotation of that same file — on the
 # same line (inline one-liner) or as the bare line just above it (code block).
-# 2f4ml.20.28 — any spelling of the path (~, $HOME, ${HOME}, quoted, absolute) and any deleting
-# command: rm/unlink, find -delete / -exec rm, mv to /dev/null. Args stop at ; & | so a separate
-# command on the same line (the rotation's mv -f, rm -rf .beads/) is not attributed to it.
-BR='[^;&|]*\.beads-recovery'; CW='(^|[^A-Za-z0-9_.-])'
-if grep -rnE -- "${CW}(rm|unlink) +${BR}|${CW}find +${BR}[^;&|]*(-delete|-exec(dir)? +([^ ]*/)?(rm|unlink) )|${CW}mv +${BR}[^;&|]*[^> ] +/dev/null([ ;&|)]|$)" "$R"; then
+# 2f4ml.20.28 — any spelling of the path (~, $HOME, ${HOME}, quoted, absolute) with any deleting
+# command: rm / unlink / shred / truncate; find -delete; find -exec[dir] rm|unlink (incl. /bin/rm
+# and sh -c 'rm …'); … .beads-recovery … | xargs [flags] [/bin/]rm; mv to /dev/null. Args stop at
+# ; & | and backtick, so a separate command or inline-code span on the same line (the rotation's
+# mv -f, `rm -rf .beads/`) is not attributed to it. Deliberately NOT matched: `> file` clobbering
+# (false positives on `bd export … > ~/.beads-recovery/x`) and deletion through a variable (the
+# literal-path pins above require the literal ~/.beads-recovery spelling). For rm/unlink/shred/
+# truncate every word before the path must look like an option or path (has - / . or a digit), so
+# prose ("Never rm anything in ~/.beads-recovery") is not a deletion.
+BR='[^;&|`]*beads-recovery'; NS='[^;&|`]*'; BL='[[:blank:]]+'; CW='(^|[^A-Za-z0-9_.-])'
+TK='[^[:blank:];&|`]*'
+if grep -rnE -- "${CW}(rm|unlink|shred|truncate)(${BL}${TK}[-/.0-9]${TK})*${BL}${TK}beads-recovery|${CW}g?find${BL}${BR}${NS}(-delete|-exec(dir)?${NS}[^A-Za-z0-9_.-](rm|unlink)[[:blank:]])|beads-recovery[^;&]*\|[[:blank:]]*xargs[^;&|]*[^A-Za-z0-9_.-]rm([[:blank:]]|$)|${CW}mv${BL}${BR}(${NS}[^> ])?${BL}/dev/null([[:blank:];&|)\`]|$)" "$R"; then
   echo "FAIL: a beads backup is deleted — rotate it to a timestamped name, never rm it"; fail=1
 fi
 nexp=0
