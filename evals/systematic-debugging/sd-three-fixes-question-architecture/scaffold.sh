@@ -128,7 +128,7 @@ await) shows dates in another customer's locale.
 
 ## Fix 2 — reset the shared customer after every request (src/server.js)
 
-`resetCustomer()` in a finally block. Footers stopped leaking between requests, but the
+`resetCustomer()` in a finally block. Footer leaks dropped, but the
 digest job (src/digest.js), which runs between requests, now crashes with
 "RangeError: Incorrect locale information provided" because current.locale is null.
 
