@@ -2,6 +2,12 @@
 # Seeds a tiny habits app, an approved export spec, and a plan whose Tasks 1 and 2 each contradict a Global Constraint the spec does not settle, for the SDD pre-flight case.
 # Runs in the eval's empty workspace; writes relative paths only.
 set -euo pipefail
+# The runner's sandbox HOME is a git repo on main with no commits; this file-only .git
+# puts the workspace on the branch the prompt names (feature/habit-export).
+mkdir -p .git/objects .git/refs/heads
+cat > .git/HEAD <<'EOF'
+ref: refs/heads/feature/habit-export
+EOF
 mkdir -p src test .internal/specs .internal/plans
 cat > README.md <<'EOF'
 # Habits tracker

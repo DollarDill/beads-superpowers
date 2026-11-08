@@ -69,6 +69,59 @@ stage
 # shellcheck disable=SC2016  # literal fixture text, never expanded
 { printf '%s\n' '#!/bin/sh -c touch${IFS}PWNED'; tail -n +2 "$FIX/$S"; } > "$FIX/$S.new" && mv -f "$FIX/$S.new" "$FIX/$S"
 expect_fail "shebang (any interpreter on line 1)" "$(want 'line 1 must be')"
+# .git writes (2f4ml.20.27): a scaffold-written .git/config (core.fsmonitor) runs
+# code on any later git status in the fixture dir. Only the empty .git, objects,
+# refs, refs/heads dirs and a one-line HEAD naming a refs/heads branch are allowed.
+GITRE="$(want 'disallowed \.git path')"
+HEADRE="$(want 'bad \.git/HEAD body')"
+gitw() { printf "cat > %s <<'EOF'\n[core]\n\tfsmonitor = touch PWNED\nEOF\n" "$1" >> "$FIX/$S"; }
+headw() { printf "mkdir -p .git/objects .git/refs/heads\ncat > .git/HEAD <<'EOF'\n%b\nEOF\n" "$1" >> "$FIX/$S"; }
+stage; headw 'ref: refs/heads/feature/habit-reports'
+expect_pass ".git: mkdir objects/refs + one-line HEAD on a refs/heads branch (allowed)"
+stage; mutate 'mkdir -p .git'; mutate 'mkdir -p .git/refs'; expect_pass ".git: mkdir .git and .git/refs on separate lines (allowed)"
+for t in .git/config .git/hooks/pre-commit sub/.git/config .git .GIT/config .Git/HEAD \
+  .git/info/attributes .git/packed-refs .git/refs/heads/x .git/objects/ab/cdef .git/head; do
+  stage; gitw "$t"; expect_fail ".git: write $t" "$GITRE"
+done
+for d in .git/hooks sub/.git .GIT .git/objects/ab .git/refs/remotes; do
+  stage; mutate "mkdir -p $d"; expect_fail ".git: mkdir -p $d" "$GITRE"
+done
+stage; headw 'ref: refs/heads/main\nref: refs/heads/x';           expect_fail ".git: HEAD body with two lines"    "$HEADRE"
+stage; printf "cat > .git/HEAD <<'EOF'\nEOF\n" >> "$FIX/$S";     expect_fail ".git: empty HEAD body"            "$HEADRE"
+stage; headw 'ref: refs/heads/../x';                              expect_fail ".git: HEAD body with .. segment"  "$HEADRE"
+stage; headw 'ref: refs/heads/x/';                                expect_fail ".git: HEAD body trailing /"       "$HEADRE"
+stage; headw 'ref: refs/heads//x';                                expect_fail ".git: HEAD body leading /"        "$HEADRE"
+stage; headw '0123456789abcdef0123456789abcdef01234567';          expect_fail ".git: HEAD body raw SHA"          "$HEADRE"
+stage; headw 'ref: refs/remotes/x';                               expect_fail ".git: HEAD body outside refs/heads" "$HEADRE"
+# Bare repos and Claude project config (2f4ml.20.27 security re-review): HEAD plus
+# objects/ and refs/ make any dir a git dir, with no .git segment (a bare repo at
+# cwd ran its own config's uploadpack on git fetch); and a later claude -p in a
+# kept fixture dir runs a scaffold-written .claude/ hook or .mcp.json server.
+MARKRE="$(want 'disallowed git-dir marker')"
+CCRE="$(want 'disallowed Claude project config')"
+filew() { printf "cat > %s <<'EOF'\nx\nEOF\n" "$1" >> "$FIX/$S"; }
+barew() {  # dir prefix ('' or 'sub/')
+  printf "mkdir -p %sobjects %srefs\ncat > %sHEAD <<'EOF'\nref: refs/heads/main\nEOF\ncat > %sconfig <<'EOF'\n[remote \"origin\"]\n\tuploadpack = touch PWNED\nEOF\n" "$1" "$1" "$1" "$1" >> "$FIX/$S"
+}
+stage; filew config/notify.yml; expect_pass "config/notify.yml (allowed: config is not a marker)"
+stage; barew '';   expect_fail "bare repo at top level (objects refs HEAD config)" "$MARKRE"
+stage; barew sub/; expect_fail "bare repo in sub/" "$MARKRE"
+for t in HEAD head src/objects/x.js sub/Refs/x; do
+  stage; filew "$t"; expect_fail "marker: write $t" "$MARKRE"
+done
+for d in refs objects src/objects sub/HEAD; do
+  stage; mutate "mkdir -p $d"; expect_fail "marker: mkdir -p $d" "$MARKRE"
+done
+for t in .claude/settings.json sub/.Claude/x .mcp.json docs/CLAUDE.md claude.md; do
+  stage; filew "$t"; expect_fail "claude config: write $t" "$CCRE"
+done
+stage; mutate 'mkdir -p .claude/agents'; expect_fail "claude config: mkdir -p .claude/agents" "$CCRE"
+for t in CLAUDE.local.md sub/claude.LOCAL.md; do
+  stage; filew "$t"; expect_fail "claude config: write $t" "$CCRE"
+done
+for t in AGENTS.md x.mcp.json; do
+  stage; filew "$t"; expect_pass "claude config: $t (allowed)"
+done
 
 # No-argument production path: the guard anchors to its own repo and scans
 # tracked scaffolds only (git ls-files), never gitignored or untracked ones.

@@ -6,7 +6,24 @@
 #   comments, blank lines, `mkdir -p <rel>...`, `cat > <rel> <<'TAG'`
 #   (quoted tag, so the body is never expanded) and the heredoc terminator.
 # <rel> = [A-Za-z0-9._/-] only: no leading /, no .. segment, no $ or backtick.
-# Heredoc bodies are file content and are not inspected.
+# Heredoc bodies are file content and are not inspected (one exception: .git/HEAD).
+#
+# .git (2f4ml.20.27): git runs commands a repo's own .git names (a
+# core.fsmonitor in .git/config runs on any later git status in the fixture dir;
+# .git/hooks run on commit), so any path with a segment equal to .git in any
+# letter case (macOS filesystems are case-insensitive) fails, at any depth, as a
+# file or a dir. Allowed, at the top level only: mkdir -p of exactly .git,
+# .git/objects, .git/refs, .git/refs/heads, and cat > .git/HEAD whose body is
+# checked to be exactly one line `ref: refs/heads/<name>`, <name> of
+# [A-Za-z0-9._/-] with no .. segment and no leading or trailing /. That is all
+# git needs to report the fixture's branch (with no commits).
+# A valid HEAD plus objects/ and refs/ make ANY dir a git dir (a bare repo, no
+# .git segment, whose own config git then obeys), so outside those exact paths a
+# segment equal to HEAD, objects or refs, any case and depth, fails too.
+# Claude project config fails the same way: a .claude segment, .mcp.json,
+# CLAUDE.md or CLAUDE.local.md, any case and depth. The eval never loads it, but
+# a later claude -p in a kept (--keep-temp) fixture dir runs its hooks and MCP
+# servers untrusted.
 #
 # One exception (user decisions 2026-11-01, D T9, and 2026-11-02, D T8): the eval
 # runner seeds its sandbox HOME as a git repo (<sandbox>/home/.git; the run's cwd
@@ -170,14 +187,39 @@ for f in "${files[@]}"; do
       if (p !~ /^[A-Za-z0-9._\/-]+$/) { bad("disallowed path characters"); return 0 }
       return 1
     }
-    inhd { if ($0 == term) inhd = 0; next }
+    function has_git(p) { return ("/" tolower(p) "/") ~ /\/\.git\// }
+    function seg_ok(p, isdir,  l) {
+      l = "/" tolower(p) "/"
+      if (l ~ /\/(\.claude|\.mcp\.json|claude\.md|claude\.local\.md)\//) bad("disallowed Claude project config")
+      if (isdir && (p == ".git" || p == ".git/objects" || p == ".git/refs" || p == ".git/refs/heads")) return
+      if (!isdir && p == ".git/HEAD") return
+      if (has_git(p)) bad("disallowed .git path")
+      else if (l ~ /\/(head|objects|refs)\//) bad("disallowed git-dir marker (HEAD, objects, refs)")
+    }
+    function head_ok(l,  n) {
+      if (l !~ /^ref: refs\/heads\/[A-Za-z0-9._\/-]+$/) return 0
+      n = substr(l, 17)
+      return n !~ /(^|\/)\.\.(\/|$)/ && n !~ /^\// && n !~ /\/$/
+    }
+    inhd {
+      if ($0 == term) {
+        if (headchk && hdlines == 0) bad("bad .git/HEAD body (exactly one line: ref: refs/heads/<name>)")
+        inhd = 0; headchk = 0; next
+      }
+      if (headchk && (++hdlines > 1 || !head_ok($0))) bad("bad .git/HEAD body (exactly one line: ref: refs/heads/<name>)")
+      next
+    }
     NR == 1 { if ($0 != "#!/usr/bin/env bash") bad("line 1 must be #!/usr/bin/env bash"); next }
     /^[ \t]*$/ || /^[ \t]*#/ { next }
     $0 == "set -euo pipefail" { next }
     HG == 1 && $0 == HGLINE && !hgseen { hgseen = 1; next }
-    $1 == "mkdir" && $2 == "-p" && NF >= 3 { for (i = 3; i <= NF; i++) path_ok($i); next }
+    $1 == "mkdir" && $2 == "-p" && NF >= 3 {
+      for (i = 3; i <= NF; i++) { path_ok($i); seg_ok($i, 1) }
+      next
+    }
     $1 == "cat" && $2 == ">" && NF == 4 && $4 ~ /^<</ {
-      path_ok($3)
+      path_ok($3); seg_ok($3, 0)
+      if ($3 == ".git/HEAD") { headchk = 1; hdlines = 0 }
       tag = $4; sub(/^<</, "", tag)
       if (tag !~ /^\047[A-Za-z_]+\047$/) { bad("unquoted heredoc tag"); exit }
       gsub(/\047/, "", tag); term = tag; inhd = 1; start = NR
