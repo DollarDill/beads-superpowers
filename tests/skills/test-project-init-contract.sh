@@ -81,6 +81,7 @@ for f in "$F" "$REC"; do
   fi
   # retention: say where the backup is, keep it until the user confirms
   pin 'tell the user where the backup and any beads-dir-* copy are, and keep them until they confirm' "$f"
+  pin 'The backups (rotated backup-*.jsonl too) stay until the user confirms they can go.' "$f"
 done
 # 2f4ml.20.1 — export-first governs EVERY reinit/destructive step, not only Path F
 pin '**Export first, always.**'
@@ -129,7 +130,22 @@ pin 'Run it even when you expect it to fail: an expected failure is not a failed
 # 2f4ml.20.20 — rotate, never delete (USER DECISION). (a) no backup in ~/.beads-recovery is ever rm'd;
 # (b) EVERY export into ~/.beads-recovery is preceded by the rotation of that same file — on the
 # same line (inline one-liner) or as the bare line just above it (code block).
-if grep -rnE -- 'rm( -[A-Za-z]+)* +(~|"?\$HOME"?)/\.beads-recovery' "$R"; then
+# 2f4ml.20.28 — any spelling of the path (~, $HOME, ${HOME}, quoted, absolute) with any deleting
+# command: rm / unlink / shred / truncate; find -delete; find -exec[dir] rm|unlink (incl. /bin/rm
+# and sh -c 'rm …'); … .beads-recovery … | xargs [flags] [/bin/]rm; mv to /dev/null. Args stop at
+# ; & | and backtick, so a separate command or inline-code span on the same line (the rotation's
+# mv -f, `rm -rf .beads/`) is not attributed to it. Deliberately NOT matched: `> file` clobbering
+# (false positives on `bd export … > ~/.beads-recovery/x`) and deletion through a variable (the
+# literal-path pins above require the literal ~/.beads-recovery spelling). For rm/unlink/shred/
+# truncate every word before the path must look like an option, path, expansion or quoted arg
+# (has - / . a digit $ " ' * { ~ or (), so prose ("Never rm anything in ~/.beads-recovery") is
+# not a deletion. Also deliberately NOT matched: a plain-word rm argument before the path
+# (`rm README ~/.beads-recovery/x` — indistinguishable from prose) and backtick command
+# substitution (rm -f `ls ~/.beads-recovery/*.jsonl` — backtick ends args so inline-code spans
+# in prose don't false-fail).
+BR='[^;&|`]*beads-recovery'; NS='[^;&|`]*'; BL='[[:blank:]]+'; CW='(^|[^A-Za-z0-9_.-])'
+TK='[^[:blank:];&|`]*'
+if grep -rnE -- "${CW}(rm|unlink|shred|truncate)(${BL}${TK}[-/.0-9\$\"'*{~(]${TK})*${BL}${TK}beads-recovery|${CW}g?find${BL}${BR}${NS}(-delete|-exec(dir)?${NS}[^A-Za-z0-9_.-](rm|unlink)[[:blank:]])|beads-recovery[^;&]*\|[[:blank:]]*xargs[^;&|]*[^A-Za-z0-9_.-]rm([[:blank:]]|$)|${CW}mv${BL}${BR}(${NS}[^> ])?${BL}/dev/null([[:blank:];&|)\`]|$)" "$R"; then
   echo "FAIL: a beads backup is deleted — rotate it to a timestamped name, never rm it"; fail=1
 fi
 nexp=0
