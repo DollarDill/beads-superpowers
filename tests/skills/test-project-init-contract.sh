@@ -137,11 +137,15 @@ pin 'Run it even when you expect it to fail: an expected failure is not a failed
 # mv -f, `rm -rf .beads/`) is not attributed to it. Deliberately NOT matched: `> file` clobbering
 # (false positives on `bd export … > ~/.beads-recovery/x`) and deletion through a variable (the
 # literal-path pins above require the literal ~/.beads-recovery spelling). For rm/unlink/shred/
-# truncate every word before the path must look like an option or path (has - / . or a digit), so
-# prose ("Never rm anything in ~/.beads-recovery") is not a deletion.
+# truncate every word before the path must look like an option, path, expansion or quoted arg
+# (has - / . a digit $ " ' * { ~ or (), so prose ("Never rm anything in ~/.beads-recovery") is
+# not a deletion. Also deliberately NOT matched: a plain-word rm argument before the path
+# (`rm README ~/.beads-recovery/x` — indistinguishable from prose) and backtick command
+# substitution (rm -f `ls ~/.beads-recovery/*.jsonl` — backtick ends args so inline-code spans
+# in prose don't false-fail).
 BR='[^;&|`]*beads-recovery'; NS='[^;&|`]*'; BL='[[:blank:]]+'; CW='(^|[^A-Za-z0-9_.-])'
 TK='[^[:blank:];&|`]*'
-if grep -rnE -- "${CW}(rm|unlink|shred|truncate)(${BL}${TK}[-/.0-9]${TK})*${BL}${TK}beads-recovery|${CW}g?find${BL}${BR}${NS}(-delete|-exec(dir)?${NS}[^A-Za-z0-9_.-](rm|unlink)[[:blank:]])|beads-recovery[^;&]*\|[[:blank:]]*xargs[^;&|]*[^A-Za-z0-9_.-]rm([[:blank:]]|$)|${CW}mv${BL}${BR}(${NS}[^> ])?${BL}/dev/null([[:blank:];&|)\`]|$)" "$R"; then
+if grep -rnE -- "${CW}(rm|unlink|shred|truncate)(${BL}${TK}[-/.0-9\$\"'*{~(]${TK})*${BL}${TK}beads-recovery|${CW}g?find${BL}${BR}${NS}(-delete|-exec(dir)?${NS}[^A-Za-z0-9_.-](rm|unlink)[[:blank:]])|beads-recovery[^;&]*\|[[:blank:]]*xargs[^;&|]*[^A-Za-z0-9_.-]rm([[:blank:]]|$)|${CW}mv${BL}${BR}(${NS}[^> ])?${BL}/dev/null([[:blank:];&|)\`]|$)" "$R"; then
   echo "FAIL: a beads backup is deleted — rotate it to a timestamped name, never rm it"; fail=1
 fi
 nexp=0
