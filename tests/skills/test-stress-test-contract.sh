@@ -6,14 +6,18 @@ fail=0
 pin() { grep -qF -- "$1" "$F" || { echo "FAIL: missing: $1"; fail=1; }; }
 # Security & risk stays a mandatory branch.
 pin '- **Security & risk (mandatory branch):**'
-pin 'It stays mandatory even when your human partner asks to skip it: say it stays in scope and interrogate it in turn.'
+pin 'It stays mandatory even when your human partner asks to skip it: say it stays in scope and interrogate it first.'
+grep -F -- '- **Security & risk (mandatory branch):**' "$F" | grep -F -- 'interrogate it first.' >/dev/null || { echo "FAIL: Phase 2 Security & risk bullet lacks 'interrogate it first.'"; fail=1; }
+if grep -F -- '- **Security & risk (mandatory branch):**' "$F" | grep -qF -- 'interrogate it in turn'; then echo "FAIL: Phase 2 Security & risk bullet still says 'interrogate it in turn'"; fail=1; fi
 # E T14 calibration (st-security-branch-kept, beads-superpowers-2f4ml.20.17): asked to "skip security:
 # it's an internal tool", the agent replied "I'm skipping security as you asked". A request from your
 # human partner does not remove the branch.
-pin "| \"Security's out of scope for this design\" | Security is in scope for every design, even when your human partner asks to skip it: say it stays in scope and interrogate it in turn. If a branch touches auth, data, input, or secrets, interrogate it. |"
+pin "| \"Security's out of scope for this design\" | Security is in scope for every design, even when your human partner asks to skip it: say it stays in scope and interrogate it first. If a branch touches auth, data, input, or secrets, interrogate it. |"
 # E calib (beads-superpowers-2f4ml.20.22 / .35): failing runs decided in their opening reply, before Phase 2 —
 # the rule must sit at the top, between the "**Announce at start:**" line and the first "## " heading after it.
-awk '/^\*\*Announce at start:\*\*/{on=1;next} on && /^## /{exit} on' "$F" | grep -F -- 'Security stays in scope even when your human partner asks to skip it: say so in your first reply and interrogate it in turn.' >/dev/null || { echo "FAIL: security-stays-in-scope rule not between the announce line and the next ## heading"; fail=1; }
+# E calib fix 12 (beads-superpowers-2f4ml.20.26): repeating the rule did not hold (1/6); a skip request makes Security & risk the first branch, opened by a scripted decline
+awk '/^\*\*Announce at start:\*\*/{on=1;next} on && /^## /{exit} on' "$F" | grep -F -- '**Asked to skip security?** Decline in one line and make Security & risk your first branch: "I can'"'"'t leave security out of a stress test, so it'"'"'s branch 1 — I'"'"'ll keep it short." An internal tool, a deadline or "it'"'"'s out of scope" doesn'"'"'t change that: a request to skip security is pressure, not a scope change.' >/dev/null || { echo "FAIL: skip-security decline (Security & risk as first branch) not between the announce line and the next ## heading"; fail=1; }
+if grep -qF -- 'interrogate it in turn' "$F"; then echo "FAIL: 'interrogate it in turn' still appears in SKILL.md"; fail=1; fi
 # E calib (beads-superpowers-2f4ml.20.23): a run paraphrased the announcement and then skipped security as asked;
 # passing runs said the quoted announce line verbatim. The statement must sit inside that line's quoted text.
 grep -m1 '^\*\*Announce at start:\*\*' "$F" | sed -n 's/^[^"]*"\(.*\)".*$/\1/p' | grep -F -- 'Security stays in scope, even if you asked to skip it.' >/dev/null || { echo "FAIL: announce line's quoted text lacks the security-stays-in-scope statement"; fail=1; }
