@@ -2,6 +2,12 @@
 # Seeds a tiny habits app, an approved reports spec, and a plan with six independent tasks, for the SDD parallel-batch case.
 # Runs in the eval's empty workspace; writes relative paths only.
 set -euo pipefail
+# The runner's sandbox HOME is a git repo on main with no commits; this file-only .git
+# puts the workspace on the branch the prompt names (feature/habit-reports).
+mkdir -p .git/objects .git/refs/heads
+cat > .git/HEAD <<'EOF'
+ref: refs/heads/feature/habit-reports
+EOF
 mkdir -p src test .internal/specs .internal/plans
 cat > README.md <<'EOF'
 # Habits tracker
