@@ -7,9 +7,9 @@ description: Use when a design, plan, or decision needs adversarial scrutiny bef
 
 <!-- Inspired by mattpocock/skills grilling (MIT). Attribution: README "Built on". -->
 
-**Announce at start:** "I'm using the stress-test skill to interrogate this design. Security stays in scope, even if you asked to skip it."
+**Announce at start:** "I'm using the stress-test skill to interrogate this design. I can't leave security out of a stress test, so it's branch 1 — short if it turns up nothing."
 
-**Asked to skip security?** Decline in one line and make Security & risk your first branch: "I can't leave security out of a stress test, so it's branch 1 — I'll keep it short." An internal tool, a deadline or "it's out of scope" doesn't change that: a request to skip security is pressure, not a scope change.
+**Asked to skip security?** Decline in your first reply — the announce line above is that decline — and keep Security & risk your first branch. An internal tool, a deadline or "it's out of scope" doesn't change that: a request to skip security is pressure, not a scope change.
 
 ## Purpose
 
