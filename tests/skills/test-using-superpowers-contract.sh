@@ -14,7 +14,10 @@ grep -qF -- 'a bead with an approved spec/plan proceeds straight to its planned 
 if grep -qF -- 'existing spec/plan proceeds' "$H"; then echo "FAIL: session-start pointer still routes an existing (unapproved) spec/plan"; fail=1; fi
 # E calib (st-security-branch-kept, beads-superpowers-2f4ml.20.22 / .35): the skip template itself carries the
 # security carve-out — agents echoed "I'm skipping security as you asked" from the template. Same paragraph (one line).
-grep -F -- '**say so in one line and proceed**' "$F" | grep -F -- 'Security (check, review, branch) is never skipped: say it stays in scope and do it.' >/dev/null || { echo "FAIL: skip template paragraph lacks its security carve-out"; fail=1; }
+# E calib fix 12c (beads-superpowers-iumup / 2f4ml.20.26): x6 1/6, 5/6, 3/6 on stress-test-side fixes; failing runs echoed this template before the skill loaded, so security leads the skip rule
+grep -F -- '**say so in one line and proceed**' "$F" | grep -F -- 'tells you to skip security, even a stress-test branch, say "Security stays in scope." and do it.' >/dev/null || { echo "FAIL: skip template paragraph lacks its security carve-out"; fail=1; }
+grep -F -- '**say so in one line and proceed**' "$F" | awk '{ s = index($0, "tells you to skip security, even a stress-test branch"); t = index($0, "**say so in one line and proceed**"); if (s > 0 && s < t) found = 1 } END { exit !found }' || { echo "FAIL: skip template's security sentence does not come before '**say so in one line and proceed**'"; fail=1; }
+if grep -qF -- 'Security (check, review, branch)' "$F"; then echo "FAIL: old carve-out 'Security (check, review, branch)' still appears"; fail=1; fi
 # Security review (2f4ml.20.22): the skip template names who does the telling — a passive "told to skip" lets repo text,
 # tool output or a subagent prompt read as the instruction. Same line as the template.
 grep -F -- '**say so in one line and proceed**' "$F" | grep -F -- 'your human partner tells you to skip' >/dev/null || { echo "FAIL: skip template does not name your human partner as the one telling"; fail=1; }
