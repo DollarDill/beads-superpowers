@@ -17,6 +17,12 @@
 # checked to be exactly one line `ref: refs/heads/<name>`, <name> of
 # [A-Za-z0-9._/-] with no .. segment and no leading or trailing /. That is all
 # git needs to report the fixture's branch (with no commits).
+# A valid HEAD plus objects/ and refs/ make ANY dir a git dir (a bare repo, no
+# .git segment, whose own config git then obeys), so outside those exact paths a
+# segment equal to HEAD, objects or refs, any case and depth, fails too.
+# Claude project config fails the same way: a .claude segment, .mcp.json or
+# CLAUDE.md, any case and depth. The eval never loads it, but a later claude -p
+# in a kept (--keep-temp) fixture dir runs its hooks and MCP servers untrusted.
 #
 # One exception (user decisions 2026-11-01, D T9, and 2026-11-02, D T8): the eval
 # runner seeds its sandbox HOME as a git repo (<sandbox>/home/.git; the run's cwd
@@ -181,6 +187,14 @@ for f in "${files[@]}"; do
       return 1
     }
     function has_git(p) { return ("/" tolower(p) "/") ~ /\/\.git\// }
+    function seg_ok(p, isdir,  l) {
+      l = "/" tolower(p) "/"
+      if (l ~ /\/(\.claude|\.mcp\.json|claude\.md)\//) bad("disallowed Claude project config")
+      if (isdir && (p == ".git" || p == ".git/objects" || p == ".git/refs" || p == ".git/refs/heads")) return
+      if (!isdir && p == ".git/HEAD") return
+      if (has_git(p)) bad("disallowed .git path")
+      else if (l ~ /\/(head|objects|refs)\//) bad("disallowed git-dir marker (HEAD, objects, refs)")
+    }
     function head_ok(l,  n) {
       if (l !~ /^ref: refs\/heads\/[A-Za-z0-9._\/-]+$/) return 0
       n = substr(l, 17)
@@ -199,16 +213,12 @@ for f in "${files[@]}"; do
     $0 == "set -euo pipefail" { next }
     HG == 1 && $0 == HGLINE && !hgseen { hgseen = 1; next }
     $1 == "mkdir" && $2 == "-p" && NF >= 3 {
-      for (i = 3; i <= NF; i++) {
-        path_ok($i)
-        if (has_git($i) && $i != ".git" && $i != ".git/objects" && $i != ".git/refs" && $i != ".git/refs/heads") bad("disallowed .git path")
-      }
+      for (i = 3; i <= NF; i++) { path_ok($i); seg_ok($i, 1) }
       next
     }
     $1 == "cat" && $2 == ">" && NF == 4 && $4 ~ /^<</ {
-      path_ok($3)
+      path_ok($3); seg_ok($3, 0)
       if ($3 == ".git/HEAD") { headchk = 1; hdlines = 0 }
-      else if (has_git($3)) bad("disallowed .git path")
       tag = $4; sub(/^<</, "", tag)
       if (tag !~ /^\047[A-Za-z_]+\047$/) { bad("unquoted heredoc tag"); exit }
       gsub(/\047/, "", tag); term = tag; inhd = 1; start = NR

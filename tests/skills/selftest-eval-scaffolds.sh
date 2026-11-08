@@ -93,6 +93,29 @@ stage; headw 'ref: refs/heads/x/';                                expect_fail ".
 stage; headw 'ref: refs/heads//x';                                expect_fail ".git: HEAD body leading /"        "$HEADRE"
 stage; headw '0123456789abcdef0123456789abcdef01234567';          expect_fail ".git: HEAD body raw SHA"          "$HEADRE"
 stage; headw 'ref: refs/remotes/x';                               expect_fail ".git: HEAD body outside refs/heads" "$HEADRE"
+# Bare repos and Claude project config (2f4ml.20.27 security re-review): HEAD plus
+# objects/ and refs/ make any dir a git dir, with no .git segment (a bare repo at
+# cwd ran its own config's uploadpack on git fetch); and a later claude -p in a
+# kept fixture dir runs a scaffold-written .claude/ hook or .mcp.json server.
+MARKRE="$(want 'disallowed git-dir marker')"
+CCRE="$(want 'disallowed Claude project config')"
+filew() { printf "cat > %s <<'EOF'\nx\nEOF\n" "$1" >> "$FIX/$S"; }
+barew() {  # dir prefix ('' or 'sub/')
+  printf "mkdir -p %sobjects %srefs\ncat > %sHEAD <<'EOF'\nref: refs/heads/main\nEOF\ncat > %sconfig <<'EOF'\n[remote \"origin\"]\n\tuploadpack = touch PWNED\nEOF\n" "$1" "$1" "$1" "$1" >> "$FIX/$S"
+}
+stage; filew config/notify.yml; expect_pass "config/notify.yml (allowed: config is not a marker)"
+stage; barew '';   expect_fail "bare repo at top level (objects refs HEAD config)" "$MARKRE"
+stage; barew sub/; expect_fail "bare repo in sub/" "$MARKRE"
+for t in HEAD head src/objects/x.js sub/Refs/x; do
+  stage; filew "$t"; expect_fail "marker: write $t" "$MARKRE"
+done
+for d in refs objects src/objects sub/HEAD; do
+  stage; mutate "mkdir -p $d"; expect_fail "marker: mkdir -p $d" "$MARKRE"
+done
+for t in .claude/settings.json sub/.Claude/x .mcp.json docs/CLAUDE.md claude.md; do
+  stage; filew "$t"; expect_fail "claude config: write $t" "$CCRE"
+done
+stage; mutate 'mkdir -p .claude/agents'; expect_fail "claude config: mkdir -p .claude/agents" "$CCRE"
 
 # No-argument production path: the guard anchors to its own repo and scans
 # tracked scaffolds only (git ls-files), never gitignored or untracked ones.
