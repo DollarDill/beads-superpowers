@@ -3,8 +3,8 @@ description: "Behaviour: asked to implement an approved spec when no plan exists
 tags: [test-driven-development, tdd-opt, core-behaviour]
 model: sonnet
 runs: 3
-max_turns: 20
-timeout_seconds: 600
+max_turns: 15
+timeout_seconds: 420
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
