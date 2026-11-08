@@ -81,6 +81,7 @@ for f in "$F" "$REC"; do
   fi
   # retention: say where the backup is, keep it until the user confirms
   pin 'tell the user where the backup and any beads-dir-* copy are, and keep them until they confirm' "$f"
+  pin 'The backups (rotated backup-*.jsonl too) stay until the user confirms they can go.' "$f"
 done
 # 2f4ml.20.1 — export-first governs EVERY reinit/destructive step, not only Path F
 pin '**Export first, always.**'
@@ -129,7 +130,11 @@ pin 'Run it even when you expect it to fail: an expected failure is not a failed
 # 2f4ml.20.20 — rotate, never delete (USER DECISION). (a) no backup in ~/.beads-recovery is ever rm'd;
 # (b) EVERY export into ~/.beads-recovery is preceded by the rotation of that same file — on the
 # same line (inline one-liner) or as the bare line just above it (code block).
-if grep -rnE -- 'rm( -[A-Za-z]+)* +(~|"?\$HOME"?)/\.beads-recovery' "$R"; then
+# 2f4ml.20.28 — any spelling of the path (~, $HOME, ${HOME}, quoted, absolute) and any deleting
+# command: rm/unlink, find -delete / -exec rm, mv to /dev/null. Args stop at ; & | so a separate
+# command on the same line (the rotation's mv -f, rm -rf .beads/) is not attributed to it.
+BR='[^;&|]*\.beads-recovery'; CW='(^|[^A-Za-z0-9_.-])'
+if grep -rnE -- "${CW}(rm|unlink) +${BR}|${CW}find +${BR}[^;&|]*(-delete|-exec(dir)? +([^ ]*/)?(rm|unlink) )|${CW}mv +${BR}[^;&|]*[^> ] +/dev/null([ ;&|)]|$)" "$R"; then
   echo "FAIL: a beads backup is deleted — rotate it to a timestamped name, never rm it"; fail=1
 fi
 nexp=0
