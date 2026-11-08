@@ -73,5 +73,6 @@ issues.jsonl
 
 # cache
 .cache/
+__pycache__/
 npx-testing/
 evals/results/
