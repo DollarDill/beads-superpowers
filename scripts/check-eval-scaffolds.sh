@@ -20,9 +20,10 @@
 # A valid HEAD plus objects/ and refs/ make ANY dir a git dir (a bare repo, no
 # .git segment, whose own config git then obeys), so outside those exact paths a
 # segment equal to HEAD, objects or refs, any case and depth, fails too.
-# Claude project config fails the same way: a .claude segment, .mcp.json or
-# CLAUDE.md, any case and depth. The eval never loads it, but a later claude -p
-# in a kept (--keep-temp) fixture dir runs its hooks and MCP servers untrusted.
+# Claude project config fails the same way: a .claude segment, .mcp.json,
+# CLAUDE.md or CLAUDE.local.md, any case and depth. The eval never loads it, but
+# a later claude -p in a kept (--keep-temp) fixture dir runs its hooks and MCP
+# servers untrusted.
 #
 # One exception (user decisions 2026-11-01, D T9, and 2026-11-02, D T8): the eval
 # runner seeds its sandbox HOME as a git repo (<sandbox>/home/.git; the run's cwd
@@ -189,7 +190,7 @@ for f in "${files[@]}"; do
     function has_git(p) { return ("/" tolower(p) "/") ~ /\/\.git\// }
     function seg_ok(p, isdir,  l) {
       l = "/" tolower(p) "/"
-      if (l ~ /\/(\.claude|\.mcp\.json|claude\.md)\//) bad("disallowed Claude project config")
+      if (l ~ /\/(\.claude|\.mcp\.json|claude\.md|claude\.local\.md)\//) bad("disallowed Claude project config")
       if (isdir && (p == ".git" || p == ".git/objects" || p == ".git/refs" || p == ".git/refs/heads")) return
       if (!isdir && p == ".git/HEAD") return
       if (has_git(p)) bad("disallowed .git path")

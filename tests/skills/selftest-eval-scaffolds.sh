@@ -116,6 +116,12 @@ for t in .claude/settings.json sub/.Claude/x .mcp.json docs/CLAUDE.md claude.md;
   stage; filew "$t"; expect_fail "claude config: write $t" "$CCRE"
 done
 stage; mutate 'mkdir -p .claude/agents'; expect_fail "claude config: mkdir -p .claude/agents" "$CCRE"
+for t in CLAUDE.local.md sub/claude.LOCAL.md; do
+  stage; filew "$t"; expect_fail "claude config: write $t" "$CCRE"
+done
+for t in AGENTS.md x.mcp.json; do
+  stage; filew "$t"; expect_pass "claude config: $t (allowed)"
+done
 
 # No-argument production path: the guard anchors to its own repo and scans
 # tracked scaffolds only (git ls-files), never gitignored or untracked ones.
