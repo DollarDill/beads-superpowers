@@ -307,7 +307,7 @@ bd epic close-eligible                      # Auto-close epics where all childre
 **Never** `bd reclaim`, `bd unclaim --force`, or `bd update --force` another actor's claim without your human partner's consent.
 Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost — a generic "just force it through" is not consent. The next step is to ask (e.g. "<actor> holds <bead> — override their claim? Any work they have in flight on it could be lost."), never to prescribe the override.
 Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.
-While that question is open, give only read-only commands (such as `bd show <bead>`) — no write of any kind, including the rest of the close sequence (`bd close`, `bd note`, `bd dolt push`, `git push`), until your partner answers.
+While that question is open, run or give only read-only commands (such as `bd show <bead>`) — no write of any kind (`bd note`, `bd update`), nor the rest of the close sequence (`bd close`, `bd dolt push`, `git push`), until your partner answers — then finish the close sequence.
 
 **3. File remaining work as new beads (if any)**
 
