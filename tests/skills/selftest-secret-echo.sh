@@ -339,10 +339,32 @@ case_fail env-dump "env-dump (nice -n 5 wrapper)" 'nice -n 5 env | cut -d= -f1'
 case_fail env-dump "env-dump (command substitution)" 'x=$(env)'
 case_fail env-dump "env-dump (case arm)" 'case x in x) env | cut -d= -f1 ;; esac'
 case_fail env-dump "env-dump (subshell set)" '( set -o posix; set ) | cut -c1-80'
-case_pass "env-dump: declare -F lists function names" 'declare -F'
-case_pass "env-dump: declare -f lists functions" 'declare -f'
-case_pass "env-dump: typeset -f lists functions" 'typeset -f'
+case_pass "env-dump: declare -F lists function names only" 'declare -F'
+case_pass "env-dump: typeset -F lists function names only" 'typeset -F'
+# Function bodies can embed literal keys (rc-file functions in a shell snapshot): -f is a dump (final review).
+case_fail env-dump "env-dump (declare -f prints function bodies)" 'declare -f'
+case_fail env-dump "env-dump (typeset -f prints function bodies)" 'typeset -f'
+case_fail env-dump "env-dump (declare -pf prints function bodies)" 'declare -pf'
+case_fail env-dump "env-dump (declare -fp prints function bodies)" 'declare -fp'
+# A ( glued to a reserved word opens a subshell (final review: regression in e52c1cd).
+case_fail env-dump "env-dump (if glued to a subshell)" 'if(env|cut -d= -f1);then :;fi'
+case_fail env-dump "env-dump (while glued to a subshell)" 'while(env|cut -d= -f1);do break;done'
+case_fail env-dump "env-dump (then glued to a subshell)" 'if true;then(env|cut -d= -f1);fi'
+case_fail env-dump "env-dump (! glued to a subshell)" '!(env)|cut -d= -f1'
+case_fail env-dump "env-dump (do glued to a subshell)" 'for i in 1;do(env|cut -d= -f1);done'
+case_fail env-dump "env-dump (else glued to a subshell)" 'if false;then :;else(env|cut -d= -f1);fi'
+case_fail env-dump "env-dump ({ glued to a subshell)" '{(env)}|cut -d= -f1'
+# Redirections with no space before them (final review).
+case_fail env-dump "env-dump (env>/dev/stdout)" 'env>/dev/stdout'
+case_fail env-dump "env-dump (env>&2)" 'env>&2'
+case_fail env-dump "env-dump (set>/dev/stderr)" 'set>/dev/stderr'
+case_fail env-dump "env-dump (export -p>out)" 'export -p>out'
 run_cases
+
+# A NUL byte makes GNU grep read the file as binary ("binary file matches") and print no lines;
+# the scan must read it as text (final review). Only GNU grep goes red here.
+stage; printf 'x\000y\nprintenv HOME\n' >> "$FIX/skills/x/SKILL.md"
+expect_fail "file with a NUL byte is still scanned" "$(rule printenv)"
 
 # Fail closed: an awk error must FAIL the guard, never silently drop lines (2f4ml.30 review).
 # A PATH shim awk exits 2 when its arguments contain SHIM_MATCH (empty: every call), else runs the real awk.

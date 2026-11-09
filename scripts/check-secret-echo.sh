@@ -23,10 +23,16 @@
 # pipe stage (`x | env | cut`: only each command's first stage is judged); a dump behind another
 # launcher (`timeout 5 env`, `xargs env`, `bash -c env`, `ssh host env`, `eval env`) or a wrapper
 # option value not in the VAL table; `env "$@"` (unknown words read as a command); other dumpers
-# (readonly -p, local, alias, /proc/self/environ; compgen -v/-e print names only); and a span
-# with an escaped `\|` read as a pipe even outside a table. A grouped dump is judged as its own
-# command, so `( env ) | grep -q X` and `{ env; } | grep -q X` flag although the pipe is
-# presence-only. Any grep or awk error (rc 2+) FAILs the guard rather than reading as clean.
+# (readonly -p, local, alias, /proc/self/environ; compgen -v/-e print names only); a span
+# with an escaped `\|` read as a pipe even outside a table; sudo/nice options in other forms
+# (`sudo -Eu me`, `sudo -iu me`, `sudo --user=me`, `nice --adjustment 5`); an env option cluster
+# ending in a value-taking letter (`env -0u FOO`); env launching env (`env -C dist env | cut`);
+# compact JSON with no space after the colon (`{"command":"env | cut"}`); prompt prefixes other
+# than `$ ` (`% `, `user@host:~$ `, `# `); and, in fixture (non-git) mode, unreadable files and
+# symlinks, which are skipped. A grouped dump is judged as its own command, so
+# `( env ) | grep -q X` and `{ env; } | grep -q X` flag although the pipe is presence-only.
+# Any grep or awk error (rc 2+) FAILs the guard rather than reading as clean; grep reads with
+# -a, so a NUL byte cannot turn a file into an unscanned "binary file".
 # Caught: globs under a prefixed gh config dir (`~/.config/gh/*.yml`, `~/.config/gh/hosts.*`,
 # `$GH_CONFIG_DIR/h*`; a bare relative `gh/hosts.*` is not); heredoc
 # bodies, fenced code lines and JSON/YAML command strings (all scanned like any other line);
@@ -143,7 +149,8 @@ scan() {  # rule-id regex [strip-regex: a line hits only if regex still matches 
   local fn n line left idx out rc
   local -a list
   if [ "${JQ:-0}" = 1 ]; then list=("${sfiles[@]}"); else list=("${pfiles[@]}"); fi
-  out="$(grep -nHE -- "$2" "${list[@]}" 2>"$TMPD/grep.err")"; rc=$?
+  # -a: a NUL byte must not turn a file into "binary file matches" with no lines (GNU grep).
+  out="$(grep -a -nHE -- "$2" "${list[@]}" 2>"$TMPD/grep.err")"; rc=$?
   [ "$rc" -le 1 ] || grepfail "$1"
   while IFS=: read -r fn n line; do
     [ -n "$n" ] || continue
@@ -178,7 +185,9 @@ scan echo-secret "(echo|printf).*\\$\\{?${CLASS}"
 # in a span is a table-cell pipe) first loses a leading prompt/list/key prefix (`$ `, `- `, `* `,
 # `+ `, `> `, `1. `, `KEY: `; a JSON "key": "..." string arrives as key: ... once quotes are
 # deleted), then is split into commands at ; && || & ) $( <( >( and each command is judged on its
-# own. Its first stage, after leading ( { ! then/do/else/if/elif/while/until, NAME=value prefixes
+# own. Its first stage (a redirection glued to a word, env>out, is split off first), after
+# leading ( { ! then/do/else/if/elif/while/until (also glued to a subshell paren: if(env, !(env,
+# {(env, then(env), NAME=value prefixes
 # and the wrappers sudo/doas/command/exec/nohup/nice/builtin/time/stdbuf (with their -options and
 # the values of value-taking ones: sudo -u NAME, nice -n 5, stdbuf -o L, time -o FILE, exec -a NAME;
 # `command -v`/`-V` is a lookup, not a run), is a dump when it is:
@@ -186,11 +195,13 @@ scan echo-secret "(echo|printf).*\\$\\{?${CLASS}"
 # command, so not a dump), NAME=value words and redirections; with -i/-/--ignore-environment (a
 # cluster of 0/v/i only) env prints only its NAME=value words, so it is a dump only when one of
 # them holds a `$` expansion; bare set (redirections only); export, declare or typeset followed only
-# by -/+ option clusters and redirections (a named variable is not a dump; -f/-F list functions).
+# by -/+ option clusters and redirections (a named variable is not a dump; -F lists function
+# names only, so it is not one either, but -f prints function bodies, which can embed keys).
 IFS= read -r -d '' DUMP_AWK <<'AWK' || true
 function redir(t, op) { return t ~ (op ? REDIR "$" : REDIR) }
 function dump(st,   n, t, i, w, name, clr, var) {
-  gsub(/(^|[[:space:]])[(]+/, " ", st)
+  gsub(/(^|[[:space:]])(then|do|else|if|elif|while|until|!|[{])?[(]+/, " ", st)
+  gsub(SPL, " &", st)
   n = split(st, t); i = 1
   while (i <= n) { w = t[i]; sub(/^\\/, "", w); sub(/^.*\//, "", w)
     if (w ~ /^(then|do|else|if|elif|while|until|!|[{])$/) i++
@@ -215,10 +226,11 @@ function dump(st,   n, t, i, w, name, clr, var) {
       if (t[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/) { if (t[i] ~ /[$]/) var = 1; continue }
       if (t[i] ~ /^-/) continue
       return 0 }
-    if (t[i] ~ /^-[[:alpha:]]*[fF]/) return 0
+    if (t[i] ~ /^-[[:alpha:]]*F/) return 0
     if (t[i] !~ /^[-+][A-Za-z]+$/) return 0 }
   return !clr || var }
 BEGIN { REDIR = "^[0-9]*(>>?|<|\005|\006>?|>[|])"; GQRE = "^[[:space:]]*" ENVIRON["GQ"]
+  SPL = "[0-9]*(>>|>[|]|\006>|[<>\005\006])"
   WRAP = "^(sudo|doas|command|exec|nohup|nice|builtin|time|stdbuf)$"
   VAL["sudo"] = "-[uUgCDpRrtT]"; VAL["doas"] = "-[uC]"; VAL["nice"] = "-n"
   VAL["stdbuf"] = "-[ioe]"; VAL["time"] = "-[fo]"; VAL["exec"] = "-a"
