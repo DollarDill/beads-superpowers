@@ -238,7 +238,7 @@ For the curation rules behind that context - salience thresholds, byte budget, w
 2. Plugin skills
 3. Default system prompt (lowest)
 
-To override a skill's behaviour, add instructions to your project's `CLAUDE.md` - no need to fork the plugin.
+To override a skill's behaviour, add instructions to your project's `CLAUDE.md` - no need to fork the plugin. Two limits apply: the agent keeps security work in scope even when told to skip it, a stress-test's security branch included, and a conditional skip such as "no TDD in React" applies only when its condition holds.
 
 **Beads project config** lives in `.beads/config.yaml`. The defaults work for most projects.
 
@@ -247,6 +247,8 @@ To override a skill's behaviour, add instructions to your project's `CLAUDE.md` 
 **Skills not loading** - Run `/plugins` to check the plugin is installed, then `/skills` to check skills are visible. If missing, reinstall: `claude plugin marketplace update beads-superpowers-marketplace`.
 
 **`bd: command not found`** - Beads isn't installed or isn't on your PATH. Run `brew install beads` or `npm install -g @beads/bd`, then verify with `bd version`.
+
+**No beads context even though `bd` is installed** - The hook never runs a tool from inside the project: it drops every PATH entry under the current directory or the project root, so a `bd` in `node_modules/.bin` or any other in-project directory is skipped. The project root is `CLAUDE_PROJECT_DIR`, else `CURSOR_PROJECT_DIR`, else the highest directory at or above the current one that holds a `.git`. If your home directory is itself a git repository, that last rule makes your home directory the root, so a `bd` in `~/.local/bin` is skipped too, and the agent's context says so. Set `CLAUDE_PROJECT_DIR` (or `CURSOR_PROJECT_DIR`) to your project directory, or install `bd` outside both the project and your home directory.
 
 **No `.beads` directory** - Run `bd init --skip-agents` in your project directory. If bd's own prime hook is also registered, the plugin keeps its curated context and shows a one-line notice naming the remedy (see Double context injection below).
 

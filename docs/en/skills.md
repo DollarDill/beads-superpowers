@@ -14,7 +14,7 @@ A maintainer-only audit skill lives outside the distributed set and isn't covere
 
 ## Trigger map
 
-The `using-superpowers` bootstrap, injected at session start, tells the agent which skill applies to which task:
+Each skill's description names its trigger, and the `using-superpowers` bootstrap, injected at session start, tells the agent to check for a matching skill before any task:
 
 | Task | Skill |
 |---|---|

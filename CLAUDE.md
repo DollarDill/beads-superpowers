@@ -246,7 +246,7 @@ Skill *behaviour* evals live in `evals/` (`claude plugin eval` native cases; `ev
 Run: `claude plugin eval . --tag <tag> --scaffold --judge-model opus --no-publish` (add `--allow-tools Write Edit`
 only for `--tag grant-write`; never grant Bash). Each case pins `model: sonnet`; the judge must not be the agent model.
 
-**Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
+**Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `just evalgate` (must pass — it blocks the cut) → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
 `git switch main && git merge --ff-only dev` (fails loudly if anything ever landed on main directly — that's the invariant working) → tag `v<ver>` on main → `git push --tags` → **publish the GitHub Release**:
 `gh release create v<ver> --title "v<ver>" --latest --notes-file <changelog-section> checksums.txt` → `git switch dev`.
 Publishing the GitHub Release is NOT optional — `install.sh` resolves its default version from `releases/latest`,

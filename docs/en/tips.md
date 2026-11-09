@@ -63,7 +63,7 @@ recovery, coordination - lives in the upstream reference linked below.
 | Consolidate or dedup memories | `memory-curator` |
 | Find out why a session went wrong | `diagnosing-superpowers` |
 
-The `using-superpowers` bootstrap skill (auto-loaded at session start) has the full routing logic; if unsure, ask Claude to read it.
+Routing comes from each skill's description, which names its trigger; the `using-superpowers` bootstrap skill (auto-loaded at session start) tells the agent to check for a matching skill before any task.
 
 ## Common issues
 
