@@ -38,6 +38,7 @@ if bb=$(command -v busybox); then
   mkdir -p "$TMP/shells"
   ln -s "$bb" "$TMP/shells/ash" # busybox runs the applet its argv0 names
   ash_bin="$TMP/shells/ash"
+  [ -x "$ash_bin" ] || { ash_bin=""; echo "SKIP: every busybox ash row (ash symlink not usable)"; }
 else
   echo "SKIP: every busybox ash row (busybox not found)"
 fi

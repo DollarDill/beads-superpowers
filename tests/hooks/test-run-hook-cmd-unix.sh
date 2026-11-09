@@ -19,6 +19,7 @@ if bb=$(command -v busybox); then
   mkdir -p "$TMP/shells"
   ln -s "$bb" "$TMP/shells/ash" # busybox runs the applet its argv0 names
   ash_bin="$TMP/shells/ash"
+  [ -x "$ash_bin" ] || { ash_bin=""; echo "SKIP: every busybox ash row (ash symlink not usable)"; }
 else
   echo "SKIP: every busybox ash row (busybox not found)"
 fi
@@ -199,7 +200,7 @@ for sh_bin in /opt/homebrew/bin/bash /usr/local/bin/bash /bin/bash /bin/dash "$b
   if [ "$rc" = 0 ] && [ -z "$out" ]; then report "cwd /, CLAUDE_PROJECT_DIR elsewhere, refuses \$BASH ($sh_bin)" 0 ""; else report "cwd /, CLAUDE_PROJECT_DIR elsewhere, refuses \$BASH ($sh_bin)" 1 "rc=$rc out=$out"; fi
 done
 
-# --- containment shapes under dash, bash 3.2 and bash 5.3 ---
+# --- containment shapes under dash, busybox ash, mksh, bash 3.2 and bash 5.x ---
 # No bash on the cleaned PATH, so the $BASH fallback decides. The planted
 # $BASH is spelled absolutely, with no . or .. component and no cwd prefix,
 # so the root, // and .git logic is what refuses it. (An absolute PATH entry

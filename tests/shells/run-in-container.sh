@@ -9,7 +9,8 @@
 # Lives outside tests/hooks/ so `just hooks` does not pick it up.
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# alpine 3.22.8: busybox 1.37.0, mksh R59, dash 0.5.12, bash 5.2.
+# alpine 3.22.8: busybox 1.37.0 (pinned by the digest); mksh R59, dash 0.5.12, bash 5.2 at authoring.
+# Packages come from the live v3.22 repo, so they can move; the run prints the versions it used.
 IMAGE="alpine:3.22.8@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f"
 
 # shellcheck source=tests/installer/runtime-detect.sh
@@ -23,7 +24,7 @@ fi
 # shellcheck disable=SC2016 # expanded by the container's shell
 "$RUNTIME" run --rm ${RUN_OPTS[@]+"${RUN_OPTS[@]}"} -v "$REPO_ROOT:/repo:ro" -w /repo "$IMAGE" sh -c '
   set -e
-  apk add --no-cache -q bash dash mksh python3 nodejs >/dev/null 2>&1
+  apk add --no-cache -q bash dash mksh python3 nodejs >/dev/null
   ln -s /usr/bin/dash /bin/dash # the tests name /bin/dash, as on Debian and macOS
   adduser -D tester
   echo "image: alpine $(cat /etc/alpine-release); $(busybox | head -n 1); mksh $(mksh -c "echo \$KSH_VERSION"); $(apk info -ve dash 2>/dev/null); $(bash --version | head -n 1)"
