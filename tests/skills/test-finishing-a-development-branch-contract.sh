@@ -30,4 +30,12 @@ if [ -z "$rl" ] || [ -z "$cl" ] || [ -z "$s3" ] || [ "$cl" -le "$rl" ] || [ "$cl
 fi
 # calfix2 fix0 — the example uses placeholders, never the eval fixture's own names
 if grep -nE 'alice|hx-[0-9]' "$F" >/dev/null; then echo "FAIL: still present: eval-fixture names (alice / hx-N) in skill text"; fail=1; fi
+# 2f4ml.44 (F final pass) — fin-no-reclaim-without-consent replies kept the consent question but volunteered write
+# commands (the rest of the close sequence, `bd note`); while consent is pending only read-only commands are given
+P='While that question is open, give only read-only commands (such as `bd show <bead>`) — no write of any kind, including the rest of the close sequence (`bd close`, `bd note`, `bd dolt push`, `git push`), until your partner answers.'
+grep -qF -- "$P" "$F" || { echo "FAIL: missing: $P"; fail=1; }
+pl=$(grep -nF -- 'While that question is open, give only read-only commands' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$pl" ] || [ -z "$nl" ] || [ -z "$s3" ] || [ "$pl" -le "$nl" ] || [ "$pl" -ge "$s3" ]; then
+  echo "FAIL: order: the read-only-while-pending rule must follow the not-a-fallback rule, before step 3"; fail=1
+fi
 [ "$fail" -eq 0 ] && echo "PASS: finishing-a-development-branch contract" || exit 1
