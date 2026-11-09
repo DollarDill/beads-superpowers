@@ -38,7 +38,7 @@ sync:
 EOF
 cat > diagnose-output.txt <<'EOF'
 == versions ==
-bd version 1.3.2
+bd version 1.3.4
 dolt: UNAVAILABLE (embedded mode needs no separate dolt binary)
 == beads-dir ==
 total 16
