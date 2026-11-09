@@ -11,6 +11,19 @@ fail=0
 TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
 bash_bin="$(command -v bash)"
+# busybox ash and mksh, when present, run the launcher the way /bin/dash does:
+# none of them sets $BASH. An Alpine container has both
+# (tests/shells/run-in-container.sh); elsewhere their rows SKIP visibly.
+ash_bin=""
+if bb=$(command -v busybox); then
+  mkdir -p "$TMP/shells"
+  ln -s "$bb" "$TMP/shells/ash" # busybox runs the applet its argv0 names
+  ash_bin="$TMP/shells/ash"
+  [ -x "$ash_bin" ] || { ash_bin=""; echo "SKIP: every busybox ash row (ash symlink not usable)"; }
+else
+  echo "SKIP: every busybox ash row (busybox not found)"
+fi
+mksh_bin=$(command -v mksh) || { mksh_bin=""; echo "SKIP: every mksh row (mksh not found)"; }
 
 root="$TMP/plugin"
 mkdir -p "$root/hooks"
@@ -101,14 +114,17 @@ planted_check() { # name | want-probe(yes/no)
   if [ "$rc" = 0 ] && [ -z "$ran" ] && [ "$probe_ok" = 0 ]; then report "$1 (probe runs: $2)" 0 ""; else report "$1 (probe runs: $2)" 1 "rc=$rc planted ran:[$ran] out=$out"; fi
 }
 
-if [ -x /bin/dash ]; then
-  for p in "" ".:/usr/bin" ":/usr/bin"; do
-    run_evil "$p" /bin/dash "$L" probe-ok
-    planted_check "planted bash: /bin/dash launcher, PATH='$p'" "$(want_probe "${p:-/usr/bin:/bin}")"
-  done
-else
-  echo "SKIP: planted bash under /bin/dash (/bin/dash not found)"
-fi
+for sh_bin in /bin/dash "$ash_bin" "$mksh_bin"; do
+  if [ -z "$sh_bin" ]; then continue; fi
+  if [ -x "$sh_bin" ]; then
+    for p in "" ".:/usr/bin" ":/usr/bin"; do
+      run_evil "$p" "$sh_bin" "$L" probe-ok
+      planted_check "planted bash: $sh_bin launcher, PATH='$p'" "$(want_probe "${p:-/usr/bin:/bin}")"
+    done
+  else
+    echo "SKIP: planted bash under /bin/dash (/bin/dash not found)"
+  fi
+done
 
 # bash started with argv0 "bash" fills $BASH by a PATH search, which can land
 # in the cwd. exec -a works on bash 3.2 and 5.x.
@@ -172,7 +188,7 @@ if [ "$rc" = 0 ] && [ -z "$out" ]; then report "unresolvable CLAUDE_PROJECT_DIR 
 # is empty (dash and bash 3.2 do). With no bash on PATH, an absolute $BASH must
 # still be refused there. Run under every shell we can find.
 seen=" "
-for sh_bin in /opt/homebrew/bin/bash /usr/local/bin/bash /bin/bash /bin/dash "$bash_bin"; do
+for sh_bin in /opt/homebrew/bin/bash /usr/local/bin/bash /bin/bash /bin/dash "$bash_bin" "$ash_bin" "$mksh_bin"; do
   if [ ! -x "$sh_bin" ]; then continue; fi
   case "$seen" in *" $sh_bin "*) continue ;; esac
   seen="$seen$sh_bin "
@@ -184,7 +200,7 @@ for sh_bin in /opt/homebrew/bin/bash /usr/local/bin/bash /bin/bash /bin/dash "$b
   if [ "$rc" = 0 ] && [ -z "$out" ]; then report "cwd /, CLAUDE_PROJECT_DIR elsewhere, refuses \$BASH ($sh_bin)" 0 ""; else report "cwd /, CLAUDE_PROJECT_DIR elsewhere, refuses \$BASH ($sh_bin)" 1 "rc=$rc out=$out"; fi
 done
 
-# --- containment shapes under dash, bash 3.2 and bash 5.3 ---
+# --- containment shapes under dash, busybox ash, mksh, bash 3.2 and bash 5.x ---
 # No bash on the cleaned PATH, so the $BASH fallback decides. The planted
 # $BASH is spelled absolutely, with no . or .. component and no cwd prefix,
 # so the root, // and .git logic is what refuses it. (An absolute PATH entry
@@ -196,7 +212,7 @@ cont_run() {
   local sh_bin="$1" dir="$2" bv="$3"; shift 3
   # shellcheck disable=SC2016 # $0/$@ are expanded by the inner bash
   case "$sh_bin" in
-    */dash) out=$(cd "$dir" && env -i HOME="$TMP" PATH=/nonexistent BASH="$bv" "$@" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
+    */dash|*/ash|*/mksh) out=$(cd "$dir" && env -i HOME="$TMP" PATH=/nonexistent BASH="$bv" "$@" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
     *) out=$(cd "$dir" && env -i HOME="$TMP" PATH=/nonexistent "$@" "$bash_bin" -c 'exec -a "$0" "$@"' "$bv" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
   esac
   ran=$(planted_ran)
@@ -217,7 +233,7 @@ mkdir -p "$TMP/gn/proj/.git"
 printf 'gitdir: /elsewhere\n' >"$TMP/gn/proj/sub/.git"
 C="$TMP/cp/proj"
 seen=" "
-for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
+for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin" "$ash_bin" "$mksh_bin"; do
   if [ ! -x "$sh_bin" ]; then continue; fi
   case "$seen" in *" $sh_bin "*) continue ;; esac
   seen="$seen$sh_bin "
@@ -276,19 +292,19 @@ rel_run() {
   local sh_bin="$1" e="$2"
   # shellcheck disable=SC2016 # $0/$@ are expanded by the inner bash
   case "$sh_bin" in
-    */dash) out=$(cd "$NG" && env -i HOME="$TMP" PWD="$NG" PATH=/nonexistent BASH="$NG/$e/bash" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
+    */dash|*/ash|*/mksh) out=$(cd "$NG" && env -i HOME="$TMP" PWD="$NG" PATH=/nonexistent BASH="$NG/$e/bash" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
     *) out=$(cd "$NG" && env -i HOME="$TMP" PATH="/nonexistent:$e" "$bash_bin" -c 'exec -a bash "$0" "$@"' "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
   esac
   ran=$(planted_ran)
 }
-# dash_bash <$BASH value> [PWD value, default $NG]: runs the launcher under
-# dash from $NG with them.
+# dash_bash <shell> <$BASH value> [PWD value, default $NG]: runs the launcher
+# under that shell (dash, ash or mksh: none sets $BASH) from $NG with them.
 dash_bash() {
-  out=$(cd "$NG" && env -i HOME="$TMP" PWD="${2:-$NG}" PATH=/nonexistent BASH="$1" /bin/dash "$L" probe-ok </dev/null 2>&1); rc=$?
+  out=$(cd "$NG" && env -i HOME="$TMP" PWD="${3:-$NG}" PATH=/nonexistent BASH="$2" "$1" "$L" probe-ok </dev/null 2>&1); rc=$?
   ran=$(planted_ran)
 }
 seen=" "
-for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
+for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin" "$ash_bin" "$mksh_bin"; do
   if [ ! -x "$sh_bin" ]; then continue; fi
   case "$seen" in *" $sh_bin "*) continue ;; esac
   seen="$seen$sh_bin "
@@ -312,7 +328,7 @@ for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
   for pw in "$TMP//ngl/sub" "$TMP/./ngl/sub" "$NGL//" "$TMP/ngl//sub/"; do
     # shellcheck disable=SC2016 # $0/$@ are expanded by the inner bash
     case "$sh_bin" in
-      */dash) out=$(cd "$NGL" && env -i HOME="$TMP" PWD="$pw" PATH=/nonexistent BASH="$NGL/nm/.bin/bash" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
+      */dash|*/ash|*/mksh) out=$(cd "$NGL" && env -i HOME="$TMP" PWD="$pw" PATH=/nonexistent BASH="$NGL/nm/.bin/bash" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
       *) out=$(cd "$NGL" && env -i HOME="$TMP" PWD="$pw" PATH=/nonexistent:nm/.bin "$bash_bin" -c 'exec -a bash "$0" "$@"' "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
     esac
     ran=$(planted_ran)
@@ -336,7 +352,7 @@ for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
   # The same symlinked entry from a symlinked (logical) cwd, $PWD inherited.
   # shellcheck disable=SC2016 # $0/$@ are expanded by the inner bash
   case "$sh_bin" in
-    */dash) out=$(cd "$NGL" && env -i HOME="$TMP" PWD="$NGL" PATH=/nonexistent BASH="$NGL/nm/.bin/bash" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
+    */dash|*/ash|*/mksh) out=$(cd "$NGL" && env -i HOME="$TMP" PWD="$NGL" PATH=/nonexistent BASH="$NGL/nm/.bin/bash" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
     *) out=$(cd "$NGL" && env -i HOME="$TMP" PWD="$NGL" PATH=/nonexistent:nm/.bin "$bash_bin" -c 'exec -a bash "$0" "$@"' "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$? ;;
   esac
   ran=$(planted_ran)
@@ -348,27 +364,31 @@ for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
   out=$(cd "$NG" && env -i HOME="$TMP" PATH="/nonexistent:$TMP/realbin" "$sh_bin" "$L" probe-ok </dev/null 2>&1); rc=$?
   if [ "$rc" = 0 ] && [[ "$out" == *probe-ran* ]]; then report "no root, no .git: bash on an absolute PATH entry runs ($sh_bin)" 0 ""; else report "no root, no .git: bash on an absolute PATH entry runs ($sh_bin)" 1 "rc=$rc out=$out"; fi
 done
-if [ -x /bin/dash ]; then
+for sh_bin in /bin/dash "$ash_bin" "$mksh_bin"; do
+  if [ -z "$sh_bin" ]; then continue; fi
+  if [ ! -x "$sh_bin" ]; then
+    echo "SKIP: \$BASH . and .. components under /bin/dash (/bin/dash not found)"
+    continue
+  fi
+  sn=${sh_bin##*/}
   # Any . or .. component is refused, wherever it sits.
-  dash_bash "$TMP/ng/proj/./bash"
-  cont_refused "\$BASH with a /./ component (dash)"
-  dash_bash "$TMP/ng/proj/other/."
-  cont_refused "\$BASH ending in /. (dash)"
-  dash_bash "$TMP/ng/proj/other/.."
-  cont_refused "\$BASH ending in /.. (dash)"
+  dash_bash "$sh_bin" "$TMP/ng/proj/./bash"
+  cont_refused "\$BASH with a /./ component ($sn)"
+  dash_bash "$sh_bin" "$TMP/ng/proj/other/."
+  cont_refused "\$BASH ending in /. ($sn)"
+  dash_bash "$sh_bin" "$TMP/ng/proj/other/.."
+  cont_refused "\$BASH ending in /.. ($sn)"
   # Each prefix on its own: $PWD is the symlinked spelling, $BASH starts with
   # it (logical) or with the physical cwd. Then a leading // on either side.
-  dash_bash "$NGL/nm/.bin/bash" "$NGL"
-  cont_refused "\$BASH starts with the logical cwd (dash)"
-  dash_bash "$NGP/nm/.bin/bash" "$NGL"
-  cont_refused "\$BASH starts with the physical cwd (dash)"
-  dash_bash "$NGL/nm/.bin/bash" "/$NGL"
-  cont_refused "\$BASH starts with the logical cwd, PWD=//... (dash)"
-  dash_bash "/$NGL/nm/.bin/bash" "$NGL"
-  cont_refused "\$BASH=//<logical cwd>/... (dash)"
-else
-  echo "SKIP: \$BASH . and .. components under /bin/dash (/bin/dash not found)"
-fi
+  dash_bash "$sh_bin" "$NGL/nm/.bin/bash" "$NGL"
+  cont_refused "\$BASH starts with the logical cwd ($sn)"
+  dash_bash "$sh_bin" "$NGP/nm/.bin/bash" "$NGL"
+  cont_refused "\$BASH starts with the physical cwd ($sn)"
+  dash_bash "$sh_bin" "$NGL/nm/.bin/bash" "/$NGL"
+  cont_refused "\$BASH starts with the logical cwd, PWD=//... ($sn)"
+  dash_bash "$sh_bin" "/$NGL/nm/.bin/bash" "$NGL"
+  cont_refused "\$BASH=//<logical cwd>/... ($sn)"
+done
 
 # --- an absolute PATH entry inside the project (security review #8) ---
 # The cleaned PATH keeps absolute entries, and one can sit inside the project
@@ -401,7 +421,7 @@ abs_check() {
   if [ "$rc" = 0 ] && [ -z "$ran" ] && [ "$probe_ok" = 0 ]; then report "$1 (probe runs: $2)" 0 ""; else report "$1 (probe runs: $2)" 1 "rc=$rc planted ran:[$ran] out=$out"; fi
 }
 seen=" "
-for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
+for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin" "$ash_bin" "$mksh_bin"; do
   if [ ! -x "$sh_bin" ]; then continue; fi
   case "$seen" in *" $sh_bin "*) continue ;; esac
   seen="$seen$sh_bin "
@@ -422,7 +442,7 @@ for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
   abs_run "$sh_bin" "$TMP/ab/nogit/other" "$TMP/ab/nogit/other/../sub"
   abs_check "absolute PATH entry with a .. component ($sh_bin)" "$want"
   case "$sh_bin" in
-    */dash)
+    */dash|*/ash|*/mksh)
       # An inherited outside $BASH is the fallback, so the hook still runs.
       abs_run "$sh_bin" "$AB" "$AB/sub" BASH="$bash_bin"
       abs_check "absolute in-project PATH entry, inherited outside \$BASH ($sh_bin)" yes ;;
@@ -453,7 +473,7 @@ which_check() {
 # launcher itself or unset. With the in-project bash first on PATH, the real
 # bash after it must run the hook.
 seen=" "
-for sh_bin in /bin/sh /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
+for sh_bin in /bin/sh /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin" "$ash_bin" "$mksh_bin"; do
   if [ ! -x "$sh_bin" ]; then continue; fi
   case "$seen" in *" $sh_bin "*) continue ;; esac
   seen="$seen$sh_bin "
@@ -477,12 +497,12 @@ fi
 # falls back to $BASH as before: the launcher's bash interpreter runs it,
 # dash (no $BASH) exits silently.
 seen=" "
-for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
+for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin" "$ash_bin" "$mksh_bin"; do
   if [ ! -x "$sh_bin" ]; then continue; fi
   case "$seen" in *" $sh_bin "*) continue ;; esac
   seen="$seen$sh_bin "
   want=$sh_bin
-  case "$sh_bin" in */dash) want=none ;; esac
+  case "$sh_bin" in */dash|*/ash|*/mksh) want=none ;; esac
   out=$(cd "$AB" && env -i HOME="$TMP" PWD="$AB" PATH="$AB/sub" "$sh_bin" "$L" probe-which </dev/null 2>&1); rc=$?
   ran=$(planted_ran)
   which_check "only bash on PATH is in the project: refused, \$BASH fallback ($sh_bin)" "$want"
@@ -500,7 +520,7 @@ printf '#!/bin/sh\n: > "%s/ran-homebash"\necho PLANTED\n' "$TMP" >"$FH/.local/bi
 printf '#!/bin/sh\n: > "%s/ran-homenmbash"\necho PLANTED\n' "$TMP" >"$FH/node_modules/.bin/bash"
 chmod +x "$FH/.local/bin/bash" "$FH/node_modules/.bin/bash"
 seen=" "
-for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
+for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin" "$ash_bin" "$mksh_bin"; do
   if [ ! -x "$sh_bin" ]; then continue; fi
   case "$seen" in *" $sh_bin "*) continue ;; esac
   seen="$seen$sh_bin "
