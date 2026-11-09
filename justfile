@@ -50,3 +50,7 @@ server:
 
 docker:
     bash tests/installer/run-tests.sh
+
+# Launcher containment rows under busybox ash, mksh, dash, bash (pinned Alpine container)
+shells:
+    bash tests/shells/run-in-container.sh

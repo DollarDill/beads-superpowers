@@ -30,6 +30,18 @@ bash_bin="$(command -v bash)"
 real_sed="$(command -v sed)"
 py_bin="$(command -v python3 || true)"
 node_bin="$(command -v node || true)"
+# busybox ash and mksh, when present, run the launcher the way /bin/dash does.
+# An Alpine container has both (tests/shells/run-in-container.sh); elsewhere
+# their rows SKIP visibly.
+ash_bin=""
+if bb=$(command -v busybox); then
+  mkdir -p "$TMP/shells"
+  ln -s "$bb" "$TMP/shells/ash" # busybox runs the applet its argv0 names
+  ash_bin="$TMP/shells/ash"
+else
+  echo "SKIP: every busybox ash row (busybox not found)"
+fi
+mksh_bin=$(command -v mksh) || { mksh_bin=""; echo "SKIP: every mksh row (mksh not found)"; }
 
 report() { # name | ok(0/1) | detail
   if [ "$2" = 0 ]; then echo "PASS: $1"; else echo "FAIL: $1"; echo "  $3"; fail=1; fi
@@ -248,7 +260,7 @@ has() { if [[ "$out" == *"$1"* ]]; then echo 0; else echo 1; fi; }
 while IFS='|' read -r name dir pw e exp x; do
   # The launcher: the first PATH bash that passes its rule runs the probe.
   seen=" "
-  for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
+  for sh_bin in /bin/dash /bin/bash /opt/homebrew/bin/bash "$bash_bin" "$ash_bin" "$mksh_bin"; do
     if [ ! -x "$sh_bin" ]; then continue; fi
     case "$seen" in *" $sh_bin "*) continue ;; esac
     seen="$seen$sh_bin "
@@ -268,7 +280,7 @@ while IFS='|' read -r name dir pw e exp x; do
   done
   # The harness shape: the registered launcher, run by sh -c. With every
   # entry dropped, no bash passes and the launcher exits silently.
-  for sh_bin in /bin/sh /bin/dash; do
+  for sh_bin in /bin/sh /bin/dash "$ash_bin" "$mksh_bin"; do
     if [ ! -x "$sh_bin" ]; then continue; fi
     # shellcheck disable=SC2016 # $0 is expanded by the inner shell
     row_run "$dir" "$pw" "$e" "$x" CLAUDE_PLUGIN_ROOT="$ROOT" "$sh_bin" -c '"$0" session-start' "$ROOT/hooks/run-hook.cmd"
