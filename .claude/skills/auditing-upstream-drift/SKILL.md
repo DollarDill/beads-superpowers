@@ -25,8 +25,8 @@ This is the quality gate for the beads-superpowers plugin. It verifies everythin
 
 | Source | Repository | Our Baseline | What We Track |
 |--------|-----------|-------------|---------------|
-| **Superpowers** | [obra/superpowers](https://github.com/obra/superpowers) | v6.4.2 | Skills content, new skills, hook structure, plugin manifest |
-| **Beads** | [gastownhall/beads](https://github.com/gastownhall/beads) | v1.3.1 | CLI commands, new features, bd prime format, deprecations |
+| **Superpowers** | [obra/superpowers](https://github.com/obra/superpowers) | v7.0.1 | Skills content, new skills, hook structure, plugin manifest |
+| **Beads** | [gastownhall/beads](https://github.com/gastownhall/beads) | v1.3.4 | CLI commands, new features, bd prime format, deprecations |
 
 ## Known Deliberate Divergences
 
@@ -145,7 +145,7 @@ git clone https://github.com/obra/superpowers.git /tmp/superpowers-upstream
 ```bash
 git -C /tmp/superpowers-upstream tag --sort=-creatordate | head -10
 upstream_ver=$(grep '"version"' /tmp/superpowers-upstream/package.json | grep -o '[0-9.]*')
-echo "Upstream: v$upstream_ver | Our baseline: v6.4.2"
+echo "Upstream: v$upstream_ver | Our baseline: v7.0.1"
 ```
 
 Note **every** tag between our baseline and the newest one — the delta may span several releases,
@@ -171,7 +171,7 @@ For each new skill: assess if relevant (skip platform-specific ones).
 > the real `v6.1.1..v6.2.0` diff at all. Root cause: `beads-superpowers-ivcop`.
 
 ```bash
-OLD=v6.4.2   # our current baseline (the Upstream Sources table above)
+OLD=v7.0.1   # our current baseline (the Upstream Sources table above)
 NEW=<newest> # newest upstream tag from Check 5.1
 
 # 1. What upstream ACTUALLY changed in the range — this is the only source of drift findings:
@@ -391,8 +391,8 @@ Write the report to `.internal/audits/YYYY-MM-DD-upstream-drift.md`:
 - Skill chain: PASS/FAIL
 
 ## Upstream Drift
-- Superpowers: vX.Y.Z (baseline v6.4.2) — N changes
-- Beads: vX.Y.Z (baseline v1.3.1) — N new features
+- Superpowers: vX.Y.Z (baseline v7.0.1) — N changes
+- Beads: vX.Y.Z (baseline v1.3.4) — N new features
 - New skills: N (action: copy/skip for each)
 - Changed skills: N (action: merge/conflict/skip for each)
 
