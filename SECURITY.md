@@ -7,8 +7,8 @@ latest released version.
 
 | Version | Supported |
 |---------|-----------|
-| 0.14.x  | ✅        |
-| < 0.14  | ❌        |
+| 0.17.x  | ✅        |
+| < 0.17  | ❌        |
 
 ## Reporting a vulnerability
 
