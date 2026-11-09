@@ -100,6 +100,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`project-init`'s diagnostic script can report `sync.remote` as unset when it isn't.** It reads only the dotted `sync.remote:` form, so a remote written in nested form in `.beads/config.yaml` (`remote:` under `sync:`) shows as "NONE". Check the file before acting on that line.
 - **If the installer can't reach the GitHub API, it falls back to v0.5.3.** It warns when that happens; pass `--version <version>` to install the release you want.
 - **`research-driven-development` can load for a "how does X work" question about your own code.** It then reads the file and answers directly, so the answer is the same; the extra skill load costs a little context.
+- **Without a shell, `diagnosing-superpowers` may refuse to build a bug-report bundle.** Before writing, it checks that its workspace isn't inside a git repository by reading `.git` in each parent directory up to `/`. If your harness refuses any of those reads, as Claude Code's headless "don't ask" mode does above the project, it treats the answer as unsafe and writes nothing. It never leaks or files anything in that case. With a shell, or when you approve the reads, it works normally. Our own eval for this path can't run under Claude Code 2.1.318 for the same reason; it passed on 2.1.317 with the same skill text.
 
 ## [0.16.0] - 2026-07-27
 
