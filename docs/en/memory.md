@@ -16,6 +16,8 @@ A `SessionStart` hook runs before the agent sees your first message. It reads th
 
 The hook keeps this injected slice small on purpose, capped to fit one continuation memory rather than a tour of the whole store, so a session that has accumulated hundreds of memories doesn't open them all at once. The fuller set — every high-salience or hazard-class memory, deduped — is generated on demand instead: the `getting-up-to-speed` skill's orientation script builds it when a session actually asks. If bd's own `bd prime` hook is also registered for this project, the SessionStart hook keeps its curated context and shows a one-time notice naming how to remove the duplicate hook.
 
+The digest withholds any memory that may hold a credential: it prints `[gist withheld: … bd recall <key>]` in place of the gist, and `[memory withheld: …]` when the key itself looks like one. This is a read-side backstop, and a credential written as plain prose with no indicator word can still print, so don't store credentials in memories.
+
 ```mermaid
 sequenceDiagram
   participant H as User / Harness

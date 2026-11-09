@@ -103,7 +103,7 @@ Expected: `server.test.js` 33 passed, `ws-protocol.test.js` 31, `auth.test.js` 2
 Note `npm test` chains the three with `&&`, so a red first suite silently skips the other two;
 run them individually (as above) whenever you need per-suite evidence.
 
-**Check 2.4 — LLM behavioral suites:** removed in the 2026-07 fat audit — skill-behavior measurement lives in the external eval-harness project; run its suite there if behavioral verification is needed.
+**Check 2.4 — LLM behavioral suites:** removed in the 2026-07 fat audit — skill-behavior measurement lives in the in-repo `evals/` (`claude plugin eval` cases; see CLAUDE.md Build & Test). If behavioral verification is needed, run `just evalgate` for core-case coverage and `claude plugin eval` for the cases themselves.
 
 ### Phase 3: Content Integrity
 

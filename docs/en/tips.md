@@ -61,8 +61,9 @@ recovery, coordination - lives in the upstream reference linked below.
 | Research a topic | `research-driven-development` |
 | Write human-facing prose | `write-documentation` |
 | Consolidate or dedup memories | `memory-curator` |
+| Find out why a session went wrong | `diagnosing-superpowers` |
 
-The `using-superpowers` bootstrap skill (auto-loaded at session start) has the full routing logic; if unsure, ask Claude to read it.
+Routing comes from each skill's description, which names its trigger; the `using-superpowers` bootstrap skill (auto-loaded at session start) tells the agent to check for a matching skill before any task.
 
 ## Common issues
 
@@ -86,5 +87,5 @@ Skills are pure Markdown with no platform-specific code. Only the hook wrapper h
 
 | Source | Baseline | Tracking |
 |--------|----------|----------|
-| [obra/superpowers](https://github.com/obra/superpowers) | v6.4.2 | Skill content, new skills, hooks |
-| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.3.1 | CLI commands, `bd prime` format |
+| [obra/superpowers](https://github.com/obra/superpowers) | v7.0.1 | Skill content, new skills, hooks |
+| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.3.4 | CLI commands, `bd prime` format |
