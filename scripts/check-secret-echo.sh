@@ -21,7 +21,8 @@
 # and an `echo`/`printf` of a secret whose name matches no CLASS word.
 # Caught: globs under a prefixed gh config dir (`~/.config/gh/*.yml`, `~/.config/gh/hosts.*`,
 # `$GH_CONFIG_DIR/h*`; a bare relative `gh/hosts.*` is not); heredoc
-# bodies, fenced code lines and JSON/YAML command strings (all scanned like any other line).
+# bodies, fenced code lines and JSON/YAML command strings (all scanned like any other line);
+# env dumps inside inline Markdown code spans (single-line spans only).
 # echo-secret: a `#` never stops the scan (quotes are deleted before matching, so `echo '#' "$X"`
 # and a trailing comment look the same), so an echo/printf line that names a secret variable
 # flags even if the name only appears in a trailing comment.
@@ -49,7 +50,6 @@ while IFS= read -r f; do [ -f "$f" ] && files+=("$f"); done <<< "$list"
 CLASS='[A-Z_]*(TOKEN|SECRET|KEY|PASS|CRED|IDENTITY)[A-Z_]*'
 fail=0
 hit() { echo "SECRET-ECHO: $1:$2: $3"; fail=1; }
-segments() { awk '{ gsub(/;|&&|\|\|/, "\n"); print }'; }  # split on ; && ||
 
 # Emit each file as the shell would read it: a physical line ending in an odd number of
 # backslashes is joined to the next with NO inserted character (bash deletes backslash-newline,
@@ -103,17 +103,32 @@ TMPD="$(mktemp -d)" || { echo "FAIL: mktemp"; exit 1; }
 trap 'rm -rf "$TMPD"' EXIT
 awk -v q=0 -v ext=p -v dir="$TMPD" "$JOINED_AWK" "${files[@]}"
 awk -v q=1 -v ext=s -v dir="$TMPD" "$JOINED_AWK" "${files[@]}"
-pfiles=(); sfiles=()
-for ((i = 0; i < ${#files[@]}; i++)); do pfiles+=("$TMPD/$i.p"); sfiles+=("$TMPD/$i.s"); done
+pfiles=(); sfiles=(); ifiles=()
+for ((i = 0; i < ${#files[@]}; i++)); do pfiles+=("$TMPD/$i.p"); sfiles+=("$TMPD/$i.s"); ifiles+=("$TMPD/$i.i"); done
+# Inline code span stream (2f4ml.30): each line of the plain stream becomes its code spans only,
+# each written as \003<content> \003 (empty line if none, so line numbers hold). A run of N backticks
+# opens a span closed by the next run of exactly N (CommonMark pairing, so ``a`b`` is one span and the
+# prose between two spans is never one); an unpaired run is literal. Spans never cross lines.
+SEP=$(printf '\003')
+awk -v dir="$TMPD" 'BEGIN {
+  for (a = 1; a < ARGC; a++) { out = dir "/" (a - 1) ".i"; printf "" > out
+    while ((getline s < ARGV[a]) > 0) { o = ""
+      while (match(s, /`+/)) { n = RLENGTH; t = substr(s, RSTART + n); s = t; c = ""
+        while (match(t, /`+/)) {
+          if (RLENGTH == n) { o = o "\003" c substr(t, 1, RSTART - 1) " \003"; s = substr(t, RSTART + n); break }
+          c = c substr(t, 1, RSTART + RLENGTH - 1); t = substr(t, RSTART + RLENGTH) } }
+      print o > out }
+    close(ARGV[a]); close(out) }
+  exit }' "${pfiles[@]}"
 
-scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the line]
+scan() {  # rule-id regex [strip-regex: a line hits only if regex still matches after every strip match is blanked]
   local fn n line left idx
   local -a list
-  if [ "${JQ:-0}" = 1 ]; then list=("${sfiles[@]}"); else list=("${pfiles[@]}"); fi
+  case "${JQ:-0}" in 1) list=("${sfiles[@]}") ;; 2) list=("${ifiles[@]}") ;; *) list=("${pfiles[@]}") ;; esac
   while IFS=: read -r fn n line; do
     [ -n "$n" ] || continue
     if [ -n "${3:-}" ]; then
-      left="$(printf '%s\n' "$line" | segments | grep -E -- "$2" | grep -Ev -- "$3")"
+      left="$(printf '%s\n' "$line" | RE="$3" awk '{ gsub(ENVIRON["RE"], " "); print }' | grep -E -- "$2")"
       [ -n "$left" ] || continue
     fi
     idx="${fn##*/}"; idx="${idx%.*}"
@@ -126,13 +141,21 @@ scan() {  # rule-id regex [exclude-regex: exempts one ;/&&/|| segment, not the l
 # ugrep (Claude Code's grep), so no glued argument (-ec, -fc, ugrep -tc/-Mc/-Oc/-gc/-Nq) can turn
 # q or c into a pattern, file, type or glob and print matching lines (2f4ml.33). An allowlist, not
 # a denylist: a new argument-taking option stays flagged until someone checks it.
-scan env-grep '(env|printenv)[[:space:]]*\|[[:space:]]*grep' 'grep[[:space:]]+-[EFGHILPRUVabhilnorsvwxyz]*[qc][EFGHILPRUVabchilnoqrsvwxyz]*([[:space:]]|$)'
+# The exemption is per pipe stage (2f4ml.30): only a presence-only grep DIRECTLY after env is
+# blanked, so a grep -q/-c later in the pipe, after `&`, in a comment or inside pgrep exempts nothing.
+GQ='grep[[:space:]]+-[EFGHILPRUVabhilnorsvwxyz]*[qc][EFGHILPRUVabchilnoqrsvwxyz]*([[:space:]]|$)'
+scan env-grep '(env|printenv)[[:space:]]*\|[[:space:]]*grep' '(env|printenv)[[:space:]]*\|[[:space:]]*'"${GQ}"
 scan printenv '(^|[^[:alnum:]_])printenv([^[:alnum:]_]|$)'
 scan value-fallback "\\$\\{${CLASS}:?-[^}]"
 # A `#` never stops the scan: quotes are deleted before matching, so `echo '#' "$X"` and a real
 # trailing comment look identical; any echo/printf line naming a secret variable is a hit.
 scan echo-secret "(echo|printf).*\\$\\{?${CLASS}"
-scan env-dump '^[[:space:]]*(env|export -p|declare -px?|set)[[:space:]]*(\|[[:space:]]*(sort|less|more|head|tail|cat)([^[:alnum:]_].*)?)?$'
+# A bare env dump, alone or piped into ANYTHING (cut/awk print continuation lines of multi-line
+# values) except a presence-only grep as the stage directly after it (2f4ml.30). Scanned at line
+# start (fenced/plain lines) and at the start of every inline code span.
+DUMP='(env|export -p|declare -px?|set)[[:space:]]*'
+scan env-dump '^[[:space:]]*'"${DUMP}"'(\|.*)?$' '^[[:space:]]*'"${DUMP}"'\|[[:space:]]*'"${GQ}"
+JQ=2 scan env-dump "${SEP}[[:space:]]*${DUMP}(\\|[^${SEP}]*)?${SEP}" "${SEP}[[:space:]]*${DUMP}\\|[[:space:]]*${GQ}"
 GHOPT='([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]][^[:space:]]*)?)*'  # gh/git flags, each with an optional value
 # `>&` `&>` `>|` (2>&1, &>file, clobber) are redirects, not command boundaries; && || | |& ; still end the segment.
 scan gh-token "(^|[^[:alnum:]_-])gh${GHOPT}[[:space:]]+auth${GHOPT}[[:space:]]+(token|status([^;|&]|[<>]&|&>|>\\|)*[[:space:]](-[^-h=[:space:]t]*t[[:alpha:]]*|--show-token))([^[:alnum:]_-]|\$)"

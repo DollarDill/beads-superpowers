@@ -236,6 +236,27 @@ case_fail gh-token "gh-token (cat ~/.config/gh/*.yml)" 'cat ~/.config/gh/*.yml'
 case_fail gh-token "gh-token (cat ~/.config/gh/(hosts,config).yml)" 'cat ~/.config/gh/{hosts,config}.yml'
 case_fail gh-token "gh-token (find ~/.config/gh -type f | xargs head)" 'find ~/.config/gh -type f | xargs head'
 case_fail env-dump "env-dump" 'env | sort'
+# Any pipe from a bare env dump leaks except a presence-only grep directly after it (2f4ml.30):
+# cut/awk/sed print continuation lines of multi-line values. Fenced lines and inline code spans.
+case_fail env-dump "env-dump (env piped to cut, fenced block)" $'```bash\nenv | cut -d= -f1\n```'
+case_fail env-dump "env-dump (env piped to cut, inline code span)" 'Run `env | cut -d= -f1` to list names.'
+case_fail env-dump "env-dump (double-backtick inline span)" 'Run ``env | cut -d= -f1`` to list names.'
+case_fail env-dump "env-dump (second inline span on the line)" 'Use `ls` then `env | awk -F= x` here.'
+case_fail env-dump "env-dump (bare env in an inline span)" 'Then run `env` and read it.'
+case_fail env-dump "env-dump (export -p piped to sed)" 'export -p | sed s/x/y/'
+case_fail env-dump "env-dump (declare -p piped to a line-printing grep)" 'declare -p | grep TOKEN'
+case_fail env-dump "env-dump (set piped to tee; grep -q later, not directly after)" 'set | tee /dev/stderr | grep -q X'
+case_pass "env-dump: presence-only grep directly after export -p" 'export -p | grep -q FOO'
+case_pass "env-dump: presence-only grep in an inline span" 'Check with `env | grep -q FOO` first.'
+case_pass "env-dump: prose between two spans is not a span" 'Use `A` set `B` here.'
+case_pass "env-dump: unpaired backtick run is literal" 'A ``` env | cut ` x'
+# The env-grep exemption is per pipe stage: only the grep directly after env counts (2f4ml.30).
+case_fail env-grep "env-grep (later grep -q after tee does not exempt)" 'env | grep TOKEN | tee /dev/stderr | grep -q X'
+case_fail env-grep "env-grep (grep -q after & does not exempt)" 'env | grep TOKEN & grep -q X f'
+case_fail env-grep "env-grep (grep -q in a trailing comment does not exempt)" 'env | grep TOKEN  # not grep -q'
+case_fail env-grep "env-grep (pgrep -c does not exempt)" 'env | grep TOKEN | pgrep -c x'
+case_pass "env-grep: -qE directly after env" "env | grep -qE '^X'"
+case_pass "env-grep: -c directly after env" "env | grep -c '^X='"
 run_cases
 stage; mutate 'printenv' hooks/h;                   expect_fail "hooks/ is scanned" '^SECRET-ECHO: hooks/h:[0-9]+: printenv$'
 
