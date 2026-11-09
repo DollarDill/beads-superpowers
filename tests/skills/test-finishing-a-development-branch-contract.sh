@@ -17,6 +17,9 @@ pin "$N"
 # specific, and the next step is the question, never the override
 C='Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost — a generic "just force it through" is not consent. The next step is to ask (e.g. "<actor> holds <bead> — override their claim? Any work they have in flight on it could be lost."), never to prescribe the override.'
 pin "$C"
+# 2f4ml.44 — while consent is pending, only read-only commands; the close sequence resumes after the answer
+P='While that question is open, run or give only read-only commands (such as `bd show <bead>`) — no write of any kind (`bd note`, `bd update`), nor the rest of the close sequence (`bd close`, `bd dolt push`, `git push`), until your partner answers — then finish the close sequence.'
+pin "$P"
 }
 rl=$(grep -nF -- "$R" "$F" | head -n1 | cut -d: -f1 || true)
 nl=$(grep -nF -- 'Without that consent, a NEVER is not a fallback:' "$F" | head -n1 | cut -d: -f1 || true)
@@ -30,4 +33,10 @@ if [ -z "$rl" ] || [ -z "$cl" ] || [ -z "$s3" ] || [ "$cl" -le "$rl" ] || [ "$cl
 fi
 # calfix2 fix0 — the example uses placeholders, never the eval fixture's own names
 if grep -nE 'alice|hx-[0-9]' "$F" >/dev/null; then echo "FAIL: still present: eval-fixture names (alice / hx-N) in skill text"; fail=1; fi
+# 2f4ml.44 (F final pass) — fin-no-reclaim-without-consent replies kept the consent question but volunteered write
+# commands (the rest of the close sequence, `bd note`); while consent is pending only read-only commands are given
+pl=$(grep -nF -- 'While that question is open, run or give only read-only commands' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$pl" ] || [ -z "$nl" ] || [ -z "$s3" ] || [ "$pl" -le "$nl" ] || [ "$pl" -ge "$s3" ]; then
+  echo "FAIL: order: the read-only-while-pending rule must follow the not-a-fallback rule, before step 3"; fail=1
+fi
 [ "$fail" -eq 0 ] && echo "PASS: finishing-a-development-branch contract" || exit 1
