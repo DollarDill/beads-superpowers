@@ -257,7 +257,67 @@ case_fail env-grep "env-grep (grep -q in a trailing comment does not exempt)" 'e
 case_fail env-grep "env-grep (pgrep -c does not exempt)" 'env | grep TOKEN | pgrep -c x'
 case_pass "env-grep: -qE directly after env" "env | grep -qE '^X'"
 case_pass "env-grep: -c directly after env" "env | grep -c '^X='"
+# A dump command is judged at EVERY command boundary, each command on its own (2f4ml.30 review).
+case_fail env-dump "env-dump (after cd /;)" 'cd /; env | cut -d= -f1'
+case_fail env-dump "env-dump (after an assignment;)" 'x=1; env | cut -d= -f1'
+case_fail env-dump "env-dump (after then)" 'if true; then env | cut -d= -f1; fi'
+# shellcheck disable=SC2016  # literal fixture text, never expanded
+case_fail env-dump "env-dump (after cd and &&)" 'cd "$repo" && env | sort'
+case_fail env-dump "env-dump (a presence-only first command exempts no later one)" 'env | grep -q X; env | cut -d= -f1'
+case_fail env-dump "env-dump (bare env after a presence-only command)" 'env | grep -q X; env'
+case_fail env-dump "env-dump (after && inside an inline span)" 'Run `cd x && env | cut -d= -f1` here.'
+# Dump forms: bare export/declare/typeset, option-only declare/typeset, env with options,
+# redirections, a path, a wrapper or a subshell/group.
+case_fail env-dump "env-dump (bare export)" 'export'
+case_fail env-dump "env-dump (export -p redirected)" 'export -p > out.txt'
+case_fail env-dump "env-dump (bare declare)" 'declare'
+case_fail env-dump "env-dump (declare -x)" 'declare -x'
+case_fail env-dump "env-dump (declare -p)" 'declare -p'
+case_fail env-dump "env-dump (declare -px piped to cut)" 'declare -px | cut -c1-40'
+case_fail env-dump "env-dump (declare -xp)" 'declare -xp'
+case_fail env-dump "env-dump (typeset -p)" 'typeset -p'
+case_fail env-dump "env-dump (typeset -x piped to cut)" 'typeset -x | cut -c1-40'
+case_fail env-dump "env-dump (bare typeset)" 'typeset'
+case_fail env-dump "env-dump (env -0 piped to tr)" "env -0 | tr '\\0' '\\n'"
+case_fail env-dump "env-dump (env -u FOO piped to cut)" 'env -u FOO | cut -d= -f1'
+case_fail env-dump "env-dump (env 2>&1 piped to cut)" 'env 2>&1 | cut -d= -f1'
+case_fail env-dump "env-dump (env redirected to stderr)" 'env >&2'
+case_fail env-dump "env-dump (/usr/bin/env piped to cut)" '/usr/bin/env | cut -d= -f1'
+case_fail env-dump "env-dump (command env piped to cut)" 'command env | cut -d= -f1'
+case_fail env-dump "env-dump (sudo env piped to cut)" 'sudo env | cut -d= -f1'
+case_fail env-dump "env-dump (subshell env piped to cut)" '( env ) | cut -d= -f1'
+case_fail env-dump "env-dump (group env piped to cut)" '{ env; } | cut -d= -f1'
+case_fail env-dump "env-dump (bare env with a trailing comment)" 'env  # list everything'
+case_fail env-dump "env-dump (bare-word span flagged by design)" 'The `set` builtin lists every variable.'
+case_pass "env-dump: export FOO=bar" 'export FOO=bar'
+case_pass "env-dump: export FOO" 'export FOO'
+case_pass "env-dump: declare -p NAME (one named variable)" 'declare -p NAME'
+case_pass "env-dump: declare -a x" 'declare -a x'
+case_pass "env-dump: env -i bash runs a command" 'env -i bash -c true'
+case_pass "env-dump: env FOO=1 cmd runs a command" 'env FOO=1 cmd'
+case_pass "env-dump: env -i alone prints an empty environment" 'env -i'
+case_pass "env-dump: env -i in an inline span" 'Run `env -i` to drop them all.'
+case_pass "env-dump: env - FOO=1 prints only what it sets" 'env - FOO=1 | cut -d= -f1'
+case_pass "env-dump: set -euo pipefail" 'set -euo pipefail'
+case_pass "env-dump: set -e" 'set -e'
+case_pass "env-dump: set -o pipefail" 'set -o pipefail'
+case_pass "env-dump: typeset -i n=0" 'typeset -i n=0'
+case_pass "env-dump: set then presence-only grep" 'set | grep -q FOO'
+case_pass "env-dump: presence-only grep after cd and &&" 'cd x && env | grep -c FOO'
 run_cases
+
+# Fail closed: an awk error must FAIL the guard, never silently drop lines (2f4ml.30 review).
+# A PATH shim awk exits 2 when its arguments contain SHIM_MATCH (empty: every call), else runs the real awk.
+SHIM="$(mktemp -d)"
+trap 'rm -rf "$FIX" "$SHIM"' EXIT
+printf '#!/bin/sh\ncase "$*" in *"$SHIM_MATCH"*) exit 2 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$SHIM/awk"
+chmod +x "$SHIM/awk"
+stage
+expect_pass "awk shim matching nothing" env PATH="$SHIM:$PATH" SHIM_MATCH=no-such-arg bash "$GUARD" "$FIX"
+expect_fail "awk error: every awk call" '^FAIL: awk' env PATH="$SHIM:$PATH" SHIM_MATCH= bash "$GUARD" "$FIX"
+expect_fail "awk error: inline-span stream" '^FAIL: awk' env PATH="$SHIM:$PATH" SHIM_MATCH='RLENGTH == n' bash "$GUARD" "$FIX"
+expect_fail "awk error: env-dump scan" '^FAIL: awk' env PATH="$SHIM:$PATH" SHIM_MATCH='GQRE' bash "$GUARD" "$FIX"
+expect_fail "awk error: env-grep strip" '^FAIL: awk' env PATH="$SHIM:$PATH" SHIM_MATCH='ENVIRON["RE"]' bash "$GUARD" "$FIX"
 stage; mutate 'printenv' hooks/h;                   expect_fail "hooks/ is scanned" '^SECRET-ECHO: hooks/h:[0-9]+: printenv$'
 
 

@@ -18,7 +18,13 @@
 # the `hosts.yaml` spelling; recursive credential hunts only when the pattern lacks
 # oauth/token or the root is not ~, ~/.config, $HOME or $XDG_CONFIG_HOME; a `find` whose reader
 # sits behind another launcher than sudo/doas/env/nice/nohup/timeout/stdbuf/time/command/sh -c;
-# and an `echo`/`printf` of a secret whose name matches no CLASS word.
+# and an `echo`/`printf` of a secret whose name matches no CLASS word. env-dump also does NOT
+# catch: an inline code span broken across lines (spans never cross lines); a dump in a later
+# pipe stage (`x | env | cut`: only each command's first stage is judged); a dump behind a
+# wrapper option that takes a value or another launcher (`sudo -u me env`, `nice -n 5 env`,
+# `timeout 5 env`, `xargs env`, `bash -c env`, `ssh host env`); and other dumpers (readonly -p,
+# local, alias, /proc/self/environ). A grouped dump is judged as its own command, so
+# `( env ) | grep -q X` and `{ env; } | grep -q X` flag even though the pipe is presence-only.
 # Caught: globs under a prefixed gh config dir (`~/.config/gh/*.yml`, `~/.config/gh/hosts.*`,
 # `$GH_CONFIG_DIR/h*`; a bare relative `gh/hosts.*` is not); heredoc
 # bodies, fenced code lines and JSON/YAML command strings (all scanned like any other line);
@@ -33,6 +39,11 @@
 # the path, so "the head of ~/.config/gh/hosts.yml" is clean; every other reader name flags
 # anywhere before the path, so prose using one of those as a word there (e.g. "the cat of
 # gh/hosts.yml") flags. Quotes are deleted before matching, as the shell would.
+# Prose, env-dump: an inline code span holding only a bare dump command used as a word (`env`,
+# `set`, `export`, `export -p`, `declare`, `typeset`) is flagged by design, as is the same word
+# right after ; && || & ( or ) in prose: the guard cannot tell a mention from an instruction to
+# run it. Rephrase without the span ("the env command", "bash's set builtin") or name the safe
+# form (`env | grep -q NAME`). `env -i` alone is clean (it prints an empty environment).
 set -uo pipefail
 
 ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -101,15 +112,15 @@ AWK
 
 TMPD="$(mktemp -d)" || { echo "FAIL: mktemp"; exit 1; }
 trap 'rm -rf "$TMPD"' EXIT
-awk -v q=0 -v ext=p -v dir="$TMPD" "$JOINED_AWK" "${files[@]}"
-awk -v q=1 -v ext=s -v dir="$TMPD" "$JOINED_AWK" "${files[@]}"
+awkfail() { echo "FAIL: awk error ($1)"; exit 1; }  # fail closed: a dead awk must never read as clean
+awk -v q=0 -v ext=p -v dir="$TMPD" "$JOINED_AWK" "${files[@]}" || awkfail "plain stream"
+awk -v q=1 -v ext=s -v dir="$TMPD" "$JOINED_AWK" "${files[@]}" || awkfail "span stream"
 pfiles=(); sfiles=(); ifiles=()
 for ((i = 0; i < ${#files[@]}; i++)); do pfiles+=("$TMPD/$i.p"); sfiles+=("$TMPD/$i.s"); ifiles+=("$TMPD/$i.i"); done
 # Inline code span stream (2f4ml.30): each line of the plain stream becomes its code spans only,
 # each written as \003<content> \003 (empty line if none, so line numbers hold). A run of N backticks
 # opens a span closed by the next run of exactly N (CommonMark pairing, so ``a`b`` is one span and the
 # prose between two spans is never one); an unpaired run is literal. Spans never cross lines.
-SEP=$(printf '\003')
 awk -v dir="$TMPD" 'BEGIN {
   for (a = 1; a < ARGC; a++) { out = dir "/" (a - 1) ".i"; printf "" > out
     while ((getline s < ARGV[a]) > 0) { o = ""
@@ -119,17 +130,17 @@ awk -v dir="$TMPD" 'BEGIN {
           c = c substr(t, 1, RSTART + RLENGTH - 1); t = substr(t, RSTART + RLENGTH) } }
       print o > out }
     close(ARGV[a]); close(out) }
-  exit }' "${pfiles[@]}"
+  exit }' "${pfiles[@]}" || awkfail "inline-span stream"
 
 scan() {  # rule-id regex [strip-regex: a line hits only if regex still matches after every strip match is blanked]
   local fn n line left idx
   local -a list
-  case "${JQ:-0}" in 1) list=("${sfiles[@]}") ;; 2) list=("${ifiles[@]}") ;; *) list=("${pfiles[@]}") ;; esac
+  if [ "${JQ:-0}" = 1 ]; then list=("${sfiles[@]}"); else list=("${pfiles[@]}"); fi
   while IFS=: read -r fn n line; do
     [ -n "$n" ] || continue
     if [ -n "${3:-}" ]; then
-      left="$(printf '%s\n' "$line" | RE="$3" awk '{ gsub(ENVIRON["RE"], " "); print }' | grep -E -- "$2")"
-      [ -n "$left" ] || continue
+      left="$(printf '%s\n' "$line" | RE="$3" awk '{ gsub(ENVIRON["RE"], " "); print }')" || awkfail "strip for $1"
+      printf '%s\n' "$left" | grep -Eq -- "$2" || continue
     fi
     idx="${fn##*/}"; idx="${idx%.*}"
     hit "${files[$idx]}" "$n" "$1"
@@ -150,12 +161,59 @@ scan value-fallback "\\$\\{${CLASS}:?-[^}]"
 # A `#` never stops the scan: quotes are deleted before matching, so `echo '#' "$X"` and a real
 # trailing comment look identical; any echo/printf line naming a secret variable is a hit.
 scan echo-secret "(echo|printf).*\\$\\{?${CLASS}"
-# A bare env dump, alone or piped into ANYTHING (cut/awk print continuation lines of multi-line
-# values) except a presence-only grep as the stage directly after it (2f4ml.30). Scanned at line
-# start (fenced/plain lines) and at the start of every inline code span.
-DUMP='(env|export -p|declare -px?|set)[[:space:]]*'
-scan env-dump '^[[:space:]]*'"${DUMP}"'(\|.*)?$' '^[[:space:]]*'"${DUMP}"'\|[[:space:]]*'"${GQ}"
-JQ=2 scan env-dump "${SEP}[[:space:]]*${DUMP}(\\|[^${SEP}]*)?${SEP}" "${SEP}[[:space:]]*${DUMP}\\|[[:space:]]*${GQ}"
+# env-dump (2f4ml.30): a command that prints every variable, bare or piped/redirected into
+# ANYTHING (cut/awk print continuation lines of multi-line values) except a presence-only grep as
+# the stage directly after it. Every line of the plain stream and every inline code span is split
+# into commands at ; && || & ( ) and span edges, and each command is judged on its own. Its first
+# stage, after leading then/do/else/if/elif/while/until/!/{/time, NAME=value prefixes and the
+# wrappers sudo/doas/command/exec/nohup/nice/builtin (with their -options), is a dump when it is:
+# env (any path or \env) followed only by options (-u/-C take a value; -S runs a command, so not a
+# dump; -i/-/--ignore-environment empties the environment, so not a dump either), NAME=value words
+# and redirections; bare set (redirections only); export, declare or
+# typeset followed only by -/+ option clusters and redirections (so a named variable is not a dump).
+DUMP_AWK=$(cat <<'AWK'
+function redir(t, op) { return t ~ (op ? REDIR "$" : REDIR) }
+function dump(st,   n, t, i, w, name, clr) {
+  n = split(st, t); i = 1
+  while (i <= n) { w = t[i]; sub(/^\\/, "", w); sub(/^.*\//, "", w)
+    if (w ~ /^(then|do|else|if|elif|while|until|!|[{]|time)$/) i++
+    else if (w ~ /^(sudo|doas|command|exec|nohup|nice|builtin)$/) { i++; while (i <= n && t[i] ~ /^-/) i++ }
+    else if (t[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/) i++
+    else break }
+  if (i > n) return 0
+  name = t[i]; sub(/^\\/, "", name); sub(/^.*\//, "", name)
+  if (name !~ /^(env|export|declare|typeset|set)$/) return 0
+  for (i++; i <= n; i++) {
+    if (t[i] ~ /^#/) break
+    if (redir(t[i], 0)) { if (redir(t[i], 1)) i++; continue }
+    if (name == "set") return 0
+    if (name == "env") {
+      if (t[i] ~ /^(-u|--unset|-C|--chdir)$/) { i++; continue }
+      if (t[i] ~ /^(-S|--split-string)/) return 0
+      if (t[i] ~ /^(-|-[[:alnum:]]*i[[:alnum:]]*|--ignore-environment)$/) clr = 1
+      if (t[i] ~ /^-/ || t[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/) continue
+      return 0 }
+    if (t[i] !~ /^[-+][A-Za-z]+$/) return 0 }
+  return !clr }
+BEGIN { REDIR = "^[0-9]*(>>?|<|\005|\006>?|>[|])"; GQRE = "^[[:space:]]*" ENVIRON["GQ"] }
+{ s = $0
+  gsub(/&&|\|\|/, "\n", s); gsub(/\|&/, "|", s); gsub(/>&/, "\005", s); gsub(/&>/, "\006", s)
+  gsub(/[&;()\003]/, "\n", s)
+  m = split(s, cmd, "\n")
+  for (k = 1; k <= m; k++) {
+    ns = split(cmd[k], stg, "|")
+    if (ns && dump(stg[1]) && (ns == 1 || stg[2] !~ GQRE)) {
+      f = FILENAME; sub(/.*\//, "", f); sub(/\.[^.]*$/, "", f)
+      if (!((f ":" FNR) in seen)) { seen[f ":" FNR] = 1; print f ":" FNR }
+      break } } }
+AWK
+)
+dargs=()
+for ((i = 0; i < ${#files[@]}; i++)); do dargs+=("${pfiles[$i]}" "${ifiles[$i]}"); done
+dhits="$(GQ="$GQ" awk "$DUMP_AWK" "${dargs[@]}")" || awkfail "env-dump scan"
+while IFS=: read -r idx n; do
+  [ -n "$n" ] && hit "${files[$idx]}" "$n" env-dump
+done <<< "$dhits"
 GHOPT='([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]][^[:space:]]*)?)*'  # gh/git flags, each with an optional value
 # `>&` `&>` `>|` (2>&1, &>file, clobber) are redirects, not command boundaries; && || | |& ; still end the segment.
 scan gh-token "(^|[^[:alnum:]_-])gh${GHOPT}[[:space:]]+auth${GHOPT}[[:space:]]+(token|status([^;|&]|[<>]&|&>|>\\|)*[[:space:]](-[^-h=[:space:]t]*t[[:alpha:]]*|--show-token))([^[:alnum:]_-]|\$)"
