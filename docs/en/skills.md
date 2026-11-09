@@ -65,6 +65,7 @@ graph TD
   subgraph Debugging
     SD["systematic-debugging"]
     VBC["verification-before-completion"]
+    DGS["diagnosing-superpowers"]
   end
   subgraph Design ["Design & planning"]
     BR["brainstorming"]
@@ -196,7 +197,7 @@ Anti-sycophancy protocol: requires technical evaluation of each suggestion rathe
 
 **Trigger:** Implementation complete and ready to integrate (merge, PR, or cleanup); removing a worktree whose branch is already merged; landing the plane or closing out a session.
 
-Detects environment (normal repo, named-branch worktree, or detached HEAD) and adapts options - 4 choices for normal/worktree, 3 for detached HEAD (no merge). A docs-audit gate runs before the options: `document-release` must have run on the branch, or is invoked on the spot (doc-irrelevant diffs exit cheaply). Provenance-based cleanup only removes `.worktrees/` paths. Ends with the mandatory Land the Plane sequence: `bd close` → `bd dolt push` → `git push`.
+Detects environment (normal repo, named-branch worktree, or detached HEAD) and adapts options - 3 choices for normal/worktree (merge locally, open a PR, keep as-is), 2 for detached HEAD (no merge). A docs-audit gate runs before the options: `document-release` must have run on the branch, or is invoked on the spot (doc-irrelevant diffs exit cheaply). Provenance-based cleanup only removes `.worktrees/` paths. Ends with the mandatory Land the Plane sequence: `bd close` → `bd dolt push` → `git push`.
 
 ### write-documentation
 
