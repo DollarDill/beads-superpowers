@@ -19,7 +19,7 @@ The one exception is an explicit instruction from your human partner to **skip a
 
 ## The Rule
 
-**Invoke relevant or requested skills BEFORE any response or action** — including clarifying questions, exploring the codebase, or checking files. If it turns out wrong for the situation, you needn't use it.
+**Invoke relevant or requested skills BEFORE any response or action** — including clarifying questions, exploring the codebase, or checking files. If no skill applies, or one turns out wrong for the situation, just answer — don't announce or explain that.
 
 **Before entering plan mode:** if you haven't already brainstormed, invoke brainstorming first.
 
@@ -65,7 +65,7 @@ Include bead IDs in commit messages. If beads context wasn't injected, run `bd p
 
 ## Skill Name Resolution
 
-Cross-skill references use the canonical namespaced form `beads-superpowers:<skill>`. Your list may show them bare (`brainstorming`) or namespaced; they are the same skills — invoke whichever form it shows, and if a reference errors as unknown, match it to the closest listed name and retry.
+Cross-skill references use the canonical namespaced form `beads-superpowers:<skill>`. Your list may show them bare or namespaced; they are the same skills — invoke whichever form it shows, and if a reference errors as unknown, retry with the closest listed name.
 
 ## Platform Adaptation
 
@@ -82,7 +82,7 @@ If your harness is listed, read `references/<file>`:
 
 ## Asking the User
 
-When a skill says to ask the user or present options: use your harness's structured question tool if it has one (multiple-choice with an "Other" escape); if it doesn't, print the options as a numbered list in plain text and STOP for the user's reply. If the tool errors, or an answer comes back skipped, dismissed, or auto-resolved (headless and auto modes do this), treat it as NO answer — never as consent: fall back to numbered plain text and stop. JSON question blocks in skills show Claude Code's schema — render the same content through your tool's shape.
+When a skill says to ask the user or present options: use your harness's structured question tool if it has one (offer "Other"); if it doesn't, print the options as a numbered list in plain text and STOP for the user's reply. If the tool errors, or an answer comes back skipped, dismissed, or auto-resolved (headless and auto modes do this), treat it as NO answer — never as consent: fall back to numbered plain text and stop. JSON question blocks in skills show Claude Code's schema — render the same content through your tool's shape.
 
 ## User Instructions
 
