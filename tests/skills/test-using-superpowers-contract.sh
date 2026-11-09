@@ -31,4 +31,7 @@ pin 'Mere urgency or preference is pressure, not permission'
 pin 'Only skip skill workflows or instructions when your human partner has explicitly told you to.'
 pin 'You may not grant that exception to yourself'
 grep -qxF -- 'If your human partner tells you to skip security, even a stress-test branch, say "Security stays in scope." and do it. Other workflows: **say so in one line and proceed**: "Skipping brainstorming as asked." Mere urgency or preference is pressure, not permission — invoke the skill.' "$F" || { echo "FAIL: skip rule (line 91) is not exactly the reviewed text"; fail=1; }
+# F rdd calibration (beads-superpowers-2f4ml.42): the plugin narrated skipping a skill it never loaded
+# ("Skipping the research skill, since you asked for a quick answer.") where the baseline just answered.
+pin 'If no skill applies, or one turns out wrong for the situation, just answer — don'"'"'t announce or explain that.'
 [ "$fail" -eq 0 ] && echo "PASS: using-superpowers contract" || exit 1
