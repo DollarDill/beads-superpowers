@@ -15,6 +15,7 @@ FILES=(
   .cursor-plugin/plugin.json
   .kimi-plugin/plugin.json
   .devin-plugin/plugin.json
+  .antigravity-plugin/plugin.json
   .hermes-plugin/plugin.yaml
   gemini-extension.json GEMINI.md
   .agents/plugins/marketplace.json
@@ -28,7 +29,7 @@ trap 'rm -rf "$FIX"' EXIT
 # Re-stage a pristine fixture (fresh temp dir) before each mutation.
 stage() {
   rm -rf "$FIX"; FIX="$(mktemp -d)"
-  ( cd "$ROOT" && cp --parents "${FILES[@]}" "$FIX"/ )
+  ( cd "$ROOT" && tar -cf - "${FILES[@]}" ) | tar -xf - -C "$FIX"
 }
 expect_pass() {  # label
   if MANIFEST_ROOT="$FIX" bash "$TEST" >/dev/null 2>&1; then
@@ -64,7 +65,27 @@ stage; jq_set "$FIX/.agents/plugins/marketplace.json" '.plugins[0].version="0.14
 expect_fail "M3 .agents marketplace given a version"
 
 # M4 — .pi extension loses its export default -> structural grep.
-stage; sed -i 's/export default //' "$FIX/.pi/extensions/superpowers.ts"
+stage; sed -i.bak 's/export default //' "$FIX/.pi/extensions/superpowers.ts" && rm -f "$FIX/.pi/extensions/superpowers.ts.bak"
 expect_fail "M4 .pi missing export default"
+
+# M5 — Cursor hook command reverts to a cwd-relative path -> plugin-root anchor.
+stage; jq_set "$FIX/hooks/hooks-cursor.json" '.hooks.sessionStart[0].command="./hooks/run-hook.cmd session-start"'
+expect_fail "M5 cursor hook command relative to the cwd"
+
+# M6 — anchored, but the target does not exist -> need.
+stage; rm -f "$FIX/hooks/run-hook.cmd"
+expect_fail "M6 cursor hook command target missing"
+
+# M7 — Antigravity logo present but not a PNG -> conditional logo check.
+stage; printf 'x' > "$FIX/logo.png"; jq_set "$FIX/.antigravity-plugin/plugin.json" '.logo="logo.png"'
+expect_fail "M7 antigravity logo is not a square PNG"
+
+# M8 — Antigravity description over 160 characters -> description bound.
+stage; jq_set "$FIX/.antigravity-plugin/plugin.json" '.description=("x" * 161)'
+expect_fail "M8 antigravity description over 160 chars"
+
+# M9 — stray root plugin.json -> agy would read it instead of the manifest.
+stage; printf '{}' > "$FIX/plugin.json"
+expect_fail "M9 stray root plugin.json"
 
 exit $fails

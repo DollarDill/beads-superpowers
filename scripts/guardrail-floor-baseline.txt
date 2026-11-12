@@ -1,4 +1,5 @@
 skills/brainstorming/SKILL.md 6
+skills/diagnosing-superpowers/SKILL.md 1
 skills/dispatching-parallel-agents/SKILL.md 0
 skills/document-release/SKILL.md 5
 skills/executing-plans/SKILL.md 5
@@ -18,4 +19,4 @@ skills/using-git-worktrees/SKILL.md 7
 skills/using-superpowers/SKILL.md 5
 skills/verification-before-completion/SKILL.md 7
 skills/write-documentation/SKILL.md 1
-skills/writing-plans/SKILL.md 3
+skills/writing-plans/SKILL.md 5

@@ -29,7 +29,7 @@ AGENTS_DIR="$HOME/.claude/agents"
 VERSION_FILE="$SKILLS_DIR/.beads-superpowers-version"
 
 KNOWN_SKILLS=(
-  brainstorming dispatching-parallel-agents
+  brainstorming diagnosing-superpowers dispatching-parallel-agents
   document-release executing-plans finishing-a-development-branch
   getting-up-to-speed memory-curator project-init
   receiving-code-review requesting-code-review research-driven-development
@@ -73,6 +73,9 @@ INSTALL_TIER=""
 # shellcheck disable=SC2034  # STAGING_DIR used in later install tiers
 STAGING_DIR=""
 VERSION=""
+SETTINGS_WARNING=""  # set when the hook could not be registered; repeated in the summary
+SETTINGS_BACKUP=""  # the backup register_hook made of the settings file, if any
+HOOK_BASH=""  # absolute bash the registered hook names (setup_hooks)
 agent_count=0
 
 # --- Colors (TTY-aware) ---
@@ -281,26 +284,33 @@ detect_tools() {
 
 detect_upstream_conflict() {
   if [ -f "$PLUGINS_FILE" ]; then
-    if python3 -c "
+    # SystemExit is not an Exception: the exit sits outside the try so a
+    # detected plugin is not swallowed. An unreadable or odd file is "not found".
+    # Exactly the two keys upstream's README installs under (an exact set, not
+    # a prefix: beads-superpowers@... must not match); prints each one found.
+    local found
+    if found=$(python3 -I -c '
 import json, sys
+KEYS = ("superpowers@claude-plugins-official", "superpowers@superpowers-marketplace")
 try:
-    d = json.load(open('$PLUGINS_FILE'))
-    if 'superpowers@claude-plugins-official' in d.get('plugins', {}):
-        sys.exit(0)
-    sys.exit(1)
-except:
-    sys.exit(1)
-" 2>/dev/null; then
-      error "Upstream superpowers plugin detected."
+    plugins = json.load(open(sys.argv[1])).get("plugins")
+    hits = [k for k in KEYS if isinstance(plugins, dict) and k in plugins]
+except Exception:
+    hits = []
+if hits:
+    print("\n".join(hits))
+sys.exit(0 if hits else 1)
+' "$PLUGINS_FILE" 2>/dev/null); then
+      warn "Upstream superpowers plugin detected — continuing the install."
       echo
       echo "  beads-superpowers supersedes the upstream superpowers plugin."
       echo "  Having both installed causes duplicate skill loading."
       echo
-      echo "  Uninstall it first:"
-      echo "    claude plugin uninstall superpowers@claude-plugins-official"
+      echo "  To remove the upstream plugin:"
+      while IFS= read -r key; do
+        echo "    claude plugin uninstall $key"
+      done <<<"$found"
       echo
-      echo "  Then re-run this installer."
-      exit 1
     fi
   fi
 }
@@ -467,6 +477,20 @@ install_agents_from() {
   done
 }
 
+# hook_setup_failed <setup_hooks rc> [context]: a setup_hooks caller's warning,
+# naming the cause: rc 2 is hook_bash finding no usable bash, rc 3 is
+# register_hook failing to register the hook, anything else is python3
+# missing.
+hook_setup_failed() {
+  if [ "$1" = 2 ]; then
+    warn "Hook setup failed${2:+ $2} — no usable bash outside the project was found; re-run install.sh once one is on PATH"
+  elif [ "$1" = 3 ]; then
+    warn "Hook setup failed${2:+ $2} — the SessionStart hook could not be registered (see the warning above); fix the cause and re-run install.sh"
+  else
+    warn "Hook setup failed${2:+ $2} — re-run install.sh once python3 is available"
+  fi
+}
+
 setup_hooks() {
   local source_root="${1:-}"
   if [ "$HAS_PYTHON3" = 0 ]; then
@@ -475,24 +499,26 @@ setup_hooks() {
     return 1
   fi
 
+  if ! HOOK_BASH=$(hook_bash); then
+    warn "no usable bash outside the project was found on PATH — cannot register the SessionStart hook"
+    return 2
+  fi
+
   mkdir -p "$HOOKS_DIR"
 
   info "Creating SessionStart hook..."
   write_hook_script "$source_root"
 
-  if [ -f "$SETTINGS_FILE" ]; then
-    local backup
-    backup="${SETTINGS_FILE}.backup-$(date +%Y%m%d-%H%M%S)"
-    cp -f "$SETTINGS_FILE" "$backup"
-    info "Settings backup: ${backup/$HOME/\~}"
-  fi
-
   cleanup_stale_reminder "$SETTINGS_FILE"
 
   info "Registering hooks in settings.json..."
-  register_hook
+  local rc=0
+  register_hook || rc=$?
+  if [ -n "$SETTINGS_BACKUP" ]; then
+    info "Settings backup: ${SETTINGS_BACKUP/$HOME/\~}"
+  fi
 
-  return 0
+  return "$rc"
 }
 
 try_local_install() {
@@ -513,7 +539,7 @@ try_local_install() {
 
   install_agents_from "$STAGING_DIR/repo"
 
-  setup_hooks "$STAGING_DIR/repo" || warn "Hook setup failed — re-run install.sh once python3 is available"
+  setup_hooks "$STAGING_DIR/repo" || hook_setup_failed $?
 
   INSTALL_TIER="local"
   return 0
@@ -573,7 +599,7 @@ try_npx_install() {
     success "Skills installed via npx"
 
     # npx doesn't install hooks — do it ourselves
-    setup_hooks || warn "Hook setup failed after npx install — re-run install.sh once python3 is available"
+    setup_hooks || hook_setup_failed $? "after npx install"
 
     INSTALL_TIER="npx"
     return 0
@@ -616,7 +642,7 @@ try_tarball_install() {
 
   install_agents_from "$STAGING_DIR/extracted"
 
-  setup_hooks "$STAGING_DIR/extracted" || warn "Hook setup failed — re-run install.sh once python3 is available"
+  setup_hooks "$STAGING_DIR/extracted" || hook_setup_failed $?
 
   INSTALL_TIER="tarball"
   return 0
@@ -640,7 +666,7 @@ try_git_install() {
 
   install_agents_from "$STAGING_DIR/repo"
 
-  setup_hooks "$STAGING_DIR/repo" || warn "Hook setup failed — re-run install.sh once python3 is available"
+  setup_hooks "$STAGING_DIR/repo" || hook_setup_failed $?
 
   INSTALL_TIER="git"
   return 0
@@ -684,19 +710,11 @@ do_auto_uninstall_previous() {
       rm -f "$HOOK_SCRIPT" "$HOOKS_DIR/beads-superpowers-reminder.sh" 2>/dev/null
       rm -rf "$HOOKS_DIR/beads-superpowers" 2>/dev/null
       if [ -f "$SETTINGS_FILE" ] && [ "$HAS_PYTHON3" = 1 ]; then
-        python3 -c "
-import json
-sf = '$SETTINGS_FILE'
-with open(sf) as f:
-    s = json.load(f)
-h = s.get('hooks', {})
-for k in ['SessionStart', 'UserPromptSubmit']:
-    if k in h:
-        h[k] = [e for e in h[k] if 'beads-superpowers' not in json.dumps(e)]
-with open(sf, 'w') as f:
-    json.dump(s, f, indent=2)
-    f.write('\n')
-" 2>/dev/null || true
+        local rc=0 kept=""
+        kept=$(rewrite_settings unregister backup-previous "$SETTINGS_FILE") || rc=$?
+        if [ "$rc" != 0 ] && [ "$rc" != 4 ]; then
+          warn "$(settings_problem "$rc" "$SETTINGS_FILE" "$kept" "the previous install's hook entries were NOT removed" "re-run the installer")"
+        fi
       fi
       ;;
   esac
@@ -745,23 +763,86 @@ write_hook_script() {
     local canon_root="$HOOKS_DIR/beads-superpowers"
     mkdir -p "$canon_root/hooks"
     cp -f "$source_root/hooks/session-start" "$canon_root/hooks/session-start"
-    chmod +x "$canon_root/hooks/session-start"  # direct exec relies on the bash shebang
+    chmod +x "$canon_root/hooks/session-start"  # for direct runs; the shim below hands it to bash, so its shebang is not used
     # The canonical hook resolves skills relative to its own root
     # (<root>/skills/using-superpowers/SKILL.md) — point <root>/skills at SKILLS_DIR.
     rm -rf "$canon_root/skills"
     ln -s "$SKILLS_DIR" "$canon_root/skills"
 
-    # Unquoted heredoc: $canon_root is substituted at install time (same
-    # mechanism as register_hook's PYEOF); runtime expansions are escaped.
-    cat > "$HOOK_SCRIPT" << HOOKEOF
-#!/usr/bin/env bash
-# beads-superpowers hook shim — canonical logic lives in hooks/session-start.
-# The CLAUDE_PLUGIN_ROOT default preserves the hookSpecificOutput envelope this
-# registration has always emitted (settings.json / codex_hooks consumers).
-BSP_ROOT="$canon_root"
-export CLAUDE_PLUGIN_ROOT="\${CLAUDE_PLUGIN_ROOT:-\$BSP_ROOT}"
-exec "\$BSP_ROOT/hooks/session-start" "\$@"
+    # The two install-time paths are single-quoted for sh; the body is a
+    # quoted heredoc, so nothing in it expands now. The body is POSIX sh.
+    local q="'\\''"
+    {
+      printf '%s\n' '#!/usr/bin/env bash' \
+        '# beads-superpowers hook shim — canonical logic lives in hooks/session-start.' \
+        '# The CLAUDE_PLUGIN_ROOT default preserves the hookSpecificOutput envelope this' \
+        '# registration has always emitted (settings.json / codex_hooks consumers).'
+      printf "BSP_ROOT='%s'\n" "${canon_root//\'/$q}"
+      printf "BSP_SHIM='%s'\n" "${HOOK_SCRIPT//\'/$q}"
+      cat << 'HOOKEOF'
+export CLAUDE_PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$BSP_ROOT}"
+# Run hooks/session-start with a bash that never comes from the project, by
+# hooks/run-hook.cmd's Unix-half rule (its comments give the reasons):
+# 1. Keep absolute PATH entries, map ~ and ~/x to $HOME when $HOME is
+#    absolute, drop everything else, fall back to /usr/bin:/bin.
+# 2. Use the first bash on that PATH that passes the rule below, else $BASH
+#    if it passes. A bash passes when it is absolute, has no . or ..
+#    component and does not pass through the cwd as written (a relative
+#    PATH entry's signatures), lies physically outside both the cwd tree and
+#    the project root (CLAUDE_PROJECT_DIR, else CURSOR_PROJECT_DIR; with
+#    neither set, the highest .git ancestor of the cwd), compared by file
+#    identity rather than path spelling, and is not this shim. A
+#    relative or unresolvable root variable refuses it. An absolute PATH
+#    entry can still point into the project (npm exec's node_modules/.bin,
+#    direnv PATH_add). bash fills $BASH by a PATH search when started with a
+#    slash-less argv0, which can land in the cwd.
+# 3. No usable bash: exit 0 silently.
+bsp_safe_path=""
+bsp_old_ifs=$IFS
+IFS=:
+set -f
+for bsp_p in ${PATH:-}; do
+  # shellcheck disable=SC2088 # matches literal ~ entries, mapped to $HOME here
+  case "$bsp_p" in
+    /*) ;;
+    "~"|"~/"*)
+      case "${HOME:-}" in
+        /*) bsp_p="${HOME}${bsp_p#\~}" ;;
+        *) continue ;;
+      esac ;;
+    *) continue ;;
+  esac
+  bsp_safe_path="${bsp_safe_path:+$bsp_safe_path:}$bsp_p"
+done
+set +f
+IFS=$bsp_old_ifs
+PATH="${bsp_safe_path:-/usr/bin:/bin}"; export PATH
+
+# bsp_usable <bash>: the rule in step 2. Exit 0: it may be run.
 HOOKEOF
+      printf '%s' "$BSP_USABLE_SH"
+      cat << 'HOOKEOF'
+bsp_bash=""
+bsp_old_ifs=$IFS
+IFS=:
+set -f
+for bsp_p in $PATH; do
+  if [ -f "$bsp_p/bash" ] && [ -x "$bsp_p/bash" ] && bsp_usable "$bsp_p/bash"; then
+    bsp_bash=$bsp_p/bash
+    break
+  fi
+done
+set +f
+IFS=$bsp_old_ifs
+if [ -z "$bsp_bash" ] && bsp_usable "${BASH:-}"; then
+  bsp_bash=$BASH
+fi
+if [ -z "$bsp_bash" ]; then
+  exit 0
+fi
+exec "$bsp_bash" "$BSP_ROOT/hooks/session-start" "$@"
+HOOKEOF
+    } > "$HOOK_SCRIPT"
   else
     cat > "$HOOK_SCRIPT" << 'HOOKEOF'
 #!/usr/bin/env bash
@@ -771,6 +852,86 @@ HOOKEOF
 # policy-free by design: skill injection plus static bd pointers — no bd prime
 # capture, no memory selection. That logic lives in hooks/session-start.
 set -euo pipefail
+
+# hooks/session-start's PATH clean-up, byte for byte (tests/hooks/test-path-containment.sh checks it).
+# Keep only absolute PATH entries (a literal ~ or ~/x becomes $HOME, as bash
+# itself would expand it): an empty or relative entry, or PATH="", makes bash
+# look commands up in the current directory, which for a hook is an untrusted
+# project. Then drop every absolute entry inside the project (npm exec's
+# <proj>/node_modules/.bin, direnv PATH_add): bd, sed and every other tool
+# below is looked up on this PATH. The rule is hooks/run-hook.cmd's
+# bsp_outside, applied to <entry>/bash (its comments give the reasons); the
+# cwd and root parts, the same for every entry, are computed once. Pinned
+# with the launcher and both plugins by tests/hooks/test-path-containment.sh.
+# Pure bash, before any external command runs.
+bsp_cwd=$(pwd -P 2>/dev/null) || bsp_cwd=""
+bsp_ok=1
+bsp_root=""
+case "${CLAUDE_PROJECT_DIR:-}" in
+    "") ;;
+    /*) bsp_root=$CLAUDE_PROJECT_DIR ;;
+    *) bsp_ok=0 ;;
+esac
+case "${CURSOR_PROJECT_DIR:-}" in
+    "") ;;
+    /*) if [ -z "$bsp_root" ]; then bsp_root=$CURSOR_PROJECT_DIR; fi ;;
+    *) bsp_ok=0 ;;
+esac
+if [ -n "$bsp_root" ]; then
+    bsp_root=$(cd -P "$bsp_root/" 2>/dev/null && pwd -P) || bsp_root=""
+    if [ -z "$bsp_root" ]; then bsp_ok=0; fi
+elif [ "$bsp_ok" = 1 ]; then
+    # No root variable: the highest ancestor of the cwd holding .git, else the cwd.
+    bsp_root=$bsp_cwd
+    bsp_d=$bsp_cwd
+    while [ -n "$bsp_d" ]; do
+        if [ -e "${bsp_d%/}/.git" ]; then bsp_root=$bsp_d; fi
+        if [ "$bsp_d" = / ]; then break; fi
+        bsp_d=${bsp_d%/*}
+        if [ -z "$bsp_d" ]; then bsp_d=/; fi
+    done
+fi
+# bsp_within <path> <dir>: <path> or an ancestor of it, up to /, is the same
+# directory as <dir>, by identity (-ef), never by spelling: a case- or
+# normalisation-insensitive filesystem gives one directory many spellings.
+bsp_within() {
+    local w=$1
+    while :; do
+        if [ "$w" -ef "$2" ]; then return 0; fi
+        case $w in */*[!/]*) ;; *) return 1 ;; esac
+        w=${w%/*}
+        if [ -z "$w" ]; then w=/; fi
+    done
+}
+# bsp_entry_outside <absolute entry>: succeeds when bsp_outside would accept
+# <entry>/bash (the launcher's "not this launcher" clause has no file to test).
+bsp_entry_outside() {
+    local c="${1%/}/bash" dir
+    case "$c" in */./*|*/../*|*/.|*/..) return 1 ;; esac
+    if bsp_within "${c%/*}" .; then return 1; fi
+    dir=$(cd -P "${c%/*}/" 2>/dev/null && pwd -P) || dir=""
+    if [ "$bsp_ok" = 1 ] && [ -n "$bsp_cwd" ] && [ -n "$bsp_root" ] && [ -n "$dir" ]; then
+        if bsp_within "$dir" . || bsp_within "$dir" "$bsp_root"; then
+            return 1
+        fi
+        return 0
+    fi
+    return 1
+}
+bsp_safe_path=""
+IFS=: read -r -a bsp_path_parts <<<"${PATH:-}"
+for bsp_p in ${bsp_path_parts[@]+"${bsp_path_parts[@]}"}; do
+    # shellcheck disable=SC2088 # literal ~ entries: bash expands them at lookup
+    case "$bsp_p" in
+        /*) ;;
+        "~"|"~/"*)
+            if [[ "${HOME:-}" == /* ]]; then bsp_p="${HOME}${bsp_p#\~}"; else continue; fi ;;
+        *) continue ;;
+    esac
+    if ! bsp_entry_outside "$bsp_p"; then continue; fi
+    bsp_safe_path="${bsp_safe_path:+$bsp_safe_path:}$bsp_p"
+done
+PATH="${bsp_safe_path:-/usr/bin:/bin}"; export PATH
 
 SKILL_CONTENT=""
 for dir in "$HOME/.claude/skills" "$HOME/.agents/skills"; do
@@ -831,41 +992,489 @@ HOOKEOF
 }
 
 
-register_hook() {
-  python3 << PYEOF
-import json, os
+# BSP_USABLE_SH: the shim's bash rule, bsp_usable <bash> (step 2 in the
+# shim's comments). One copy: write_hook_script writes it into the shim, and
+# hook_bash evals it to vet the bash it registers.
+IFS= read -r -d '' BSP_USABLE_SH <<'BSPEOF' || true
+# bsp_within <path> <dir>: <path> or an ancestor of it, up to /, is the same
+# directory as <dir>, by identity (test -ef), never by spelling: a case- or
+# normalisation-insensitive filesystem gives one directory many spellings.
+bsp_within() {
+  bsp_w=$1
+  while :; do
+    if [ "$bsp_w" -ef "$2" ]; then return 0; fi
+    case $bsp_w in */*[!/]*) ;; *) return 1 ;; esac
+    bsp_w=${bsp_w%/*}
+    if [ -z "$bsp_w" ]; then bsp_w=/; fi
+  done
+}
+bsp_usable() {
+  bsp_c=$1
+  # A . or .. component is the signature of a relative PATH entry: bash
+  # records its lookup unnormalised (<cwd>/../bash), which can land above or
+  # beside a root that is just the cwd. Refuse it, whatever the root.
+  case "$bsp_c" in
+    */./*|*/../*|*/.|*/..) return 1 ;;
+    /*) ;;
+    *) return 1 ;;
+  esac
+  bsp_cwd=$(pwd -P 2>/dev/null) || bsp_cwd=""
+  # A root variable that is relative or does not resolve: refuse.
+  bsp_ok=1
+  bsp_root=""
+  case "${CLAUDE_PROJECT_DIR:-}" in
+    "") ;;
+    /*) bsp_root=$CLAUDE_PROJECT_DIR ;;
+    *) bsp_ok=0 ;;
+  esac
+  case "${CURSOR_PROJECT_DIR:-}" in
+    "") ;;
+    /*) if [ -z "$bsp_root" ]; then bsp_root=$CURSOR_PROJECT_DIR; fi ;;
+    *) bsp_ok=0 ;;
+  esac
+  # A bash whose path, read literally, passes through the cwd came from a
+  # relative PATH entry, symlinked or not: bash builds it as
+  # $PWD/<entry>/bash. Refuse it when any literal ancestor of it is the cwd,
+  # however $PWD spells it, whatever the root. Accepted over-refusal: a real
+  # bash reached through a symlink under the cwd (cwd = $HOME,
+  # ~/.nix-profile/bin/bash) is refused.
+  if bsp_within "${bsp_c%/*}" .; then bsp_ok=0; fi
+  if [ -n "$bsp_root" ]; then
+    bsp_root=$(cd -P "$bsp_root/" 2>/dev/null && pwd -P) || bsp_root=""
+    if [ -z "$bsp_root" ]; then bsp_ok=0; fi
+  elif [ "$bsp_ok" = 1 ]; then
+    # No root variable: the highest .git ancestor of the cwd, else the cwd.
+    bsp_root=$bsp_cwd
+    bsp_d=$bsp_cwd
+    while [ -n "$bsp_d" ]; do
+      if [ -e "${bsp_d%/}/.git" ]; then bsp_root=$bsp_d; fi
+      if [ "$bsp_d" = / ]; then break; fi
+      bsp_d=${bsp_d%/*}
+      if [ -z "$bsp_d" ]; then bsp_d=/; fi
+    done
+  fi
+  bsp_bash_dir=$(cd -P "${bsp_c%/*}/" 2>/dev/null && pwd -P) || bsp_bash_dir=""
+  # Inside the cwd tree or the root: some ancestor of the physical directory
+  # is the cwd or the root itself, by identity.
+  if [ "$bsp_ok" = 1 ] && [ -n "$bsp_cwd" ] && [ -n "$bsp_root" ] && [ -n "$bsp_bash_dir" ]; then
+    if bsp_within "$bsp_bash_dir" . || bsp_within "$bsp_bash_dir" "$bsp_root"; then
+      :
+    elif [ ! "$bsp_c" -ef "$BSP_SHIM" ]; then
+      return 0
+    fi
+  fi
+  return 1
+}
+BSPEOF
 
-sf = "$SETTINGS_FILE"
-hs = "$HOOK_SCRIPT"
+# hook_bash: prints the absolute bash the registered hook command names.
+# The harness runs that command through a shell, so a bare `bash` would be
+# looked up on the harness PATH, and an empty or relative entry searches the
+# untrusted project. Resolved now from a copy of PATH cleaned by
+# hooks/session-start's rule (absolute entries only, ~ and ~/x become $HOME).
+# /bin/bash comes first when it is there: an earlier bash on the install-time
+# PATH can be ephemeral (nix-shell, devbox, mise shims) and vanish later.
+# Otherwise the shim's own choice, made once: the first bash on that PATH that
+# passes bsp_usable, else $BASH if it passes. An absolute entry can sit inside
+# the project install.sh is run from (npm exec's node_modules/.bin, direnv
+# PATH_add), and the bash named here runs every session.
+hook_bash() {
+  local p safe="" BSP_SHIM="${HOOK_SCRIPT:-}"
+  if [ -x /bin/bash ]; then
+    printf '%s\n' /bin/bash
+    return 0
+  fi
+  local -a parts
+  IFS=: read -r -a parts <<<"${PATH:-}"
+  for p in ${parts[@]+"${parts[@]}"}; do
+    # shellcheck disable=SC2088 # literal ~ entries: bash expands them at lookup
+    case "$p" in
+      /*) ;;
+      "~"|"~/"*)
+        if [[ "${HOME:-}" == /* ]]; then p="${HOME}${p#\~}"; else continue; fi ;;
+      *) continue ;;
+    esac
+    safe="${safe:+$safe:}$p"
+  done
+  eval "$BSP_USABLE_SH"
+  IFS=: read -r -a parts <<<"${safe:-/usr/bin:/bin}"
+  for p in "${parts[@]}"; do
+    if [ -f "$p/bash" ] && [ -x "$p/bash" ] && bsp_usable "$p/bash"; then
+      printf '%s\n' "$p/bash"
+      return 0
+    fi
+  done
+  if bsp_usable "${BASH:-}"; then
+    printf '%s\n' "$BASH"
+    return 0
+  fi
+  return 1
+}
 
-if os.path.exists(sf):
-    with open(sf) as f:
-        settings = json.load(f)
-else:
-    os.makedirs(os.path.dirname(sf), exist_ok=True)
-    settings = {}
+# rewrite_settings <op> <backup prefix> <settings file> [op args]: the one
+# writer of a Claude settings file. <op> is unregister (drop every
+# beads-superpowers SessionStart/UserPromptSubmit entry), unremind (drop the
+# stale superpowers-reminder UserPromptSubmit hook) or register <shim> <bash>
+# (add or update our SessionStart entry; a missing file is created). Path and
+# args go on argv, never into source; -I keeps the cwd off sys.path. No
+# exception text or content is ever printed, on any path. Exit 4: nothing to
+# change. Exits 3 and 9-12: the file was not changed and no backup is left;
+# 3: it could not be read, is not valid JSON or cannot be written back;
+# 9: it could not be opened for writing; 10: no backup of it could be made;
+# 11: it changed while it was being updated; 12: it did not exist and could
+# not be created. Exit 6: a
+# failed write was undone with no error, checked byte-for-byte and the backup
+# removed; exit 7: the same, but the backup could not be removed. Exit 5:
+# undoing the write hit an error or does not match; exit 8: closing the file
+# failed after it was written. On 5 and 8 the file may have changed and the
+# backup is kept. Once the backup is verified its suffix is on stdout.
+# Callers capture with `|| rc=$?`, which survives `set -e`.
+rewrite_settings() {
+  python3 -I - "$@" << 'PYEOF'
+import io, json, os, shlex, sys, time
 
-hooks = settings.setdefault("hooks", {})
+def intact(sf, raw):
+    try:
+        with open(sf, "rb") as f:
+            return f.read() == raw
+    except OSError:
+        return False
 
-# SessionStart hook
-ss = hooks.setdefault("SessionStart", [])
-if not any("beads-superpowers" in json.dumps(e) for e in ss):
-    ss.append({
-        "matcher": "startup|clear|compact",
-        "hooks": [{"type": "command", "command": f"bash {hs}"}]
-    })
+def shut(fd):
+    try:
+        os.close(fd)
+        return True
+    except Exception:
+        return False
 
-with open(sf, "w") as f:
-    json.dump(settings, f, indent=2)
-    f.write("\n")
+def flush_drive(fd):
+    # macOS fsync does not flush the drive's cache; F_FULLFSYNC does. Best effort.
+    try:
+        import fcntl
+        fcntl.fcntl(fd, fcntl.F_FULLFSYNC)
+    except Exception:
+        pass
+
+def sync_dir(path):
+    # Best effort: keeps the backup's directory entry across a power loss.
+    try:
+        dfd = os.open(os.path.dirname(path) or ".", os.O_RDONLY)
+    except Exception:
+        return
+    try:
+        os.fsync(dfd)
+        flush_drive(dfd)
+    except Exception:
+        pass
+    shut(dfd)
+
+def put(fd, data):
+    os.lseek(fd, 0, os.SEEK_SET)
+    view = memoryview(data)
+    while view:
+        view = view[os.write(fd, view):]
+    os.ftruncate(fd, len(data))
+    os.fsync(fd)
+
+def get(fd):
+    os.lseek(fd, 0, os.SEEK_SET)
+    chunks = []
+    while True:
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
+
+# Each op changes the parsed settings in place and says whether it changed
+# anything. Entries of an unexpected shape are left as they are.
+def unregister(settings, sf, args):
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    changed = False
+    if isinstance(hooks, dict):
+        for key in ["SessionStart", "UserPromptSubmit"]:
+            entries = hooks.get(key)
+            if isinstance(entries, list):
+                kept = [e for e in entries if "beads-superpowers" not in json.dumps(e)]
+                if len(kept) != len(entries):
+                    hooks[key] = kept
+                    changed = True
+    return changed
+
+def unremind(settings, sf, args):
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    ups = hooks.get("UserPromptSubmit") if isinstance(hooks, dict) else None
+    if not isinstance(ups, list):
+        return False
+    changed = False
+    kept = []
+    for entry in ups:
+        inner = entry.get("hooks") if isinstance(entry, dict) else None
+        if isinstance(inner, list):
+            left = [h for h in inner
+                    if not (isinstance(h, dict) and isinstance(h.get("command"), str)
+                            and "superpowers-reminder" in h["command"])]
+            if len(left) != len(inner):
+                changed = True
+                if not left:
+                    continue
+                entry["hooks"] = left
+        kept.append(entry)
+    if not changed:
+        return False
+    if kept:
+        hooks["UserPromptSubmit"] = kept
+    else:
+        hooks.pop("UserPromptSubmit", None)
+    return True
+
+def register(settings, sf, args):
+    hs, hb = args
+    cmd = f"{shlex.quote(hb)} {shlex.quote(hs)}"
+    shim_name = os.path.basename(hs)
+
+    def skip(what):
+        """Hand-edited settings that cannot take our entry without losing
+        data: leave the file alone and never crash the install."""
+        print(f"beads-superpowers: {sf}: {what}; SessionStart hook not registered",
+              file=sys.stderr)
+        return False
+
+    # A missing or null container counts as empty; one of the wrong type is left.
+    if not isinstance(settings, dict):
+        return skip("the top level is not an object")
+    hooks = settings.get("hooks")
+    if hooks is None:
+        hooks = {}
+    if not isinstance(hooks, dict):
+        return skip('"hooks" is not an object')
+    ss = hooks.get("SessionStart")
+    if ss is None:
+        ss = []
+    if not isinstance(ss, list):
+        return skip('"hooks.SessionStart" is not a list')
+    settings["hooks"] = hooks
+    hooks["SessionStart"] = ss
+
+    def ours(c):
+        """An earlier registration of this shim: `bash <shim>`, which looks bash
+        up on the harness PATH, or an older absolute bash. A `bash ` command that
+        names the shim matches whatever shlex makes of it: an unquoted HOME with a
+        space or a ' does not split into two words."""
+        if c.startswith("bash ") and shim_name in c:
+            return True
+        try:
+            argv = shlex.split(c)
+        except ValueError:
+            return False
+        return (len(argv) == 2 and argv[1] == hs
+                and (argv[0] == "bash" or argv[0].endswith("/bash")))
+
+    # SessionStart hook: ours is rewritten in place; other hooks, and malformed
+    # entries, are left alone.
+    changed = False
+    for e in ss:
+        inner = e.get("hooks") if isinstance(e, dict) else None
+        if not isinstance(inner, list):
+            continue
+        for h in inner:
+            if (isinstance(h, dict) and isinstance(h.get("command"), str)
+                    and ours(h["command"]) and h["command"] != cmd):
+                h["command"] = cmd
+                changed = True
+    if not any("beads-superpowers" in json.dumps(e) for e in ss):
+        ss.append({
+            "matcher": "startup|clear|compact",
+            "hooks": [{"type": "command", "command": cmd}]
+        })
+        changed = True
+    return changed
+
+OPS = {"unregister": unregister, "unremind": unremind, "register": register}
+
+def create(sf, new):
+    # register on a missing file: a new file (never one that appeared since),
+    # removed again if it cannot be written and checked in full.
+    try:
+        os.makedirs(os.path.dirname(sf), exist_ok=True)
+        fd = os.open(sf, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    except Exception:
+        return 12
+    try:
+        put(fd, new)
+        done = True
+    except Exception:
+        done = False
+    if shut(fd) and done and intact(sf, new):
+        return 0
+    try:
+        os.remove(sf)
+    except Exception:
+        return 1
+    return 12
+
+def main(op, prefix, sf, args):
+    fresh = op == "register" and not os.path.exists(sf)
+    try:
+        if fresh:
+            raw, settings = None, {}
+        else:
+            with open(sf, "rb") as f:
+                raw = f.read()
+            # Decoded as text, as json.load(open(sf)) decodes it, so a BOM or
+            # a UTF-16/32 file is refused.
+            settings = json.loads(io.TextIOWrapper(io.BytesIO(raw)).read())
+        if not OPS[op](settings, sf, args):
+            return 4
+        new = (json.dumps(settings, indent=2) + "\n").encode()
+    except Exception:
+        # Unreadable, not valid JSON (empty included), or too deeply nested
+        # to write back (RecursionError): nothing has been touched.
+        return 3
+    if fresh:
+        return create(sf, new)
+    # The file is rewritten in place (same inode, through any symlink), so its
+    # owner, group, ACLs, xattrs and hard links are kept. Nothing is written
+    # to it until a backup of the exact bytes parsed has been made, read back
+    # and made durable. O_EXCL: a name that is already taken is not ours and
+    # is never written or removed; the stamp has 1-second resolution, so a
+    # taken name (an earlier op in the same second) moves on to the stamp
+    # plus -1, -2 ... -99. The backup is 0600: it never carries more access
+    # than the file.
+    stamp = prefix + time.strftime("-%Y%m%d-%H%M%S")
+    try:
+        fd = os.open(sf, os.O_RDWR)  # a read-only file is refused here
+    except Exception:
+        return 9
+    try:
+        current = get(fd)
+    except Exception:
+        shut(fd)
+        return 3
+    if current != raw:
+        shut(fd)
+        return 11
+    made = False
+    try:
+        for n in range(100):
+            suffix = stamp if n == 0 else f"{stamp}-{n}"
+            backup = f"{sf}.{suffix}"
+            try:
+                bfd = os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                break
+            except FileExistsError:
+                continue
+        else:
+            raise OSError("every backup name is taken")
+        made = True
+        try:
+            put(bfd, raw)
+            flush_drive(bfd)
+        except Exception:
+            shut(bfd)
+            raise
+        if not shut(bfd) or not intact(backup, raw):
+            raise OSError("backup not verified")
+        sync_dir(backup)
+        print(suffix, flush=True)
+    except Exception:
+        # Nothing was written to the file, so a failed close cannot matter.
+        if made:
+            try:
+                os.remove(backup)
+            except Exception:
+                pass
+        shut(fd)
+        return 10
+    try:
+        put(fd, new)
+        done = get(fd) == new
+    except Exception:
+        done = False
+    if done:
+        return 0 if shut(fd) else 8
+    # Undo: the backup is removed only if writing the original back raised
+    # nothing (write, truncate, fsync), it reads back byte-identical, and the
+    # file closed cleanly. Anything else keeps the backup.
+    try:
+        put(fd, raw)
+        undone = get(fd) == raw
+    except Exception:
+        undone = False
+    if not shut(fd):
+        return 8
+    if not undone or not intact(sf, raw):
+        return 5
+    try:
+        os.remove(backup)
+    except Exception:
+        return 7
+    return 6
+
+try:
+    code = main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:])
+except BaseException:
+    code = 1
+try:
+    sys.stdout.flush()
+except BaseException:
+    pass
+os._exit(code)
 PYEOF
 }
 
+# settings_problem <rc> <file> <backup suffix> <what was not done> <next step>:
+# prints the warning for a rewrite_settings exit code other than 0 and 4.
+# A backup is named only if it is there now: a run stopped after removing it
+# must not point at a file that does not exist.
+settings_problem() {
+  local rc="$1" f="$2" kept="$3" undone="$4" next="$5" copy="" msg
+  if [ -n "$kept" ] && [ -f "$f.$kept" ]; then copy="$f.$kept"; fi
+  if [ "$rc" = 3 ]; then
+    msg="$f could not be read, or is not JSON the installer can parse and write back, so it was left unchanged: $undone. Fix the file or its permissions, then $next."
+  elif [ "$rc" = 9 ]; then
+    msg="$f could not be opened for writing (it may be read-only), so it was left unchanged: $undone. Fix its permissions, then $next."
+  elif [ "$rc" = 10 ]; then
+    msg="A backup of $f could not be made beside it (every backup name for this second was taken, or its directory is not writable or is out of space), so it was left unchanged: $undone. Fix the directory's permissions or free disk space, then $next."
+  elif [ "$rc" = 11 ]; then
+    msg="$f changed while the installer was updating it, so it was left unchanged: $undone. Make sure nothing else is writing it, then $next."
+  elif [ "$rc" = 12 ]; then
+    msg="$f does not exist and could not be created, so nothing was written: $undone. Fix its directory's permissions or free disk space, then $next."
+  elif [ "$rc" = 6 ] || [ "$rc" = 7 ]; then
+    msg="$f could not be rewritten, so its original contents were restored and checked byte-for-byte; its contents were left unchanged: $undone."
+    if [ "$rc" = 7 ] && [ -n "$copy" ]; then
+      msg="$msg An identical copy of the file remains at $copy because it could not be deleted; you can delete it."
+    fi
+    msg="$msg Fix the file, its permissions or free disk space, then $next."
+  elif [ "$rc" = 5 ] && [ -n "$copy" ]; then
+    msg="$f could not be rewritten, and its original contents could not be restored or the restore could not be confirmed: $undone. The original is kept in $copy; copy it back over $f, then $next."
+  elif [ "$rc" = 8 ] && [ -n "$copy" ]; then
+    msg="$f was written but closing it failed, so its contents may have changed. Its previous contents are kept in $copy. Check the file; if it is damaged, copy that backup back over it, then $next."
+  else
+    msg="Updating $f stopped unexpectedly: check it, then $next."
+    if [ -n "$copy" ]; then msg="$msg A copy of its previous contents was saved in $copy."; fi
+  fi
+  printf '%s\n' "$msg"
+}
+
+register_hook() {
+  local rc=0 kept=""
+  kept=$(rewrite_settings register backup "$SETTINGS_FILE" "$HOOK_SCRIPT" "$HOOK_BASH") || rc=$?
+  if [ -n "$kept" ] && [ -f "$SETTINGS_FILE.$kept" ]; then SETTINGS_BACKUP="$SETTINGS_FILE.$kept"; fi
+  if [ "$rc" != 0 ] && [ "$rc" != 4 ]; then
+    # Said now and again in the summary.
+    SETTINGS_WARNING=$(settings_problem "$rc" "$SETTINGS_FILE" "$kept" "the SessionStart hook was NOT registered" "re-run the installer")
+    printf 'beads-superpowers: %s\n' "$SETTINGS_WARNING" >&2
+    return 3
+  fi
+  return 0
+}
+
 cleanup_stale_reminder() {
-  # ADR-0039 migration: remove UserPromptSubmit entries whose command references
+  # ADR-0039 migration: remove UserPromptSubmit hooks whose command references
   # superpowers-reminder. Structured parser only; narrow match; backup; foreign
-  # hooks preserved; skip with warning if python3 is unavailable.
-  local settings="$1"
+  # hooks and malformed entries preserved; skip with warning if python3 is
+  # unavailable. $2: the step that retries it.
+  local settings="$1" next="${2:-re-run the installer}" rc=0 kept=""
   [ -f "$settings" ] || return 0
   grep -q "superpowers-reminder" "$settings" 2>/dev/null || return 0
   if [ "$HAS_PYTHON3" = 0 ]; then
@@ -873,31 +1482,12 @@ cleanup_stale_reminder() {
     warn "Manual fix: remove the UserPromptSubmit entry referencing superpowers-reminder.sh from $settings"
     return 0
   fi
-  cp -f "$settings" "${settings}.bak-$(date +%Y%m%d-%H%M%S)"
-  python3 - "$settings" << 'PYEOF'
-import json, sys
-path = sys.argv[1]
-with open(path) as f:
-    data = json.load(f)
-hooks = data.get("hooks", {})
-ups = hooks.get("UserPromptSubmit")
-if isinstance(ups, list):
-    kept_matchers = []
-    for entry in ups:
-        inner = [h for h in entry.get("hooks", [])
-                 if "superpowers-reminder" not in h.get("command", "")]
-        if inner:
-            entry["hooks"] = inner
-            kept_matchers.append(entry)
-    if kept_matchers:
-        hooks["UserPromptSubmit"] = kept_matchers
-    else:
-        hooks.pop("UserPromptSubmit", None)
-    with open(path, "w") as f:
-        json.dump(data, f, indent=2)
-        f.write("\n")
-PYEOF
-  success "Removed stale UserPromptSubmit (superpowers-reminder) entry from ${settings/$HOME/\~}"
+  kept=$(rewrite_settings unremind bak "$settings") || rc=$?
+  if [ "$rc" = 0 ]; then
+    success "Removed stale UserPromptSubmit (superpowers-reminder) entry from ${settings/$HOME/\~}"
+  elif [ "$rc" != 4 ]; then
+    warn "$(settings_problem "$rc" "$settings" "$kept" "the stale UserPromptSubmit hook was not cleaned" "$next")"
+  fi
 }
 
 # --- Phase 4: Verify ---
@@ -913,19 +1503,29 @@ do_verify() {
 
   # Hook checks only for non-plugin tiers (plugin manages its own hooks)
   if [ "$INSTALL_TIER" != "plugin" ]; then
-    if [ -f "$HOOK_SCRIPT" ] && bash "$HOOK_SCRIPT" 2>/dev/null | python3 -m json.tool > /dev/null 2>&1; then
+    local verify_bash="$HOOK_BASH"
+    if [ -z "$verify_bash" ]; then verify_bash=$(hook_bash) || verify_bash=""; fi
+    if [ -f "$HOOK_SCRIPT" ] && [ -n "$verify_bash" ] && "$verify_bash" "$HOOK_SCRIPT" 2>/dev/null | python3 -I -m json.tool > /dev/null 2>&1; then
       success "Hook produces valid JSON"
     else
       warn "Hook did not produce valid JSON — check $HOOK_SCRIPT"
     fi
 
-    if [ -f "$SETTINGS_FILE" ] && python3 -c "
-import json; d=json.load(open('$SETTINGS_FILE'))
-assert any('beads-superpowers' in json.dumps(e) for e in d.get('hooks',{}).get('SessionStart',[]))
-" 2>/dev/null; then
+    # Only our current form counts: the command register_hook writes. A
+    # pre-fix `bash <shim>` it could not rewrite does not.
+    if [ -f "$SETTINGS_FILE" ] && [ -n "$verify_bash" ] && python3 -I -c '
+import json, shlex, sys
+d = json.load(open(sys.argv[1]))
+cmd = shlex.quote(sys.argv[2]) + " " + shlex.quote(sys.argv[3])
+found = any(isinstance(h, dict) and h.get("command") == cmd
+            for e in d["hooks"]["SessionStart"]
+            if isinstance(e, dict) and isinstance(e.get("hooks"), list)
+            for h in e["hooks"])
+sys.exit(0 if found else 1)
+' "$SETTINGS_FILE" "$verify_bash" "$HOOK_SCRIPT" 2>/dev/null; then
       success "Hook registered in settings.json"
     else
-      warn "Hook not found in settings.json"
+      warn "Current hook registration not found in settings.json"
     fi
   fi
 
@@ -938,6 +1538,10 @@ assert any('beads-superpowers' in json.dumps(e) for e in d.get('hooks',{}).get('
 print_next_steps() {
   local count
   count=$(find "$SKILLS_DIR" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+  if [ -n "$SETTINGS_WARNING" ]; then
+    echo
+    warn "$SETTINGS_WARNING"
+  fi
   echo
   success "beads-superpowers v$VERSION installed ($count skills via $INSTALL_TIER)"
   echo
@@ -1011,28 +1615,25 @@ do_uninstall() {
       rm -rf "$HOOKS_DIR/beads-superpowers"
       info "Removed hook scripts"
 
-      if [ -f "$SETTINGS_FILE" ] && command -v python3 >/dev/null 2>&1; then
-        cp -f "$SETTINGS_FILE" "${SETTINGS_FILE}.backup-$(date +%Y%m%d-%H%M%S)"
-        python3 << PYEOF
-import json
-sf = "$SETTINGS_FILE"
-with open(sf) as f:
-    settings = json.load(f)
-hooks = settings.get("hooks", {})
-for key in ["SessionStart", "UserPromptSubmit"]:
-    if key in hooks:
-        hooks[key] = [e for e in hooks[key] if "beads-superpowers" not in json.dumps(e)]
-with open(sf, "w") as f:
-    json.dump(settings, f, indent=2)
-    f.write("\n")
-PYEOF
-        info "Removed hooks from settings.json"
+      if [ -e "$SETTINGS_FILE" ]; then
+        if command -v python3 >/dev/null 2>&1; then
+          local rc=0 kept=""
+          kept=$(rewrite_settings unregister backup "$SETTINGS_FILE") || rc=$?
+          if [ "$rc" = 0 ]; then
+            info "Removed hooks from settings.json"
+          elif [ "$rc" != 4 ]; then
+            warn "$(settings_problem "$rc" "$SETTINGS_FILE" "$kept" "the beads-superpowers hook entries were NOT removed" "re-run --uninstall")"
+          fi
+        else
+          warn "python3 not found — the beads-superpowers hook entries in $SETTINGS_FILE were NOT removed"
+          warn "Manual fix: delete every SessionStart and UserPromptSubmit entry whose command contains beads-superpowers from $SETTINGS_FILE, or re-run --uninstall once python3 is available"
+        fi
       fi
       ;;
   esac
 
   # ADR-0039 migration: clean up any stale reminder registration/file, regardless of tier
-  cleanup_stale_reminder "$SETTINGS_FILE"
+  cleanup_stale_reminder "$SETTINGS_FILE" "re-run --uninstall"
   rm -f "$HOOKS_DIR/beads-superpowers-reminder.sh"
 
   uninstall_codex_support
@@ -1066,7 +1667,11 @@ print_dry_run() {
 
 # --- Test Mode ---
 do_test() {
-  local test_home="/tmp/beads-superpowers-test"
+  local test_home="/tmp/beads-superpowers-test" test_bash
+  if ! test_bash=$(hook_bash); then
+    error "no usable bash outside the project was found on PATH"
+    exit 1
+  fi
   rm -rf "$test_home"
 
   info "Test mode: installing to $test_home/"
@@ -1078,7 +1683,7 @@ do_test() {
   local extra_flags=""
   if [ "$FLAG_WITH_YEGGE" = true ]; then extra_flags="--with-yegge"; fi
   # shellcheck disable=SC2086  # word splitting intentional: optional flag
-  BEADS_SUPERPOWERS_SKILLS_DIR="$test_home/skills" HOME="$test_home" bash "$0" --yes --version "$FALLBACK_VERSION" $extra_flags
+  BEADS_SUPERPOWERS_SKILLS_DIR="$test_home/skills" HOME="$test_home" "$test_bash" "$0" --yes --version "$FALLBACK_VERSION" $extra_flags
 
   echo
   info "Running verification checks..."
@@ -1094,7 +1699,7 @@ do_test() {
   fi
 
   # Check SessionStart hook
-  if bash "$test_home/.claude/hooks/beads-superpowers-session-start.sh" 2>/dev/null | python3 -m json.tool > /dev/null 2>&1; then
+  if "$test_bash" "$test_home/.claude/hooks/beads-superpowers-session-start.sh" 2>/dev/null | python3 -I -m json.tool > /dev/null 2>&1; then
     success "SessionStart hook: valid JSON"; pass=$((pass + 1))
   else
     error "SessionStart hook: invalid JSON"; fail=$((fail + 1))
@@ -1108,12 +1713,12 @@ do_test() {
   fi
 
   # Check settings.json
-  if python3 -c "
-import json
-d=json.load(open('$test_home/.claude/settings.json'))
-assert d['hooks']['SessionStart']
-assert 'UserPromptSubmit' not in d.get('hooks', {})
-" 2>/dev/null; then
+  if python3 -I -c '
+import json, sys
+d=json.load(open(sys.argv[1]))
+assert d["hooks"]["SessionStart"]
+assert "UserPromptSubmit" not in d.get("hooks", {})
+' "$test_home/.claude/settings.json" 2>/dev/null; then
     success "settings.json: SessionStart registered, no UserPromptSubmit"; pass=$((pass + 1))
   else
     error "settings.json: SessionStart missing or UserPromptSubmit present"; fail=$((fail + 1))
@@ -1197,7 +1802,7 @@ NOPYEOF
   fi
 
   # Test uninstall
-  BEADS_SUPERPOWERS_SKILLS_DIR="$test_home/skills" HOME="$test_home" bash "$0" --uninstall 2>&1
+  BEADS_SUPERPOWERS_SKILLS_DIR="$test_home/skills" HOME="$test_home" "$test_bash" "$0" --uninstall 2>&1
 
   if [ ! -f "$test_home/.claude/hooks/beads-superpowers-session-start.sh" ] && \
      [ ! -f "$test_home/.claude/hooks/beads-superpowers-reminder.sh" ] && \

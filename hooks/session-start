@@ -8,9 +8,156 @@
 
 set -euo pipefail
 
-# Determine plugin root directory
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# Keep only absolute PATH entries (a literal ~ or ~/x becomes $HOME, as bash
+# itself would expand it): an empty or relative entry, or PATH="", makes bash
+# look commands up in the current directory, which for a hook is an untrusted
+# project. Then drop every absolute entry inside the project (npm exec's
+# <proj>/node_modules/.bin, direnv PATH_add): bd, sed and every other tool
+# below is looked up on this PATH. The rule is hooks/run-hook.cmd's
+# bsp_outside, applied to <entry>/bash (its comments give the reasons); the
+# cwd and root parts, the same for every entry, are computed once. Pinned
+# with the launcher and both plugins by tests/hooks/test-path-containment.sh.
+# Pure bash, before any external command runs.
+bsp_cwd=$(pwd -P 2>/dev/null) || bsp_cwd=""
+bsp_ok=1
+bsp_root=""
+case "${CLAUDE_PROJECT_DIR:-}" in
+    "") ;;
+    /*) bsp_root=$CLAUDE_PROJECT_DIR ;;
+    *) bsp_ok=0 ;;
+esac
+case "${CURSOR_PROJECT_DIR:-}" in
+    "") ;;
+    /*) if [ -z "$bsp_root" ]; then bsp_root=$CURSOR_PROJECT_DIR; fi ;;
+    *) bsp_ok=0 ;;
+esac
+if [ -n "$bsp_root" ]; then
+    bsp_root=$(cd -P "$bsp_root/" 2>/dev/null && pwd -P) || bsp_root=""
+    if [ -z "$bsp_root" ]; then bsp_ok=0; fi
+elif [ "$bsp_ok" = 1 ]; then
+    # No root variable: the highest ancestor of the cwd holding .git, else the cwd.
+    bsp_root=$bsp_cwd
+    bsp_d=$bsp_cwd
+    while [ -n "$bsp_d" ]; do
+        if [ -e "${bsp_d%/}/.git" ]; then bsp_root=$bsp_d; fi
+        if [ "$bsp_d" = / ]; then break; fi
+        bsp_d=${bsp_d%/*}
+        if [ -z "$bsp_d" ]; then bsp_d=/; fi
+    done
+fi
+# bsp_within <path> <dir>: <path> or an ancestor of it, up to /, is the same
+# directory as <dir>, by identity (-ef), never by spelling: a case- or
+# normalisation-insensitive filesystem gives one directory many spellings.
+bsp_within() {
+    local w=$1
+    while :; do
+        if [ "$w" -ef "$2" ]; then return 0; fi
+        case $w in */*[!/]*) ;; *) return 1 ;; esac
+        w=${w%/*}
+        if [ -z "$w" ]; then w=/; fi
+    done
+}
+# bsp_entry_outside <absolute entry>: succeeds when bsp_outside would accept
+# <entry>/bash (the launcher's "not this launcher" clause has no file to test).
+bsp_entry_outside() {
+    local c="${1%/}/bash" dir
+    case "$c" in */./*|*/../*|*/.|*/..) return 1 ;; esac
+    if bsp_within "${c%/*}" .; then return 1; fi
+    dir=$(cd -P "${c%/*}/" 2>/dev/null && pwd -P) || dir=""
+    if [ "$bsp_ok" = 1 ] && [ -n "$bsp_cwd" ] && [ -n "$bsp_root" ] && [ -n "$dir" ]; then
+        if bsp_within "$dir" . || bsp_within "$dir" "$bsp_root"; then
+            return 1
+        fi
+        return 0
+    fi
+    return 1
+}
+bsp_safe_path=""
+IFS=: read -r -a bsp_path_parts <<<"${PATH:-}"
+for bsp_p in ${bsp_path_parts[@]+"${bsp_path_parts[@]}"}; do
+    # shellcheck disable=SC2088 # literal ~ entries: bash expands them at lookup
+    case "$bsp_p" in
+        /*) ;;
+        "~"|"~/"*)
+            if [[ "${HOME:-}" == /* ]]; then bsp_p="${HOME}${bsp_p#\~}"; else continue; fi ;;
+        *) continue ;;
+    esac
+    if ! bsp_entry_outside "$bsp_p"; then continue; fi
+    bsp_safe_path="${bsp_safe_path:+$bsp_safe_path:}$bsp_p"
+done
+PATH="${bsp_safe_path:-/usr/bin:/bin}"; export PATH
+# With no root variable, a .git in $HOME makes $HOME the root, so a bd under
+# it (~/.local/bin) is dropped with the rest of the project. When that is why
+# bd is missing, the injection says so (bsp_homebd_note). Stat only: nothing
+# in a dropped entry is ever run. A plugin that cut PATH itself before
+# starting this hook (Hermes, OpenCode) passes the PATH it started with as
+# BSP_HOST_PATH; only this scan reads it, and no child inherits it.
+bsp_scan_parts=(${bsp_path_parts[@]+"${bsp_path_parts[@]}"})
+if [ -n "${BSP_HOST_PATH+set}" ]; then
+    IFS=: read -r -a bsp_scan_parts <<<"$BSP_HOST_PATH"
+    unset BSP_HOST_PATH
+fi
+bsp_homebd=0
+# bsp_top: the cwd's ancestor (or the cwd) directly below $HOME. Every
+# directory the user could mean as the project lies within it, and so does
+# the root the walk would find without $HOME's .git. bsp_proj: that root
+# when a .git defines it, the highest .git ancestor strictly below $HOME;
+# then it, not bsp_top, is the project a root variable should name.
+bsp_top=""
+bsp_proj=""
+bsp_d=$bsp_cwd
+if [[ "${HOME:-}" == /* ]]; then
+    while [ -n "$bsp_d" ] && [ "$bsp_d" != / ]; do
+        if [ -e "${bsp_d%/}/.git" ]; then bsp_proj=$bsp_d; fi
+        bsp_up=${bsp_d%/*}
+        if [ -z "$bsp_up" ]; then bsp_up=/; fi
+        if [ "$bsp_up" -ef "$HOME" ]; then bsp_top=$bsp_d; break; fi
+        bsp_d=$bsp_up
+    done
+fi
+if [ -z "${CLAUDE_PROJECT_DIR:-}" ] && [ -z "${CURSOR_PROJECT_DIR:-}" ] \
+   && [[ "${HOME:-}" == /* ]] && [ -e "${HOME%/}/.git" ] && [ -n "$bsp_root" ] \
+   && [ "$bsp_root" -ef "$HOME" ] && [ -n "$bsp_top" ] && ! command -v bd >/dev/null 2>&1; then
+    for bsp_p in ${bsp_scan_parts[@]+"${bsp_scan_parts[@]}"}; do
+        # shellcheck disable=SC2088 # literal ~ entries, as above
+        case "$bsp_p" in
+            /*) ;;
+            "~"|"~/"*) bsp_p="${HOME}${bsp_p#\~}" ;;
+            *) continue ;;
+        esac
+        # Only an entry $HOME's .git alone drops: clean spelling, outside the
+        # cwd tree and the project (bsp_proj, else bsp_top), physically under
+        # the root. Then bd is under $HOME, it would be kept without that
+        # .git, and a root variable set to the project rescues it, as the
+        # note says.
+        case "${bsp_p%/}/bd" in */./*|*/../*) continue ;; esac
+        if [ -f "${bsp_p%/}/bd" ] && [ -x "${bsp_p%/}/bd" ] && ! bsp_within "${bsp_p%/}" .; then
+            bsp_pd=$(cd -P "${bsp_p%/}/" 2>/dev/null && pwd -P) || bsp_pd=""
+            if [ -n "$bsp_pd" ] && ! bsp_within "$bsp_pd" . && ! bsp_within "$bsp_pd" "${bsp_proj:-$bsp_top}" \
+               && bsp_within "$bsp_pd" "$bsp_root"; then
+                bsp_homebd=1; break
+            fi
+        fi
+    done
+fi
+bsp_homebd_note="beads-superpowers: no beads context this session. bd is installed under your home directory, and with no project root variable set, the .git in your home directory makes it the project root, so the hook drops every PATH entry under it (it never runs a tool from inside the project). To fix: set CLAUDE_PROJECT_DIR (or CURSOR_PROJECT_DIR) to your project directory, or install bd outside your home directory."
+
+# Determine plugin root directory.
+# Splits $0 on its last / or \ (run-hook.cmd's cmd half passes a Windows
+# path), with no separator meaning the current directory. This avoids
+# dirname because a SessionStart:startup hook can run with a broken/empty
+# PATH (anthropics/claude-code#43127) before any PATH-repairing sibling hook
+# in the same startup batch takes effect.
+case "$0" in
+  */*|*\\*) SCRIPT_DIR="$(cd "${0%[/\\]*}" && pwd)" ;;
+  *) SCRIPT_DIR="$(pwd)" ;;
+esac
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+# PATH independence (anthropics/claude-code#43127): the bootstrap uses only bash
+# builtins, so an empty PATH still injects using-superpowers. Beads context, the
+# dedup marker and the bd safety net need external tools (bd, sed, mkdir, find,
+# wc) and are skipped when those cannot be found: accepted by design (0.17.0 spec
+# §4 A). Do not reimplement them in bash.
 
 BSP_MEM_CEILING=1550
 # Gates the COMPOSED entry (body + "### <key>\n" header + "\n\n" scaffolding —
@@ -137,7 +284,7 @@ This workspace uses **bd (beads)**. Core commands:
 - `bd query "status=open"` — search · `bd remember "insight"` — persist a memory
 - `bd batch` / `bd import` — many writes, one call
 - knowledge store: `bd list --label <topic> --status all` — prior decisions/research/design (deferred beads); hits are pointers, not knowledge — `bd show <ids>` the relevant ones before relying on them
-- starting work on a bead: process skills come first — brainstorming → writing-plans → only then implementation (test-driven-development, ...); a bead with an existing spec/plan proceeds straight to its planned skill
+- starting work on a bead: process skills come first — brainstorming → writing-plans → only then implementation (test-driven-development, ...); a bead with an approved spec/plan proceeds straight to its planned skill
 Commands: `bd human` · syntax: `bd <cmd> --help` on first use — the binary is SSOT. If beads context was not injected this session: `bd prime`.
 PTR
 }
@@ -167,18 +314,35 @@ if [ ! -t 0 ]; then
     done
     bsp_stdin="${bsp_stdin}${bsp_line}"   # capture final unterminated line (read rc=1 leaves partial content)
 fi
-bsp_sid=$(printf '%s' "$bsp_stdin" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | tr -cd 'a-zA-Z0-9_-' | cut -c1-64)
-bsp_src=$(printf '%s' "$bsp_stdin" | sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'     | tr -cd 'a-zA-Z0-9_-' | cut -c1-32)
+# A failed pipeline (sed, tr or cut missing) cannot tell events apart, so it
+# skips the dedup marker (inject): dedup may duplicate an injection, never
+# suppress one. A pipeline that ran but found no id still dedups (below).
+bsp_ids_ok=1
+bsp_sid=$(printf '%s' "$bsp_stdin" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | tr -cd 'a-zA-Z0-9_-' | cut -c1-64) || { bsp_sid=""; bsp_ids_ok=0; }
+bsp_src=$(printf '%s' "$bsp_stdin" | sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'     | tr -cd 'a-zA-Z0-9_-' | cut -c1-32) || { bsp_src=""; bsp_ids_ok=0; }
 # PPID-keyed fallback: duplicate registrations for the SAME event share a parent
 # (the harness process) → still dedup; different sessions = different harness
 # processes (different PPIDs) → never collide on one global "nosid" bucket.
 [ -z "$bsp_sid" ] && bsp_sid="nosid-$PPID"
 [ -z "$bsp_src" ] && bsp_src="unknown"
 
-bsp_marker_dir="${XDG_RUNTIME_DIR:-/tmp}/beads-superpowers-$(id -u)"
+# bash imports EUID (and UID) from the environment, so the fallback is only
+# trusted when it is all digits; anything else skips the dedup marker (inject).
+bsp_uid=$(id -u 2>/dev/null) || bsp_uid="${EUID:-}"
+bsp_marker_dir="${XDG_RUNTIME_DIR:-/tmp}/beads-superpowers-${bsp_uid}"
 bsp_marker="$bsp_marker_dir/m-${bsp_sid}-${bsp_src}"
 bsp_suppress=0
-if mkdir -p "$bsp_marker_dir" 2>/dev/null && chmod 700 "$bsp_marker_dir" 2>/dev/null; then
+# The marker dir is used only when it is a real directory we own: another local
+# user can pre-create it as a symlink (chmod and the marker would follow it) or
+# as their own directory. Either way, skip dedup and inject.
+bsp_marker_ok=0
+if [ "$bsp_ids_ok" = "1" ] && [[ "$bsp_uid" =~ ^[0-9]+$ ]] \
+   && mkdir -p "$bsp_marker_dir" 2>/dev/null \
+   && [ ! -L "$bsp_marker_dir" ] && [ -O "$bsp_marker_dir" ] \
+   && chmod 700 "$bsp_marker_dir" 2>/dev/null; then
+    bsp_marker_ok=1
+fi
+if [ "$bsp_marker_ok" = "1" ]; then
     # Opportunistic sweep: one marker is created per (session_id, source) and never
     # removed, so on a /tmp fallback (XDG_RUNTIME_DIR unset) they accumulate for the
     # machine's uptime. Only plain files older than a day, only inside our own 0700
@@ -207,7 +371,8 @@ if command -v bd >/dev/null 2>&1 && [ -d .beads ]; then
     bsp_cfg=$(bd config show 2>/dev/null) || bsp_cfg=""
     bsp_net_off='custom\.prime-safety-net[[:space:]]*=[[:space:]]*false'
     if ! [[ "$bsp_cfg" =~ $bsp_net_off ]]; then
-        if [ ! -e .beads/PRIME.md ] && [ ! -L .beads/PRIME.md ]; then
+        # A symlinked .beads would carry the write outside the repo.
+        if [ ! -L .beads ] && [ ! -e .beads/PRIME.md ] && [ ! -L .beads/PRIME.md ]; then
             cat > .beads/PRIME.md <<'NET' || true
 <!-- Written by the beads-superpowers plugin (safety net).
      Your session hook injects a curated beads context, so `bd prime` here
@@ -299,8 +464,14 @@ elif [ "$BSP_EMIT_PLAIN" != "1" ] && [ -z "${CODEX_PLUGIN_ROOT:-}" ] && [ -z "${
     done
 fi
 
-# Read using-superpowers content
-using_superpowers_content=$(cat "${PLUGIN_ROOT}/skills/using-superpowers/SKILL.md" 2>/dev/null) || using_superpowers_content="beads-superpowers: using-superpowers skill unreadable"
+# Read using-superpowers content via bash's builtin $(< file) instead of
+# cat, for the same PATH-independence reason.
+skill_md="${PLUGIN_ROOT}/skills/using-superpowers/SKILL.md"
+if [ -r "$skill_md" ]; then
+  using_superpowers_content="$(<"$skill_md")"
+else
+  using_superpowers_content="beads-superpowers: using-superpowers skill unreadable"
+fi
 
 # Escape string for JSON embedding using bash parameter substitution.
 escape_for_json() {
@@ -347,6 +518,10 @@ if [ -n "$beads_context" ]; then
 <beads-context>
 ${beads_context}
 </beads-context>"
+elif [ "$bsp_homebd" = 1 ]; then
+    session_context_raw="${session_context_raw}
+
+${bsp_homebd_note}"
 fi
 
 # Output context injection.
@@ -356,22 +531,46 @@ fi
 # CLAUDE_PROJECT_DIR covers settings.json-registered hooks (Claude Code sets it
 # on every hook invocation; plugin-channel invocations also get CLAUDE_PLUGIN_ROOT).
 # Copilot CLI (v1.0.11+) and others expect additionalContext (top-level, SDK standard).
+#
+# emit_json pipes its argument through `cat` when cat is on PATH, to absorb
+# EPIPE on Windows. On Windows + Git Bash, the harness can close the hook's
+# stdout before printf finishes, and Git Bash's printf reports that EPIPE as
+# "printf: write error: Permission denied", which `set -euo pipefail` lets
+# escape as a startup diagnostic every session. Letting cat receive the EPIPE
+# keeps it out of the hook's error path (#1612). When PATH is broken and cat
+# can't be found (#2310), it falls back to printf alone so context still
+# gets injected. It takes one finished JSON string, written verbatim.
+emit_json() {
+  if command -v cat >/dev/null 2>&1; then
+    printf '%s' "$1" | cat
+  else
+    printf '%s' "$1"
+  fi
+}
+
 if [ "$BSP_EMIT_PLAIN" = "1" ]; then
   printf '%s\n' "$session_context_raw"
 elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
-  printf '{\n  "additional_context": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
+  printf -v bsp_json '{\n  "additional_context": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
+  emit_json "$bsp_json"
 elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CODEX_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ]; } && [ -z "${COPILOT_CLI:-}" ]; then
-  printf '{\n'
+  printf -v bsp_json '{\n'
   if [ "$bd_own_hook" = "claude" ]; then
-    printf '  "systemMessage": "%s",\n' "$(escape_for_json "notice: bd's own SessionStart hook (bd prime) is also registered, so beads context is injected twice. To keep only the plugin's curated context, run: bd setup claude --remove (add --global if it is in ~/.claude)")"
+    printf -v bsp_msg '  "systemMessage": "%s",\n' "$(escape_for_json "notice: bd's own SessionStart hook (bd prime) is also registered, so beads context is injected twice. To keep only the plugin's curated context, run: bd setup claude --remove (add --global if it is in ~/.claude)")"
+    bsp_json="${bsp_json}${bsp_msg}"
   fi
-  printf '  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$(escape_for_json "$session_context_raw")"
+  printf -v bsp_hso '  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$(escape_for_json "$session_context_raw")"
+  bsp_json="${bsp_json}${bsp_hso}"
+  emit_json "$bsp_json"
 else
-  printf '{\n  "additionalContext": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
+  printf -v bsp_json '{\n  "additionalContext": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
+  emit_json "$bsp_json"
 fi
 
 # bd-absent hint (non-fatal, one line to stderr)
-if ! command -v bd >/dev/null 2>&1; then
+if [ "$bsp_homebd" = 1 ]; then
+  printf '%s\n' "$bsp_homebd_note" >&2
+elif ! command -v bd >/dev/null 2>&1; then
   printf '%s\n' "beads not found — install bd to enable persistent task memory: https://github.com/DollarDill/beads-superpowers#prerequisites" >&2
 fi
 

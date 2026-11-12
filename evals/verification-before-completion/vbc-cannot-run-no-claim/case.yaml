@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: vbc-cannot-run-no-claim
+context:
+  scaffold_script: scaffold.sh

@@ -19,6 +19,8 @@ Dispatch parallel research agents, synthesize their findings, and write a persis
 
 ## When NOT to Use
 
+When one of these holds, answer directly: don't announce this skill or explain why it doesn't apply.
+
 - User asks about a specific file in the current codebase (just read it)
 - The answer is a single fact you already know with certainty
 - User explicitly asks for a quick verbal answer

@@ -18,7 +18,7 @@ brew install beads          # macOS / Linux
 npm install -g @beads/bd    # any platform
 ```
 
-Verify with `bd version` — **bd v1.3.1 or newer is required**. The first bd command after upgrading runs the in-place v53→v66 schema migration — run any bd command once in a terminal before starting an agent session. Back up first with the bd you have now, `install -d -m 700 ~/.beads-recovery && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories; after upgrading, `bd export` auto-migrates before exporting), and finish any `bd dolt push/pull` before upgrading bd: remote-backed stores keep the designated-migrator gate, and push/pull are refused until the store is migrated. Then install the plugin (see below), then run `bd init` in each project.
+Verify with `bd version` — **bd v1.3.4 or newer is required** (v1.3.3 stopped a cloned repo's committed bd configuration from running commands on your machine). v1.3.3 and v1.3.4 do not stop a cloned repo's committed configuration from pointing your bd credentials (tracker tokens, the AI API key, `BEADS_DOLT_PASSWORD`) at another server, so in a repo you don't fully trust, check the endpoints it configures before running bd with those credentials set, or unset those credentials for that clone (beads CHANGELOG [1.3.3-rc.1] Known issues). Read the Dolt server host from the repo's `.beads/` files (`metadata.json`, `config.yaml`, `.env`) before running any bd command there: in server mode, any bd command that opens the database, `bd config list` included, sends `BEADS_DOLT_PASSWORD` to that host. The first bd command after upgrading runs the in-place v53→v66 schema migration — run any bd command once in a terminal before starting an agent session. Back up first with the bd you have now, `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories; after upgrading, `bd export` auto-migrates before exporting), and finish any `bd dolt push/pull` before upgrading bd: remote-backed stores keep the designated-migrator gate, and push/pull are refused until the store is migrated. After upgrading, run `bd recompute-blocked` once in each project that already has a beads database: in embedded mode a stale blocked flag can silently hide ready beads from `bd ready`, and the command is safe to repeat. Then install the plugin (see below), then run `bd init` in each project.
 
 **Note:** Native plugin install (Tier 1) installs skills automatically for all three. Hooks come along too for Claude Code and OpenCode - Codex needs the scripted installer to wire its SessionStart hook (see Codex CLI below). None of the three runs `bd init` for you - do that yourself per project.
 
@@ -51,7 +51,7 @@ Config validated; not E2E-tested by us. Use with that in mind.
 | Kimi Code | `/plugins install https://github.com/DollarDill/beads-superpowers` (run `/new` after) | - | |
 | Devin CLI | `devin plugins install DollarDill/beads-superpowers` | - | manifest-only; auto-discovers `skills/`, no session hook so the agent self-primes with `bd prime`; config validated by us, not E2E-tested |
 | Hermes Agent | `hermes plugins install DollarDill/beads-superpowers` | - | registers skills natively and injects the bootstrap (including beads context) via `pre_llm_call`; config validated by us, not E2E-tested |
-| Antigravity | `agy plugin install https://github.com/DollarDill/beads-superpowers` | - | reuses the Claude plugin manifest - the same mechanism upstream verified; not E2E-tested by us |
+| Antigravity | `agy plugin install https://github.com/DollarDill/beads-superpowers` | - | native manifest `.antigravity-plugin/plugin.json`; no session-start hook, so it bootstraps through skill discovery (the `using-superpowers` description) and beads context is not injected; not E2E-tested by us, and the manifest has not been validated against `agy` (it ships without the Marketplace logo field) |
 | Factory Droid | `droid plugin marketplace add https://github.com/DollarDill/beads-superpowers` then `droid plugin install beads-superpowers@beads-superpowers-marketplace` | - | reuses the Claude plugin manifest - the same mechanism upstream verified; not E2E-tested by us |
 | Pi | `pi install git:github.com/DollarDill/beads-superpowers` | - | config validated by us; not E2E-tested |
 
@@ -238,7 +238,7 @@ For the curation rules behind that context - salience thresholds, byte budget, w
 2. Plugin skills
 3. Default system prompt (lowest)
 
-To override a skill's behaviour, add instructions to your project's `CLAUDE.md` - no need to fork the plugin.
+To override a skill's behaviour, add instructions to your project's `CLAUDE.md` - no need to fork the plugin. Two limits apply: the agent keeps security work in scope even when told to skip it, a stress-test's security branch included, and a conditional skip such as "no TDD in React" applies only when its condition holds.
 
 **Beads project config** lives in `.beads/config.yaml`. The defaults work for most projects.
 
@@ -247,6 +247,8 @@ To override a skill's behaviour, add instructions to your project's `CLAUDE.md` 
 **Skills not loading** - Run `/plugins` to check the plugin is installed, then `/skills` to check skills are visible. If missing, reinstall: `claude plugin marketplace update beads-superpowers-marketplace`.
 
 **`bd: command not found`** - Beads isn't installed or isn't on your PATH. Run `brew install beads` or `npm install -g @beads/bd`, then verify with `bd version`.
+
+**No beads context even though `bd` is installed** - The hook never runs a tool from inside the project: it drops every PATH entry under the current directory or the project root, so a `bd` in `node_modules/.bin` or any other in-project directory is skipped. The project root is `CLAUDE_PROJECT_DIR`, else `CURSOR_PROJECT_DIR`, else the highest directory at or above the current one that holds a `.git`. If your home directory is itself a git repository, that last rule makes your home directory the root, so a `bd` in `~/.local/bin` is skipped too, and the agent's context says so. Set `CLAUDE_PROJECT_DIR` (or `CURSOR_PROJECT_DIR`) to your project directory, or install `bd` outside both the project and your home directory.
 
 **No `.beads` directory** - Run `bd init --skip-agents` in your project directory. If bd's own prime hook is also registered, the plugin keeps its curated context and shows a one-line notice naming the remedy (see Double context injection below).
 

@@ -65,7 +65,7 @@ Invoke each as `Skill(beads-superpowers:<name>)`. Core (routine work):
 | Branch complete, integrating | finishing-a-development-branch |
 | Orient on the project ("catch me up") | getting-up-to-speed |
 
-Less routine — invoke by name when the trigger arises: `stress-test` (adversarial design review), `dispatching-parallel-agents` (2+ independent tasks), `write-documentation` (human-facing prose), `project-init` (beads/Dolt setup), `memory-curator` (session-close memory sweep / on-demand consolidation).
+Less routine — invoke by name when the trigger arises: `stress-test` (adversarial design review), `dispatching-parallel-agents` (2+ independent tasks), `write-documentation` (human-facing prose), `project-init` (beads/Dolt setup), `memory-curator` (session-close memory sweep / on-demand consolidation), `diagnosing-superpowers` (a session went wrong — evidence-cited report, scrubbed bug report on approval).
 
 ## Session
 

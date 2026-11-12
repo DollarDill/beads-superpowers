@@ -1,6 +1,6 @@
 # beads-superpowers check-suite — tool, not gate. Run when touching harness plumbing
-# (hooks/, install.sh, manifests, .opencode/). Skill QUALITY testing lives in the
-# external eval-harness project, not here.
+# (hooks/, install.sh, manifests, .opencode/). Skill QUALITY testing lives in
+# evals/ (`claude plugin eval` cases; release gate: `just evalgate`).
 
 default: check
 
@@ -28,8 +28,17 @@ selftest:
     bash tests/install-shape/selftest.sh
     bash tests/manifests/selftest.sh
     bash tests/skills/selftest-doctrine-floor.sh
+    bash tests/skills/selftest-skill-size.sh
+    bash tests/skills/selftest-skill-references.sh
     bash tests/skills/selftest-secret-echo.sh
+    bash tests/skills/selftest-eval-gate.sh
+    bash tests/skills/selftest-eval-scaffolds.sh
     bash scripts/check-convention-sync.sh --self-test
+
+# Release eval gate: every skill changed since origin/main has core-fire,
+# core-nofire and core-behaviour cases. Release-time only — not part of check.
+evalgate:
+    bash scripts/check-eval-gate.sh
 
 # Shellcheck gate over tracked .sh with baseline + visible-SKIP
 lint:
@@ -37,7 +46,11 @@ lint:
 
 # Opt-in (extra deps)
 server:
-    cd tests/brainstorm-server && npm install --no-audit --no-fund && npm test && bash windows-lifecycle.test.sh
+    cd tests/brainstorm-server && npm install --no-audit --no-fund && npm test && bash windows-lifecycle.test.sh && bash teardown.test.sh
 
 docker:
     bash tests/installer/run-tests.sh
+
+# Launcher containment rows under busybox ash, mksh, dash, bash (pinned Alpine container)
+shells:
+    bash tests/shells/run-in-container.sh

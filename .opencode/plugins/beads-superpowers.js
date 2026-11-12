@@ -17,6 +17,7 @@
 
 import path from 'path';
 import { execSync } from 'child_process';
+import { existsSync, realpathSync, statSync } from 'fs';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,14 +30,126 @@ export const BeadsSuperpowersPlugin = async ({ client, directory }) => {
   const packageRoot = path.resolve(__dirname, '../..');
   const skillsDir = path.join(packageRoot, 'skills');
 
-  // Exec the canonical composer. Returns null on failure OR on the composer's
-  // event-dedup yielding an empty rapid re-run — a real payload always carries
-  // the <EXTREMELY_IMPORTANT> injection marker.
+  // hooks/session-start's in-project PATH-entry drop, for this process. The
+  // rule is hooks/run-hook.cmd's bsp_outside, applied to <entry>/bash: an
+  // entry is dropped when it has a . or .. component, passes through the cwd
+  // as written, or lies physically inside the cwd tree or the project root
+  // (CLAUDE_PROJECT_DIR, else CURSOR_PROJECT_DIR, else the highest .git
+  // ancestor of the cwd), all compared by file identity; every entry is
+  // dropped when a root variable is relative or does not resolve. Pinned
+  // with the shell copies by tests/hooks/test-path-containment.sh.
+  const entryOutside = () => {
+    const strip1 = (p) => (p.endsWith('/') ? p.slice(0, -1) : p);
+    // Shell `cd -P <p>/ && pwd -P`: the physical directory, or ''. The
+    // native realpath(3) lets the kernel resolve a symlink before a later
+    // "..", as the shell copies do; realpathSync's JS version cancels
+    // lnk/.. as text first and lands elsewhere.
+    const physDir = (p) => {
+      try {
+        return statSync(p).isDirectory() ? realpathSync.native(p) : '';
+      } catch {
+        return '';
+      }
+    };
+    // p or an ancestor of it, up to /, is the same directory as d: compared
+    // by identity (device and inode), never by spelling, since a case- or
+    // normalisation-insensitive filesystem (the macOS APFS default) gives one
+    // directory many spellings. The launcher's bsp_within.
+    const same = (a, b) => {
+      try {
+        const x = statSync(a, { bigint: true });
+        const y = statSync(b, { bigint: true });
+        return x.dev === y.dev && x.ino === y.ino;
+      } catch {
+        return false;
+      }
+    };
+    const within = (p, d) => {
+      for (;;) {
+        if (same(p, d)) return true;
+        if (!/\/.*[^/]/.test(p)) return false;
+        p = p.slice(0, p.lastIndexOf('/')) || '/';
+      }
+    };
+    let cwd = '';
+    try { cwd = process.cwd(); } catch { cwd = ''; }
+    let ok = true;
+    let root = '';
+    for (const v of ['CLAUDE_PROJECT_DIR', 'CURSOR_PROJECT_DIR']) {
+      const val = process.env[v] ?? '';
+      if (val.startsWith('/')) root = root || val;
+      else if (val) ok = false;
+    }
+    if (root) {
+      root = physDir(root);
+      if (!root) ok = false;
+    } else if (ok) {
+      root = cwd;
+      let d = cwd;
+      while (d) {
+        if (existsSync(strip1(d) + '/.git')) root = d;
+        if (d === '/') break;
+        d = d.slice(0, d.lastIndexOf('/')) || '/';
+      }
+    }
+    return (entry) => {
+      const cand = strip1(entry) + '/bash';
+      if (cand.includes('/./') || cand.includes('/../')) return false;
+      const dir = cand.slice(0, cand.lastIndexOf('/'));
+      if (within(dir, '.')) return false;
+      const d = physDir(dir + '/');
+      if (!(ok && cwd && root && d)) return false;
+      return !(within(d, '.') || within(d, root));
+    };
+  };
+
+  // The env for every child: PATH cut to absolute entries outside the
+  // project, with hooks/session-start's rule (~ and ~/x become $HOME when
+  // HOME is absolute, anything else relative is dropped, then every entry
+  // inside the project, see entryOutside; fallback /usr/bin:/bin). An empty
+  // or relative entry, or PATH="", makes a lookup search the cwd, an
+  // untrusted project, and an absolute entry can sit inside it
+  // (<proj>/node_modules/.bin); the launcher's bash and `bd` are both
+  // looked up on it.
+  const childEnv = () => {
+    const home = process.env.HOME ?? '';
+    const outside = entryOutside();
+    const keep = [];
+    for (let p of (process.env.PATH ?? '').split(':')) {
+      if (p === '~' || p.startsWith('~/')) {
+        if (!home.startsWith('/')) continue;
+        p = home + p.slice(1);
+      } else if (!p.startsWith('/')) {
+        continue;
+      }
+      if (outside(p)) keep.push(p);
+    }
+    return { ...process.env, PATH: keep.join(':') || '/usr/bin:/bin' };
+  };
+
+  // On Windows the plugin starts no child: CreateProcess and cmd.exe
+  // (execSync's shell) search the cwd before PATH, and no env can change that,
+  // so a bash.exe or bd.exe in the project would run.
+  const noChildren = () => process.platform === 'win32';
+
+  // Exec the canonical composer through hooks/run-hook.cmd, run by /bin/sh:
+  // the launcher takes the first bash on PATH outside the project (an
+  // absolute entry can sit inside it, <proj>/node_modules/.bin), else $BASH
+  // under the same check, and execs session-start with it. The composer's
+  // own #!/usr/bin/env bash would take the first bash on PATH, wherever it
+  // is. No usable bash: the launcher exits 0 with no output.
+  // Returns null on failure, on Windows, OR on the composer's event-dedup
+  // yielding an empty rapid re-run — a real payload always carries the
+  // <EXTREMELY_IMPORTANT> injection marker.
+  // The child's PATH stays cut; the PATH this process started with goes
+  // along as BSP_HOST_PATH, data only, so the composer can say why bd is
+  // missing (it only stats entries in it). Whether to say so is its call.
   const composeBootstrap = () => {
+    if (noChildren()) return null;
     try {
       const text = execSync(
-        `"${path.join(packageRoot, 'hooks/session-start')}" --emit-plain 2>/dev/null`,
-        { encoding: 'utf8', timeout: 10000 }
+        `/bin/sh "${path.join(packageRoot, 'hooks/run-hook.cmd')}" session-start --emit-plain 2>/dev/null`,
+        { encoding: 'utf8', timeout: 10000, env: { ...childEnv(), BSP_HOST_PATH: process.env.PATH ?? '' } }
       ).trim();
       return text.includes('EXTREMELY_IMPORTANT') ? text : null;
     } catch {
@@ -56,10 +169,12 @@ export const BeadsSuperpowersPlugin = async ({ client, directory }) => {
     // Policy-free pointer fallback (composer missing/failed). Wrapped in the
     // marker so the transform guard below stays idempotent.
     let memLine = '';
-    try {
-      memLine = execSync('bd memories 2>/dev/null', { encoding: 'utf8', timeout: 5000 }).split('\n')[0] ?? '';
-    } catch {
-      // bd absent
+    if (!noChildren()) {
+      try {
+        memLine = execSync('bd memories 2>/dev/null', { encoding: 'utf8', timeout: 5000, env: childEnv() }).split('\n')[0] ?? '';
+      } catch {
+        // bd absent
+      }
     }
     _bootstrapCache = [
       '<EXTREMELY_IMPORTANT>',

@@ -19,7 +19,7 @@ A plugin for Claude Code, Codex, OpenCode, and 9 more AI coding agents that make
 The fastest path - Claude Code with native plugin install:
 
 ```bash
-brew install beads                    # 1. Install bd (requires beads v1.3.1+)
+brew install beads                    # 1. Install bd (requires beads v1.3.4+)
 # From your shell:
 claude plugin marketplace add DollarDill/beads-superpowers
 claude plugin install beads-superpowers@beads-superpowers-marketplace
@@ -74,6 +74,7 @@ The agent checks for relevant skills before any task - these are mandatory workf
 |-------|-------------|
 | `systematic-debugging` | 4-phase root-cause analysis before proposing any fix |
 | `verification-before-completion` | Evidence before claims - nothing is "done" until a command proved it |
+| `diagnosing-superpowers` | Reads a session transcript and reports what went wrong with line-level evidence; drafts a scrubbed issue on request |
 
 ### Design & planning
 
@@ -114,6 +115,10 @@ The agent checks for relevant skills before any task - these are mandatory workf
 
 **[Full skills reference →](https://algocents.com/beads-superpowers/skills/)**
 
+## When Something Goes Wrong
+
+If a session went badly, ask your agent to figure out what went wrong, either in the current session or in one you name. It reports what it found with evidence from the transcript, and if you approve the exact scrubbed text, it files an issue on this repo.
+
 ## How it works
 
 When you start a task, the agent runs **brainstorming** to nail down requirements before touching code, then **writing-plans** to break the work into `bd`-tracked steps that survive session restarts. During implementation it follows **test-driven-development** (failing test first, always) and can fan out to parallel subagents via **subagent-driven-development** - each agent working in its own git worktree. `bd` stores every task, decision, and note in a local Dolt database, so the agent picks up exactly where it left off next session without relying on chat history.
@@ -144,7 +149,7 @@ The long form lives in [Methodology](https://algocents.com/beads-superpowers/met
 
 ### Prerequisites
 
-**Install `bd` before the plugin.** Its hooks call `bd` on every session start; without it they fail silently and you lose persistent memory. Use Homebrew (`brew install beads`) or `npm install -g @beads/bd` on any platform. Verify with `bd version` (bd v1.3.1 or newer).
+**Install `bd` before the plugin.** Its hooks call `bd` on every session start; without it they fail silently and you lose persistent memory. Use Homebrew (`brew install beads`) or `npm install -g @beads/bd` on any platform. Verify with `bd version` (bd v1.3.4 or newer).
 
 **Note:** Native plugin install installs skills and hooks, but not `bd init` - run that yourself per project.
 
@@ -244,7 +249,7 @@ Hermes reads `.hermes-plugin/plugin.yaml` and registers every skill with its nat
 agy plugin install https://github.com/DollarDill/beads-superpowers
 ```
 
-Note: reuses the Claude plugin manifest - the same mechanism upstream verified.
+Antigravity reads the native manifest `.antigravity-plugin/plugin.json`. It has no session-start hook, so the plugin bootstraps through skill discovery: the `using-superpowers` skill description tells the agent to load it at the start of a conversation. Beads context is not injected. Best-effort: not end-to-end tested by us, and the manifest has not been validated against `agy` (it ships without the Marketplace logo field).
 
 ### Factory Droid
 

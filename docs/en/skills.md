@@ -14,7 +14,7 @@ A maintainer-only audit skill lives outside the distributed set and isn't covere
 
 ## Trigger map
 
-The `using-superpowers` bootstrap, injected at session start, tells the agent which skill applies to which task:
+Each skill's description names its trigger, and the `using-superpowers` bootstrap, injected at session start, tells the agent to check for a matching skill before any task:
 
 | Task | Skill |
 |---|---|
@@ -34,7 +34,7 @@ The `using-superpowers` bootstrap, injected at session start, tells the agent wh
 | Consolidate or dedup memories | `memory-curator` |
 | Hand work to the next session | `session-handoff` (human-invoked) |
 
-Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel-agents`, `project-init`
+Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel-agents`, `project-init`, `diagnosing-superpowers`
 
 ## By category
 
@@ -42,7 +42,7 @@ Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel
 |---|---|
 | **Meta** | [using-superpowers](#using-superpowers) |
 | **Testing** | [test-driven-development](#test-driven-development) |
-| **Debugging** | [systematic-debugging](#systematic-debugging), [verification-before-completion](#verification-before-completion) |
+| **Debugging** | [systematic-debugging](#systematic-debugging), [verification-before-completion](#verification-before-completion), [diagnosing-superpowers](#diagnosing-superpowers) |
 | **Design & planning** | [brainstorming](#brainstorming), [stress-test](#stress-test), [writing-plans](#writing-plans) |
 | **Execution** | [subagent-driven-development](#subagent-driven-development), [executing-plans](#executing-plans), [dispatching-parallel-agents](#dispatching-parallel-agents), [using-git-worktrees](#using-git-worktrees), [requesting-code-review](#requesting-code-review), [receiving-code-review](#receiving-code-review), [finishing-a-development-branch](#finishing-a-development-branch) |
 | **Documentation** | [write-documentation](#write-documentation), [document-release](#document-release) |
@@ -65,6 +65,7 @@ graph TD
   subgraph Debugging
     SD["systematic-debugging"]
     VBC["verification-before-completion"]
+    DGS["diagnosing-superpowers"]
   end
   subgraph Design ["Design & planning"]
     BR["brainstorming"]
@@ -122,15 +123,21 @@ Iron Law: no production code without a failing test first - explicit failing-tes
 
 ### systematic-debugging
 
-**Trigger:** Any bug, test failure, or unexpected behavior - before proposing fixes.
+**Trigger:** Any bug, test failure (including flaky tests), or unexpected behavior - before proposing fixes, including a quick timeout or retry bump.
 
 Four-phase root cause analysis: observe, hypothesize, isolate, fix. Requires a confirmed root cause before any code change. Blocks "just try this and see."
 
 ### verification-before-completion
 
-**Trigger:** Before claiming work is done, fixed, or passing.
+**Trigger:** Before claiming work is done, fixed, or passing, or closing a bead or marking a task done — including when you cannot run commands yourself.
 
 The agent must run verification commands and show actual output - not assert from memory - before closing a bead or creating a PR. Evidence before assertions.
+
+### diagnosing-superpowers
+
+**Trigger:** When a session went wrong and you want to know why, in the current session or one you name.
+
+The agent starts by asking what went wrong and what you expected, then reads the session transcript and reports its findings with `path:line` evidence. It does not propose fixes. If you want to report the problem, it drafts an issue or a bundle, scrubs it, and files or saves it only after you approve the exact scrubbed text. Its working files live in a workspace outside any git repository.
 
 ### brainstorming
 
@@ -188,9 +195,9 @@ Anti-sycophancy protocol: requires technical evaluation of each suggestion rathe
 
 ### finishing-a-development-branch
 
-**Trigger:** Implementation complete, tests pass, ready to integrate.
+**Trigger:** Implementation complete and ready to integrate (merge, PR, or cleanup); removing a worktree whose branch is already merged; landing the plane or closing out a session.
 
-Detects environment (normal repo, named-branch worktree, or detached HEAD) and adapts options - 4 choices for normal/worktree, 3 for detached HEAD (no merge). A docs-audit gate runs before the options: `document-release` must have run on the branch, or is invoked on the spot (doc-irrelevant diffs exit cheaply). Provenance-based cleanup only removes `.worktrees/` paths. Ends with the mandatory Land the Plane sequence: `bd close` → `bd dolt push` → `git push`.
+Detects environment (normal repo, named-branch worktree, or detached HEAD) and adapts options - 3 choices for normal/worktree (merge locally, open a PR, keep as-is), 2 for detached HEAD (no merge). A docs-audit gate runs before the options: `document-release` must have run on the branch, or is invoked on the spot (doc-irrelevant diffs exit cheaply). Provenance-based cleanup only removes `.worktrees/` paths. Ends with the mandatory Land the Plane sequence: `bd close` → `bd dolt push` → `git push`.
 
 ### write-documentation
 
@@ -230,7 +237,7 @@ Decomposes the topic into sub-questions, dispatches one researcher per sub-quest
 
 **Trigger:** When `bd` commands fail, setting up beads in a new project, or recovering from diverged Dolt history.
 
-Six paths (A–F): fresh init, bootstrap from remote, diverged history, broken database (including embedded mode), adding a remote, and corrupt local with remote data. Requires bd v1.3.1+.
+Six paths (A–F): fresh init, bootstrap from remote, diverged history, broken database (including embedded mode), adding a remote, and corrupt local with remote data. Requires bd v1.3.4+.
 
 ## Beads commands
 

@@ -61,8 +61,9 @@ recovery, coordination - lives in the upstream reference linked below.
 | Research a topic | `research-driven-development` |
 | Write human-facing prose | `write-documentation` |
 | Consolidate or dedup memories | `memory-curator` |
+| Find out why a session went wrong | `diagnosing-superpowers` |
 
-The `using-superpowers` bootstrap skill (auto-loaded at session start) has the full routing logic; if unsure, ask Claude to read it.
+Routing comes from each skill's description, which names its trigger; the `using-superpowers` bootstrap skill (auto-loaded at session start) tells the agent to check for a matching skill before any task.
 
 ## Common issues
 
@@ -78,7 +79,7 @@ See [Getting Started - Troubleshooting](getting-started.md#troubleshooting) for 
 
 ## Windows
 
-The SessionStart hook (`hooks/session-start`) is bash. On Windows, the polyglot wrapper `hooks/run-hook.cmd` calls it via Git Bash. The `.cmd` file is valid as both a batch file and a bash script: on Windows, `cmd.exe` finds Git Bash and re-executes; on Unix, the `:` command is a no-op and bash runs the rest. It works without WSL as long as Git for Windows is installed.
+The SessionStart hook (`hooks/session-start`) is bash. On Windows, the polyglot wrapper `hooks/run-hook.cmd` calls it via Git Bash. The `.cmd` file is valid as both a batch file and a bash script: on Windows, `cmd.exe` locates Git Bash and re-executes. The launcher tries four places in order: the two system-wide Program Files paths, the per-user `%LOCALAPPDATA%\Programs\Git` path (only when `LOCALAPPDATA` is set), and a non-WSL `bash` on `PATH` found through `%SystemRoot%\System32\where.exe`. It never runs `bash` or `where` from the current directory, and it exits silently when no bash is found. On Unix, the `:` command is a no-op and bash runs the rest. It works without WSL as long as Git for Windows is installed.
 
 Skills are pure Markdown with no platform-specific code. Only the hook wrapper handles platform differences.
 
@@ -86,5 +87,5 @@ Skills are pure Markdown with no platform-specific code. Only the hook wrapper h
 
 | Source | Baseline | Tracking |
 |--------|----------|----------|
-| [obra/superpowers](https://github.com/obra/superpowers) | v6.4.2 | Skill content, new skills, hooks |
-| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.3.1 | CLI commands, `bd prime` format |
+| [obra/superpowers](https://github.com/obra/superpowers) | v7.0.1 | Skill content, new skills, hooks |
+| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.3.4 | CLI commands, `bd prime` format |
