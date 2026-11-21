@@ -188,7 +188,6 @@ This plugin uses `bd` (beads) for ALL task tracking.
 | auditing-upstream-drift (maintainer-only — `.claude/skills/`, not distributed) | Detect staleness vs upstream superpowers/beads                             |
 | getting-up-to-speed            | Session orientation — reads latest session-handoff doc + bd context + adaptive codebase deep-dive + structured current-state summary |
 | research-driven-development    | Parallel research agents → blinded citation-grounding verify → synthesized knowledge base document. Triggers on "research this", "what is X", "how does Y work" |
-| write-documentation            | Human-quality prose for all human-facing text — 14-rule writing system with context-first drafting and required checks      |
 | memory-curator                 | Session-close/on-demand memory consolidation — quality-gated extract, dedup, consolidate, prune (evidence-led)              |
 | session-handoff                | **Human-invoked only** — grounded session-handoff doc + continuation memory (not agent-routed)            |
 | bd-worktree                    | **Human-invoked only** — creates one session worktree at `.worktrees/<name>` via `bd worktree` so several orchestrators share a project (not agent-routed) |
@@ -300,6 +299,5 @@ The `example-workflow/` directory provides a ready-to-use development workflow:
 | [garrytan/gstack](https://github.com/garrytan/gstack) `document-release` | snapshot 2026-07-17 | document-release skill lineage |
 | [mattpocock/skills](https://github.com/mattpocock/skills) `productivity/grilling` | snapshot 2026-07-17 | stress-test skill lineage |
 | [mattpocock/skills](https://github.com/mattpocock/skills) `productivity/handoff` | snapshot 2026-07-17 | session-handoff skill lineage |
-| [Anbeeld/WRITING.md](https://github.com/Anbeeld/WRITING.md) | v1.3.1 (verified current 2026-06-26) | write-documentation writing system |
 
 Use the `auditing-upstream-drift` skill (maintainer-only — `.claude/skills/auditing-upstream-drift/SKILL.md`, not distributed) to check for staleness.

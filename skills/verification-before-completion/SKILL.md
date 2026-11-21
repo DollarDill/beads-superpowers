@@ -181,5 +181,4 @@ bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / patt
 **Pairs with:**
 - **systematic-debugging** — verify the fix worked before claiming success.
 - **document-release** — docs audit is part of completion evidence.
-- **write-documentation** — prose quality checks are completion evidence.
 - **stress-test** — stress-test validates designs; this skill validates implementations.

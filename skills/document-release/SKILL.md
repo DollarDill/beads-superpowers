@@ -76,7 +76,7 @@ Catches **missing** docs (shipped public surface that was never documented) — 
    <entity-2>   yes        yes     no        no
    ```
 3. **Calibrate gaps (avoid alert-fatigue).** The grid *shows* all four cells, but only **judgment-confirmed gaps** become debt: a new user-facing surface with **zero** coverage anywhere, OR missing the **one quadrant that surface type genuinely needs** (e.g. a new flag with no Reference; a new workflow with no How-to). Tutorial/Explanation are flagged only when the change is significant enough to warrant them. An empty cell the entity genuinely doesn't need is **not** a gap.
-4. **Guardrail — informs, never generates.** The coverage map flags gaps for beads + the PR body; it does **not** auto-write doc pages. Point real gaps at the **`write-documentation`** skill as the follow-up.
+4. **Guardrail — informs, never generates.** The coverage map flags gaps for beads + the PR body; it does **not** auto-write doc pages.
 5. **Diagram-drift sub-check (flag-only).** Scope to **entity-bearing diagrams** — architecture / component / data-flow diagrams whose labels name code entities (e.g. `ARCHITECTURE.md`, or `docs/*.md` Mermaid). Extract entity names, cross-reference the diff, and flag any the diff **renamed or removed**. Prose/workflow flowcharts (e.g. process `dot` graphs) are in scope only when a renamed skill/command/step is itself the label. Never auto-edit a diagram.
 6. **Empty-check gate (conservative early exit).** After building the coverage map, if the diff is **unambiguously doc-irrelevant** — both (a) `git diff <base>..HEAD --name-only -- '*.md'` is empty (zero docs changed) **and** (b) the coverage map found **no** new user-facing surface — emit "All documentation is up to date" and exit without an empty commit. **When in doubt, do not exit — run the full audit (Steps 2–9).** A false-skip would ship undocumented surface (the failure this skill exists to prevent), which is strictly worse than a redundant audit.
 
@@ -185,7 +185,7 @@ Done when: the doc commit is pushed, the health summary is output, and the bead 
 - **Never bump VERSION silently:** Always ask, even if already bumped
 - **Be specific about changes:** Every edit gets a one-line summary
 - **Discoverability:** Every doc file must be reachable from README or CLAUDE.md
-- **Coverage map informs, never generates:** flag gaps for beads/PR body; never auto-write doc pages (point gaps at `write-documentation`). Diagram-drift is flag-only — never auto-edit a diagram.
+- **Coverage map informs, never generates:** flag gaps for beads/PR body; never auto-write doc pages. Diagram-drift is flag-only — never auto-edit a diagram.
 - **Never early-exit without the coverage map:** the Step 1.5 empty-check may exit only after the coverage map confirms zero new public surface AND zero `.md` changed. When in doubt, run the full audit — a false-skip ships undocumented surface.
 - **Offer doc-debt, don't auto-create:** present coverage gaps; create `docs-debt` beads only on confirmation, and dedupe against existing open ones.
 
@@ -204,4 +204,3 @@ bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / patt
 **Pairs with:**
 - **verification-before-completion** — docs audit is part of completion verification
 - **writing-plans** — plans reference doc locations that this skill validates
-- **write-documentation** — complementary; document-release syncs existing docs to shipped code, write-documentation handles writing or rewriting prose
