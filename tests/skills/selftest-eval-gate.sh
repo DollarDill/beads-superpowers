@@ -104,4 +104,17 @@ else
   echo "SELFTEST FAIL: main-moved: base-only skill gated or run failed"; printf '%s\n' "$out" | sed 's/^/     /'; fails=1
 fi
 
+# removed: the whole skills/x/ dir is deleted since base -> REMOVED, no coverage owed.
+stage; gitc rm -rq skills/x; gitc commit -qm remove; rm -rf "$FIX/evals/x"
+expect_pass "removed-skill" '^REMOVED x \(no coverage required\)$'
+
+# gutted: SKILL.md deleted but the dir keeps a file -> still gated, MISSING.
+stage; mkdir -p "$FIX/skills/x/references"; printf 'r\n' > "$FIX/skills/x/references/r.md"
+gitc add skills; gitc rm -q skills/x/SKILL.md; gitc commit -qm gut; rm -rf "$FIX/evals/x"
+expect_fail "gutted-skill-still-gated" '^MISSING x: core-fire,core-nofire,core-behaviour$' 1
+
+# renamed: skills/x -> skills/z; x is REMOVED, z is gated (no cases -> MISSING, rc 1).
+stage; gitc mv skills/x skills/z; gitc commit -qm rename
+expect_fail "renamed-skill" '^REMOVED x \(no coverage required\)$' 1
+
 exit "$fails"

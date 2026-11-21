@@ -18,7 +18,7 @@ if ! git -C "$ROOT" rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
   echo "EVAL-GATE ERROR: cannot resolve base '$BASE' (fetch origin or set EVAL_GATE_BASE)"
   exit 2
 fi
-if ! changed="$(git -C "$ROOT" diff --name-only "$BASE...HEAD" -- skills/)"; then
+if ! changed="$(git -C "$ROOT" diff --no-renames --name-only "$BASE...HEAD" -- skills/)"; then
   echo "EVAL-GATE ERROR: git diff $BASE...HEAD failed"
   exit 2
 fi
@@ -54,6 +54,10 @@ frontmatter_tags() {
 
 rc=0
 while IFS= read -r skill; do
+  if [ ! -e "$ROOT/skills/$skill" ]; then
+    echo "REMOVED $skill (no coverage required)"
+    continue
+  fi
   fire=0 nofire=0 behaviour=0
   for prompt in "$ROOT"/evals/"$skill"/*/prompt.md; do
     [ -f "$prompt" ] || continue
