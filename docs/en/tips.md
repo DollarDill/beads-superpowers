@@ -59,7 +59,6 @@ recovery, coordination - lives in the upstream reference linked below.
 | Run independent tasks in parallel | `dispatching-parallel-agents` |
 | Update docs after shipping | `document-release` |
 | Research a topic | `research-driven-development` |
-| Write human-facing prose | `write-documentation` |
 | Consolidate or dedup memories | `memory-curator` |
 | Find out why a session went wrong | `diagnosing-superpowers` |
 

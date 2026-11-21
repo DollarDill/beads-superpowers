@@ -121,7 +121,7 @@ After every task passes its own [review gate](#review-gate), the orchestrator di
 
 ### Document
 
-`document-release` scans the diff against the existing docs for stale references, missing entries, and outdated examples. When the audit flags a section that needs a real prose rewrite, `write-documentation` takes that section.
+`document-release` scans the diff against the existing docs for stale references, missing entries, and outdated examples. When the audit flags a section that needs a real prose rewrite, it records that section as follow-up work (a bead or a note in the PR body) rather than writing the prose itself.
 
 ### Finish
 

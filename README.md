@@ -101,7 +101,6 @@ The agent checks for relevant skills before any task - these are mandatory workf
 
 | Skill | What it does |
 |-------|-------------|
-| `write-documentation` | 14-rule writing system for human-facing prose - READMEs, guides, release notes |
 | `document-release` | Post-ship documentation audit - keeps the docs matching what actually shipped |
 
 ### Memory & orientation
@@ -306,7 +305,6 @@ Individual skills adapted from:
 
 - **Garry Tan** - `document-release`, adapted from [garrytan/gstack](https://github.com/garrytan/gstack/tree/main/document-release)
 - **Matt Pocock** - `stress-test`, from [skills/grilling](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md); `session-handoff`, from [skills/handoff](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md)
-- **Ivan Neustroev ("Anbeeld")** - the writing system behind `write-documentation`, adapted from [WRITING.md](https://github.com/Anbeeld/WRITING.md) (MIT)
 
 ## License
 

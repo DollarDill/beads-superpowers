@@ -29,7 +29,6 @@ Each skill's description names its trigger, and the `using-superpowers` bootstra
 | About to claim done | `verification-before-completion` |
 | Code review needed | `requesting-code-review` |
 | Received review feedback | `receiving-code-review` |
-| Writing human-facing prose | `write-documentation` |
 | Branch complete | `finishing-a-development-branch` |
 | Consolidate or dedup memories | `memory-curator` |
 | Hand work to the next session | `session-handoff` (human-invoked) |
@@ -46,7 +45,7 @@ Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel
 | **Debugging** | [systematic-debugging](#systematic-debugging), [verification-before-completion](#verification-before-completion), [diagnosing-superpowers](#diagnosing-superpowers) |
 | **Design & planning** | [brainstorming](#brainstorming), [stress-test](#stress-test), [writing-plans](#writing-plans) |
 | **Execution** | [subagent-driven-development](#subagent-driven-development), [executing-plans](#executing-plans), [dispatching-parallel-agents](#dispatching-parallel-agents), [using-git-worktrees](#using-git-worktrees), [bd-worktree](#bd-worktree), [requesting-code-review](#requesting-code-review), [receiving-code-review](#receiving-code-review), [finishing-a-development-branch](#finishing-a-development-branch) |
-| **Documentation** | [write-documentation](#write-documentation), [document-release](#document-release) |
+| **Documentation** | [document-release](#document-release) |
 | **Memory & orientation** | [getting-up-to-speed](#getting-up-to-speed), [memory-curator](#memory-curator), [session-handoff](#session-handoff), [research-driven-development](#research-driven-development), [project-init](#project-init) |
 
 ```mermaid
@@ -84,7 +83,6 @@ graph TD
     FAB["finishing-branch"]
   end
   subgraph Documentation
-    WD["write-documentation"]
     DR["document-release"]
   end
   subgraph Memory ["Memory & orientation"]
@@ -205,12 +203,6 @@ Anti-sycophancy protocol: requires technical evaluation of each suggestion rathe
 
 Detects environment (normal repo, named-branch worktree, or detached HEAD) and adapts options - 3 choices for normal/worktree (merge locally, open a PR, keep as-is), 2 for detached HEAD (no merge). A docs-audit gate runs before the options: `document-release` must have run on the branch, or is invoked on the spot (doc-irrelevant diffs exit cheaply). Provenance-based cleanup only removes `.worktrees/` paths. Ends with the mandatory Land the Plane sequence: `bd close` → `bd dolt push` → `git push`.
 
-### write-documentation
-
-**Trigger:** Writing or rewriting human-facing prose - docs, guides, emails, PR descriptions, release notes.
-
-14-rule writing system adapted from [WRITING.md](https://github.com/Anbeeld/WRITING.md). Context-first drafting, required checks as revision pass, targets the patterns that make LLM prose recognizable (regularity, catalog prose, false crispness). Pairs with `document-release` (which handles *when* to update, not *how* to write).
-
 ### document-release
 
 **Trigger:** Branch complete and about to merge or PR - including via finishing-a-development-branch's docs-audit gate - after code changes are committed.
@@ -283,7 +275,6 @@ graph TD
   US --> TDD["test-driven-development"]
   US --> SD["systematic-debugging"]
   US --> RDD["research-driven-development"]
-  US --> WD["write-documentation"]
   B -.-> ST["stress-test"]
   B --> WP["writing-plans"]
   WP --> SDD["subagent-driven-development"]
