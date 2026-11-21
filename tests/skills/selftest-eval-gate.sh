@@ -34,7 +34,9 @@ stage() {  # pristine repo: base commit, then a commit changing skills/x/
   case_md b 'tags: [x, core-nofire]'
   case_md c 'tags: [x, core-behaviour]'
 }
-gate() { EVAL_GATE_BASE="${GATE_BASE:-$BASE}" bash "$GUARD" "$FIX"; }
+# Hermetic like gitc: a contributor's global git config (e.g. diff.renames) must not
+# change verdicts.
+gate() { GIT_CONFIG_GLOBAL=/dev/null EVAL_GATE_BASE="${GATE_BASE:-$BASE}" bash "$GUARD" "$FIX"; }
 
 expect_pass() {  # label output-regex
   local out
@@ -113,8 +115,10 @@ stage; mkdir -p "$FIX/skills/x/references"; printf 'r\n' > "$FIX/skills/x/refere
 gitc add skills; gitc rm -q skills/x/SKILL.md; gitc commit -qm gut; rm -rf "$FIX/evals/x"
 expect_fail "gutted-skill-still-gated" '^MISSING x: core-fire,core-nofire,core-behaviour$' 1
 
-# renamed: skills/x -> skills/z; x is REMOVED, z is gated (no cases -> MISSING, rc 1).
-stage; gitc mv skills/x skills/z; gitc commit -qm rename
-expect_fail "renamed-skill" '^REMOVED x \(no coverage required\)$' 1
+# renamed: skills/x -> skills/z, an EXACT rename relative to the gate base (so git's
+# rename detection would fire without --no-renames); x is REMOVED, z is gated
+# (no cases -> MISSING, rc 1). This case pins the gate's --no-renames.
+stage; R="$(gitc rev-parse HEAD)"; gitc mv skills/x skills/z; gitc commit -qm rename
+GATE_BASE="$R" expect_fail "renamed-skill" '^REMOVED x \(no coverage required\)$' 1
 
 exit "$fails"
