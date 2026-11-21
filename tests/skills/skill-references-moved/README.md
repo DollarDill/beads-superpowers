@@ -1,7 +1,7 @@
 # skill-references-moved registry
 
 One `<skill>.txt` per skill checked by `tests/skills/test-skill-references.sh`
-(`subagent-driven-development`, `executing-plans`, `write-documentation`,
+(`subagent-driven-development`, `executing-plans`,
 `brainstorming`).
 
 Format: one `references/` filename per line (e.g. `batching.md`); `#` comments
@@ -18,7 +18,7 @@ file naming another (a moved-to-moved chain).
 Cross-skill `../<skill>/references/*.md` mentions never count.
 
 Writers: Task 2 fills `subagent-driven-development.txt`, Task 3
-`executing-plans.txt`, Task 4 `write-documentation.txt` - each only its own file,
+`executing-plans.txt` - each only its own file,
 in the same commit that creates the references files. Sub-project C Task 1 adds
 `brainstorming.txt`.
 
@@ -26,7 +26,7 @@ Completeness (C9): every well-formed file in a skill's `references/` dir must be
 listed in its `<skill>.txt`, so the stricter checks apply to it. Grandfathered
 (existing, unregistered by design; named in `grandfathered()` in the test):
 `subagent-driven-development`: `breaker-trip.md`, `dispatch-efficiency.md`,
-`rulings-and-escalation.md`; `write-documentation`: `long-form-diagnostics.md`.
+`rulings-and-escalation.md`.
 Any other unregistered file fails `FAIL C9:`. A missing `<skill>.txt` also fails
 C9, as does checking zero skills while a registry lists a file.
 

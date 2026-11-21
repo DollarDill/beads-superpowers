@@ -46,7 +46,6 @@ CB4_SITES=(
   skills/finishing-a-development-branch/SKILL.md
   skills/dispatching-parallel-agents/SKILL.md
   skills/document-release/SKILL.md
-  skills/write-documentation/SKILL.md
   skills/verification-before-completion/SKILL.md
 )
 # CB-6 (one bead owner per plan, ADR-0068): byte-identical whole line at both sites.

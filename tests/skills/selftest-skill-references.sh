@@ -5,12 +5,12 @@
 # mutation proves a check only if that check is what went red. Controls stay GREEN.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SKILLS=(subagent-driven-development executing-plans write-documentation brainstorming)
+SKILLS=(subagent-driven-development executing-plans brainstorming)
 fails=0
 FIX=""
 trap 'if [ -n "$FIX" ]; then rm -rf "$FIX"; fi' EXIT
 
-WD=skills/write-documentation
+WD=skills/executing-plans
 REG=tests/skills/skill-references-moved
 
 stage() {  # rebuild a pristine fixture
@@ -27,7 +27,7 @@ stage() {  # rebuild a pristine fixture
 }
 
 # add_entry <name> <total-lines> <with-contents:yes|no> [gist] [wrap:yes|no]: a valid
-# registry file in write-documentation, its pointer line in SKILL.md, and its
+# registry file in the fixture skill ($WD), its pointer line in SKILL.md, and its
 # registry entry. gist overrides the pointer's gist; wrap=yes wraps "Read this when".
 add_entry() {
   local name="$1" total="$2" contents="$3" gist="${4-keep the rule that guards the thing well.}" wrap="${5:-no}"
@@ -47,7 +47,7 @@ add_entry() {
     i=$((i + 1))
   done
   printf '%s\n' "" "**Read \`references/${name}.md\` (in this skill's directory) before testing the thing** — ${gist}" >> "$FIX/$WD/SKILL.md"
-  printf '%s.md\n' "$name" >> "$FIX/$REG/write-documentation.txt"
+  printf '%s.md\n' "$name" >> "$FIX/$REG/${WD#skills/}.txt"
 }
 
 run_test() {
@@ -108,7 +108,7 @@ m3_strip() {  # strip every same-skill mention (leave ../<skill>/references alon
   mkdir -p "$FIX/$WD/references"
   sed -E -i.bak 's#(^|[^/])references/[a-z0-9-]+\.md#\1REMOVED#g' "$FIX/$WD/SKILL.md"
   rm -f "$FIX/$WD/SKILL.md.bak"
-  printf '# moved files for write-documentation\n' > "$FIX/$REG/write-documentation.txt"
+  printf '# moved files for %s\n' "${WD#skills/}" > "$FIX/$REG/${WD#skills/}.txt"
 }
 
 if setup M3a; then
@@ -130,7 +130,7 @@ fi
 if setup M5; then
   printf '# X\n\nRead this when you test.\n' > "$FIX/$WD/references/x.md"
   printf '%s\n' "" "**Read \`references/x.md\` (in this skill's directory) before y**" >> "$FIX/$WD/SKILL.md"
-  printf 'x.md\n' >> "$FIX/$REG/write-documentation.txt"
+  printf 'x.md\n' >> "$FIX/$REG/${WD#skills/}.txt"
   expect_red "M5 registry pointer with no gist" C5
 fi
 
@@ -144,7 +144,7 @@ if setup M5c; then
 fi
 
 if setup M6a; then
-  printf 'ghost.md\n' >> "$FIX/$REG/write-documentation.txt"
+  printf 'ghost.md\n' >> "$FIX/$REG/${WD#skills/}.txt"
   expect_red "M6 registry entry whose file is missing" C6
 fi
 if setup M6b; then
@@ -193,11 +193,14 @@ if setup M8a; then
   printf 'See references/other.md for more.\n' >> "$FIX/$WD/references/good.md"
   expect_red "M8 registry file names same-skill references/other.md (not named by SKILL.md)" C8
 fi
+# M8c needs a grandfathered file its SKILL.md names; only subagent-driven-development has one.
+WD=skills/subagent-driven-development
 if setup M8c; then
   add_entry good 10 no
-  printf 'See references/long-form-diagnostics.md for more.\n' >> "$FIX/$WD/references/good.md"
+  printf 'See references/breaker-trip.md for more.\n' >> "$FIX/$WD/references/good.md"
   expect_green "M8 control: grandfathered same-skill file that SKILL.md itself names (one hop either way)"
 fi
+WD=skills/executing-plans
 if setup M8e; then
   add_entry peer 10 no
   add_entry good 10 no
@@ -217,7 +220,7 @@ if setup M8b; then
 fi
 
 if setup M4b; then
-  printf 'Bad_Name.md\n' >> "$FIX/$REG/write-documentation.txt"
+  printf 'Bad_Name.md\n' >> "$FIX/$REG/${WD#skills/}.txt"
   expect_red "M4 ill-formed registry entry name" C4
 fi
 if setup M4c; then
@@ -248,7 +251,7 @@ if setup M10a; then
   expect_red "C9 unregistered, non-grandfathered references file" C9
 fi
 if setup M10b; then
-  rm -f "$FIX/$REG/write-documentation.txt"
+  rm -f "$FIX/$REG/${WD#skills/}.txt"
   expect_red "C9 missing registry file" C9
 fi
 if setup M10c; then
@@ -258,14 +261,14 @@ if setup M10c; then
     sed -E -i.bak 's#(\.\./[a-z0-9-]+/)?references/[a-z0-9-]+\.md#REMOVED#g' "$FIX/skills/$local_s/SKILL.md"
     rm -f "$FIX/skills/$local_s/SKILL.md.bak"
   done
-  printf 'x.md\n' >> "$FIX/$REG/write-documentation.txt"
+  printf 'x.md\n' >> "$FIX/$REG/${WD#skills/}.txt"
   expect_red "C9 zero skills checked while a registry lists a file (plus the missing file)" "C6 C9"
 fi
 
 if setup M9; then
   add_entry good 10 no
-  sed -i.bak 's/$/\r/' "$FIX/$WD/SKILL.md" "$FIX/$WD/references/good.md" "$FIX/$REG/write-documentation.txt"
-  rm -f "$FIX/$WD/SKILL.md.bak" "$FIX/$WD/references/good.md.bak" "$FIX/$REG/write-documentation.txt.bak"
+  sed -i.bak 's/$/\r/' "$FIX/$WD/SKILL.md" "$FIX/$WD/references/good.md" "$FIX/$REG/${WD#skills/}.txt"
+  rm -f "$FIX/$WD/SKILL.md.bak" "$FIX/$WD/references/good.md.bak" "$FIX/$REG/${WD#skills/}.txt.bak"
   expect_green "M9 CRLF SKILL.md + registry + moved file"
 fi
 

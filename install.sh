@@ -35,7 +35,7 @@ KNOWN_SKILLS=(
   receiving-code-review requesting-code-review research-driven-development
   session-handoff stress-test subagent-driven-development
   systematic-debugging test-driven-development using-git-worktrees
-  using-superpowers verification-before-completion write-documentation
+  using-superpowers verification-before-completion
   writing-plans
 )
 
