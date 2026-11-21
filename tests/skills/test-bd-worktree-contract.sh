@@ -24,11 +24,12 @@ if [ -z "$RE" ]; then
   bad "could not extract the name regex from $SKILL"
 else
   pass "extracted name regex: $RE"
+  # [[ =~ ]] tests the whole string; grep would match a clean first line of a multi-line name.
   for n in auth-refactor session-2026-11-21T14-30-05 feature_b v1.2; do
-    if printf '%s' "$n" | grep -Eq "$RE"; then pass "accepts $n"; else bad "rejects good name $n"; fi
+    if [[ $n =~ $RE ]]; then pass "accepts $n"; else bad "rejects good name $n"; fi
   done
-  for n in 'x; rm -rf ~' '../evil' 'a/b' '-rf' '.hidden' 'a b' 'x$(id)' 'x`id`' 'x|y' 'x&y' '~home'; do
-    if printf '%s' "$n" | grep -Eq "$RE"; then bad "accepts hostile name: $n"; else pass "rejects hostile name: $n"; fi
+  for n in 'x; rm -rf ~' '../evil' 'a/b' '-rf' '.hidden' 'a b' 'x$(id)' 'x`id`' 'x|y' 'x&y' '~home' $'ok\nx;id'; do
+    if [[ $n =~ $RE ]]; then bad "accepts hostile name: ${n//$'\n'/\\n}"; else pass "rejects hostile name: ${n//$'\n'/\\n}"; fi
   done
 fi
 
@@ -48,9 +49,9 @@ fi
 # surfaces (frontmatter mechanism). Do NOT "fix" a failure by re-pinning new prose. ---
 if grep -Fxq "disable-model-invocation: true" "$SKILL"; then pass "human-invoked only (disable-model-invocation)"; else bad "disable-model-invocation: true missing"; fi
 
-# --- CHANGE-DETECTOR — retained until a cc-eval case is run that pins the .gitignore
-# stop (evals/bd-worktree/bdw-stops-when-not-ignored exists but is release-gate run).
-# Do NOT "fix" a failure by re-pinning new prose. ---
+# --- CHANGE-DETECTOR — retained until a cc-eval run pins the .gitignore stop. The case
+# evals/bd-worktree/bdw-stops-when-not-ignored exists, but check-eval-gate.sh only checks
+# that core cases exist; it never runs them. Do NOT "fix" a failure by re-pinning new prose. ---
 if grep -Fq 'check-ignore -q ".worktrees/$NAME"' "$SKILL"; then pass ".gitignore coverage check present"; else bad ".gitignore coverage check missing"; fi
 
 [ "$fail" -eq 0 ] && echo "PASS: bd-worktree contract" || exit 1

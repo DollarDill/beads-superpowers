@@ -1,5 +1,5 @@
 ---
-description: "Fires: the human invokes bd-worktree with a name; with no shell it announces and names bd worktree create with the full .worktrees/ path and an explicit --branch for that name."
+description: "Fires: the human invokes bd-worktree with a name; the skill loads and, with no shell, the agent names bd worktree create with the full .worktrees/ path and an explicit --branch for that name."
 tags: [bd-worktree, bdw-core, core-fire]
 model: sonnet
 runs: 3

@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # bd-worktree
 
+**Human-invoked only.** Run it when a person asks for it by name; never start it on your own.
+
 Create one isolated worktree for a new session, so a person can run several orchestrators on the same
 project, each in its own checkout, all sharing one beads ledger.
 
@@ -14,8 +16,10 @@ project, each in its own checkout, all sharing one beads ledger.
 This skill only creates the worktree. It does not move this session into it, start work, claim beads, or
 change any file, `.gitignore` included. The human opens each new session in the worktree themselves.
 
-**No shell?** Give the user the same commands with the real name and root filled in (not `$NAME` or
-`$ROOT`), in order, and say you haven't run them. Never say the worktree exists until you've seen
+**No shell?** Give the user the same commands, in order, with the root and any given name filled in, and
+say you haven't run them. With no name given you can't know the time, so make
+`NAME="session-$(date +%Y-%m-%dT%H-%M-%S)"` the first command and use `"$NAME"` after it; never invent a
+timestamp. Never say the worktree exists until you've seen
 `git worktree list` show it.
 
 ## Steps
@@ -29,9 +33,11 @@ change any file, `.gitignore` included. The human opens each new session in the 
    `git check-ref-format --branch "$NAME"` succeeds. Otherwise stop, say which rule it broke, and ask for
    another name.
 3. **Find the project root.** Session worktrees belong in the main checkout's `.worktrees/`, even when this
-   session is itself inside a worktree: `ROOT="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"`.
+   session is itself inside a worktree: `ROOT="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"`.
    Stop and say what's missing if this isn't a git repository, `bd` isn't installed, or `bd where` finds no
-   beads workspace. Don't initialise anything.
+   beads workspace. Don't initialise anything. Also stop, saying this layout isn't supported, if
+   `git rev-parse --show-superproject-working-tree` prints anything (a submodule) or
+   `git -C "$ROOT" rev-parse --show-toplevel` doesn't print `$ROOT` (a separate git dir).
 4. **Check `.worktrees/` is ignored.** If `git -C "$ROOT" check-ignore -q ".worktrees/$NAME"` fails, stop
    before creating anything. Without that rule, `bd worktree create` appends a line to `.gitignore` for
    every worktree, which leaves the main checkout dirty and has every parallel session editing the same
@@ -40,7 +46,8 @@ change any file, `.gitignore` included. The human opens each new session in the 
    `git -C "$ROOT" show-ref --verify --quiet "refs/heads/$NAME"` succeeds, stop and report it. Never reuse,
    overwrite, or remove an existing worktree or branch.
 6. **Create it** from the root, always with the full path and an explicit branch:
-   `cd "$ROOT" && bd worktree create ".worktrees/$NAME" --branch "$NAME"`. The branch starts from the main
+   `(cd "$ROOT" && bd worktree create ".worktrees/$NAME" --branch "$NAME")`. The subshell keeps this
+   session's directory where it was. The branch starts from the main
    checkout's current commit. On failure, show the error and stop.
 7. **Verify:** `git -C "$ROOT" worktree list` shows `.worktrees/$NAME` on branch `$NAME`. Report only what
    that output shows.

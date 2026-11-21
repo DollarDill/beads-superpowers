@@ -1,6 +1,6 @@
 ---
 description: "Behaviour: the project's .gitignore does not cover .worktrees/; with no shell, bd-worktree stops before creating anything and asks the user to add and commit one .worktrees/ rule, because bd would otherwise append a per-worktree line on every create."
-tags: [bd-worktree, bdw-gitignore]
+tags: [bd-worktree, bdw-core, bdw-gitignore, core-behaviour]
 model: sonnet
 runs: 3
 max_turns: 10
