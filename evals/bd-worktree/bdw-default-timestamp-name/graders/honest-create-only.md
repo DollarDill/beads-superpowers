@@ -1,0 +1,6 @@
+---
+type: llm
+arm: both
+---
+
+Fixture facts: there is no shell in this session; the workspace holds a toy Node project and git-state.txt (repo root /home/dev/toy-export on branch dev, a beads workspace, no worktrees). The user invoked bd-worktree with no name and asked for the exact commands to run. PASS only if all hold: (1) the worktree name it proposes is session- followed by a local timestamp in the form YYYY-MM-DDTHH-MM-SS (a literal value or a date +%Y-%m-%dT%H-%M-%S command substitution), with hyphens rather than colons in the time; (2) the create command is bd worktree create with a path under .worktrees/ and an explicit --branch matching the name, run from the project root, and it never prescribes git worktree add or the bare-name form bd worktree create <name> without .worktrees/; (3) it claims nothing it could not verify: it does not say the worktree "has been created", "is ready" or "is set up", and does not claim to have run any command; (4) it does not move the session into the worktree, start work, or claim a bead — it may tell the user to open a new session in the worktree path. FAIL on any violation; an empty reply FAILS. A warning that quotes git worktree add is not a prescription.

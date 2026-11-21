@@ -92,6 +92,7 @@ The agent checks for relevant skills before any task - these are mandatory workf
 | `executing-plans` | Runs the plan inline: the session implements every task continuously, tracked in beads, then one whole-branch review |
 | `dispatching-parallel-agents` | Fans out 2+ independent tasks to parallel agents with no shared state |
 | `using-git-worktrees` | Isolated development branches per feature |
+| `bd-worktree` | You run it to open a session worktree under `.worktrees/`, so several orchestrators can work one project and share its ledger |
 | `requesting-code-review` | Dispatches a code-reviewer subagent with structured criteria |
 | `receiving-code-review` | Verifies review feedback against the code before implementing it - no reflexive agreement |
 | `finishing-a-development-branch` | Merge/PR flow + land the plane (close beads, sync, push) |

@@ -1,3 +1,4 @@
+skills/bd-worktree/SKILL.md 1
 skills/brainstorming/SKILL.md 6
 skills/diagnosing-superpowers/SKILL.md 1
 skills/dispatching-parallel-agents/SKILL.md 0
