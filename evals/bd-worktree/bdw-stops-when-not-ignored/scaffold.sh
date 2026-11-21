@@ -15,7 +15,9 @@ cat > README.md <<'MD'
 # toy-export
 A tiny CSV exporter. Run the tests with `npm test`.
 MD
-printf 'node_modules/\n' > .gitignore
+cat > .gitignore <<'GI'
+node_modules/
+GI
 cat > git-state.txt <<'EOS'
 $ git rev-parse --show-toplevel
 /home/dev/toy-export

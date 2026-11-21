@@ -33,6 +33,7 @@ Each skill's description names its trigger, and the `using-superpowers` bootstra
 | Branch complete | `finishing-a-development-branch` |
 | Consolidate or dedup memories | `memory-curator` |
 | Hand work to the next session | `session-handoff` (human-invoked) |
+| Run another session on the same project | `bd-worktree` (human-invoked) |
 
 Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel-agents`, `project-init`, `diagnosing-superpowers`
 
@@ -44,7 +45,7 @@ Also available: `document-release`, `getting-up-to-speed`, `dispatching-parallel
 | **Testing** | [test-driven-development](#test-driven-development) |
 | **Debugging** | [systematic-debugging](#systematic-debugging), [verification-before-completion](#verification-before-completion), [diagnosing-superpowers](#diagnosing-superpowers) |
 | **Design & planning** | [brainstorming](#brainstorming), [stress-test](#stress-test), [writing-plans](#writing-plans) |
-| **Execution** | [subagent-driven-development](#subagent-driven-development), [executing-plans](#executing-plans), [dispatching-parallel-agents](#dispatching-parallel-agents), [using-git-worktrees](#using-git-worktrees), [requesting-code-review](#requesting-code-review), [receiving-code-review](#receiving-code-review), [finishing-a-development-branch](#finishing-a-development-branch) |
+| **Execution** | [subagent-driven-development](#subagent-driven-development), [executing-plans](#executing-plans), [dispatching-parallel-agents](#dispatching-parallel-agents), [using-git-worktrees](#using-git-worktrees), [bd-worktree](#bd-worktree), [requesting-code-review](#requesting-code-review), [receiving-code-review](#receiving-code-review), [finishing-a-development-branch](#finishing-a-development-branch) |
 | **Documentation** | [write-documentation](#write-documentation), [document-release](#document-release) |
 | **Memory & orientation** | [getting-up-to-speed](#getting-up-to-speed), [memory-curator](#memory-curator), [session-handoff](#session-handoff), [research-driven-development](#research-driven-development), [project-init](#project-init) |
 
@@ -77,6 +78,7 @@ graph TD
     EP["executing-plans"]
     DPA["dispatching-parallel"]
     WT["using-git-worktrees"]
+    BW["bd-worktree"]
     RCR["requesting-review"]
     REC["receiving-review"]
     FAB["finishing-branch"]
@@ -180,6 +182,10 @@ Coordinates concurrent subagents for independent work - plan tasks, subsystem ch
 **Trigger:** Feature work needing isolation, or before executing plans.
 
 Creates and manages isolated git worktrees via `bd worktree`. Pre-flight checks detect existing worktree isolation, submodule contexts, and prompt for consent (skipped when SDD-dispatched). Supports multiple concurrent worktrees for parallel subagent work - one per task, max 5. Use `bd -C .worktrees/<name>` for cross-worktree commands.
+
+### bd-worktree
+
+**Human-invoked only.** Creates one session worktree at `.worktrees/<name>` with `bd worktree`, so you can run several orchestrators on the same project, each in its own checkout and all on one beads ledger. Pass a name (`/bd-worktree auth-refactor`) or leave it off for a timestamped one such as `session-2026-11-21T14-30-05`. It only creates the worktree; you start the new session there yourself. A name that could escape a path, branch or shell command is refused rather than tidied, and if `.gitignore` doesn't cover `.worktrees/` it stops and asks you to add that rule first, because `bd` would otherwise append a `.gitignore` line for every worktree. Its report gives the removal commands for after the branch merges and notes that, in Dolt embedded mode, parallel sessions queue on `bd` writes.
 
 ### requesting-code-review
 

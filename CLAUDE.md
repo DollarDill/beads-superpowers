@@ -191,6 +191,7 @@ This plugin uses `bd` (beads) for ALL task tracking.
 | write-documentation            | Human-quality prose for all human-facing text — 14-rule writing system with context-first drafting and required checks      |
 | memory-curator                 | Session-close/on-demand memory consolidation — quality-gated extract, dedup, consolidate, prune (evidence-led)              |
 | session-handoff                | **Human-invoked only** — grounded session-handoff doc + continuation memory (not agent-routed)            |
+| bd-worktree                    | **Human-invoked only** — creates one session worktree at `.worktrees/<name>` via `bd worktree` so several orchestrators share a project (not agent-routed) |
 
 ## Modifying Skills
 
