@@ -76,3 +76,4 @@ issues.jsonl
 __pycache__/
 npx-testing/
 evals/results/
+skills/*-workspace/

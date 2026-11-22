@@ -201,6 +201,19 @@ expect_fail "N3: case-variant case.yaml" '^EVAL-SCAFFOLD: skills/x/evals/h3/Case
 gitc rm -q -r --cached skills/x/evals/h3; rm -rf "$FIX/skills/x/evals/h3"
 mkdir -p "$FIX/skills/x/evals/h3b"; printf 'git init\n' > "$FIX/skills/x/evals/h3b/Scaffold.sh"; gitc add skills/x/evals/h3b
 expect_fail "N3: case-variant scaffold.sh" '^EVAL-SCAFFOLD: skills/x/evals/h3b/Scaffold\.sh:0: case-variant of case\.yaml or scaffold\.sh' in_repo
+# B3: harness skill discovery keys on SKILL.md; plugin eval ignores evals.json.
+mkdir -p "$FIX/skills/demo/evals/h1"
+for n in SKILL.md Skill.MD; do
+  printf 'x\n' > "$FIX/skills/demo/evals/h1/$n"; gitc add "skills/demo/evals/h1/$n"
+  expect_fail "B3: $n inside an eval tree" "^EVAL-SCAFFOLD: skills/demo/evals/h1/$(printf '%s' "$n" | sed 's/\./\\./g'):0: SKILL\\.md inside an eval tree" in_repo
+  gitc rm -q --cached "skills/demo/evals/h1/$n"; rm -f "$FIX/skills/demo/evals/h1/$n"
+done
+for n in evals.json EVALS.JSON; do
+  printf '{}\n' > "$FIX/skills/demo/evals/$n"; gitc add "skills/demo/evals/$n"
+  expect_fail "B3: $n inside an eval tree" "^EVAL-SCAFFOLD: skills/demo/evals/$(printf '%s' "$n" | sed 's/\./\\./g'):0: evals\\.json is ignored by claude plugin eval" in_repo
+  gitc rm -q --cached "skills/demo/evals/$n"; rm -f "$FIX/skills/demo/evals/$n"
+done
+rm -rf "$FIX/skills/demo"
 gitc rm -q -r --cached skills/x/evals/h3b; rm -rf "$FIX/skills/x/evals/h3b"
 MAN="$FIX/.claude-plugin/plugin.json"
 expect_pass "N4: manifest without experimental.evals (control)" in_repo

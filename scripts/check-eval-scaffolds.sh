@@ -20,6 +20,10 @@
 # A valid HEAD plus objects/ and refs/ make ANY dir a git dir (a bare repo, no
 # .git segment, whose own config git then obeys), so outside those exact paths a
 # segment equal to HEAD, objects or refs, any case and depth, fails too.
+# A SKILL.md (any case) inside an eval tree fails: harness skill discovery keys on
+# SKILL.md, so a fixture copy would load as a real skill.
+# An evals.json (any case) inside an eval tree fails: claude plugin eval ignores it
+# (only case folders run), so it would be a silently dead eval (stress-test branches 3 and 5).
 # Claude project config fails the same way: a .claude segment, .mcp.json,
 # CLAUDE.md or CLAUDE.local.md, any case and depth. The eval never loads it, but
 # a later claude -p in a kept (--keep-temp) fixture dir runs its hooks and MCP
@@ -144,6 +148,10 @@ else
       scaffold.sh) files+=("$REPO_ROOT/$p"); tracked_scaffold["$p"]=1 ;;
       *) if [ "$lower" = case.yaml ] || [ "$lower" = scaffold.sh ]; then
            echo "EVAL-SCAFFOLD: $p:0: case-variant of case.yaml or scaffold.sh"; rc=1
+         elif [ "$lower" = skill.md ]; then
+           echo "EVAL-SCAFFOLD: $p:0: SKILL.md inside an eval tree (it would load as a skill)"; rc=1
+         elif [ "$lower" = evals.json ]; then
+           echo "EVAL-SCAFFOLD: $p:0: evals.json is ignored by claude plugin eval; convert to case folders"; rc=1
          fi ;;
     esac
   done
