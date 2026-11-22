@@ -51,18 +51,27 @@ with_skill grading.json, is left out of every benchmark.json result (so both arm
 compared on the same graders), and is named in benchmark.json notes. grading.json
 summary counts the graders that file lists.
 
-Trace confinement (security control). A run's tracePath is opened only when its real
-path (os.path.realpath, symlinks resolved) is either
-  (a) plugin eval's own shape <system temp>/e-XXXXXX/out/trace.jsonl, where
-      XXXXXX is 6 letters or digits and <system temp> is the real path of /tmp or of
-      tempfile.gettempdir(). On this machine (macOS) every recorded tracePath in local
+Trace confinement (security control). A relative tracePath is first joined to the
+input file's directory. Its allowed root is the shortest leading part of that path
+whose real path (os.path.realpath) is one of:
+  (a) <system temp>, the real path of /tmp or of tempfile.gettempdir(), and the rest
+      of the path is plugin eval's own shape e-XXXXXX/out/trace.jsonl (XXXXXX is 6
+      letters or digits). On this machine (macOS) every recorded tracePath in local
       results was /private/tmp/e-XXXXXX/out/trace.jsonl, although TMPDIR pointed at
       /var/folders/.../T/ (real path /private/var/folders/.../T): plugin eval used
       /tmp. Both roots are accepted; on Linux they are usually the same /tmp. Or
-  (b) strictly inside --trace-root <dir> (test-only), compared by path components,
+  (b) --trace-root <dir> (test-only), with at least one component left below it,
       so /tmp/rootX is not inside /tmp/root.
-A relative tracePath is resolved against the input file's directory first. Any other
-tracePath is never opened: the run is "unchecked" and stderr names the path.
+The components below the root are then opened one at a time from a descriptor on the
+root with O_NOFOLLOW, so no symlink below the root is ever followed (one swapped in
+after the check fails the open). The opened file must be a regular file owned by the
+current user (opened O_NONBLOCK, so a FIFO cannot hang the run); for (a) the e-XXXXXX
+and out directories must also be owned by the current user and not group- or
+world-writable (plugin eval makes them 0500 and 0755; another local user could
+recreate them in the shared /tmp). The trace is read once from that descriptor, and
+the same bytes are scanned and copied. A tracePath that fails any of this, or cannot
+be opened at all, is never read: the run is "unchecked" with a reason, stderr names
+the path, and the conversion carries on.
 
 Trace scan. Anchors are suite.plugins[].path (and their real paths). A run is
 "contaminated" when a tool_use block's input, or a tool_result block's content,
@@ -81,11 +90,13 @@ the tmp dir is removed. Nothing is written outside those two paths.
 """
 
 import argparse
+import errno
 import json
 import math
 import os
 import re
 import shutil
+import stat
 import sys
 import tempfile
 
@@ -129,14 +140,27 @@ def temp_roots():
     return roots
 
 
-def trace_allowed(real, trace_root):
-    if trace_root and is_under(real, trace_root):
-        return True
-    out_dir = os.path.dirname(real)
-    e_dir = os.path.dirname(out_dir)
-    return (os.path.basename(real) == "trace.jsonl" and os.path.basename(out_dir) == "out"
-            and bool(SHAPE_DIR.match(os.path.basename(e_dir)))
-            and os.path.dirname(e_dir) in temp_roots())
+def below(path, root):
+    """Components of absolute path below the shortest leading part whose real path is
+    root (at least one), or None."""
+    parts = path.split(os.sep)[1:]
+    for i in range(len(parts)):
+        if os.path.realpath(os.sep + os.sep.join(parts[:i])) == root:
+            return parts[i:]
+    return None
+
+
+def locate(path, trace_root):
+    """Return (root, components below it, temp_shape) or None when not allowed."""
+    if trace_root:
+        rest = below(path, trace_root)
+        if rest:
+            return trace_root, rest, False
+    for root in sorted(temp_roots()):
+        rest = below(path, root)
+        if rest and len(rest) == 3 and SHAPE_DIR.match(rest[0]) and rest[1:] == ["out", "trace.jsonl"]:
+            return root, rest, True
+    return None
 
 
 def strings(value):
@@ -272,19 +296,52 @@ def write_json(path, data):
         f.write("\n")
 
 
-def resolve_trace(tp, input_dir, trace_root):
-    """Return (real path to read, None) or (None, reason)."""
+def open_confined(root, parts, temp_shape):
+    """Read the file at root/parts without following any symlink below root.
+    Return (bytes, None) or (None, reason)."""
+    uid = os.getuid()
+    fds = []
+    try:
+        fds.append(os.open(root, os.O_RDONLY | os.O_DIRECTORY))
+        for name in parts[:-1]:
+            fds.append(os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))
+            st = os.fstat(fds[-1])
+            if temp_shape and (st.st_uid != uid or st.st_mode & 0o022):
+                return None, "directory %r not owned by the current user or group/world-writable" % name
+        fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1]))
+        st = os.fstat(fds[-1])
+        if not stat.S_ISREG(st.st_mode):
+            return None, "trace is not a regular file"
+        if st.st_uid != uid:
+            return None, "trace not owned by the current user"
+        chunks = []
+        while True:
+            chunk = os.read(fds[-1], 1 << 20)
+            if not chunk:
+                return b"".join(chunks), None
+            chunks.append(chunk)
+    except OSError as e:
+        if e.errno == errno.ENOENT:
+            return None, "trace file not found"
+        return None, "trace not opened (a symlink, a non-directory or unreadable below the root): %s" % e.strerror
+    finally:
+        for fd in fds:
+            os.close(fd)
+
+
+def read_trace(tp, input_dir, trace_root):
+    """Return (trace bytes, None) or (None, reason)."""
     if not isinstance(tp, str) or not tp:
         return None, "no tracePath recorded"
-    path = tp if os.path.isabs(tp) else os.path.join(input_dir, tp)
-    real = os.path.realpath(path)
-    if not trace_allowed(real, trace_root):
+    path = os.path.normpath(tp if os.path.isabs(tp) else os.path.join(input_dir, tp))
+    found = locate(path, trace_root)
+    if not found:
         warn("warning: tracePath outside the allowed roots, not opened: %r" % tp)
         return None, "tracePath outside the allowed roots (not opened)"
-    if not os.path.isfile(real):
-        warn("note: trace not found: %r" % tp)
-        return None, "trace file not found"
-    return real, None
+    data, reason = open_confined(*found)
+    if data is None:
+        warn("note: %s: %r" % (reason, tp))
+    return data, reason
 
 
 def write_tree(model, root, input_dir, trace_root):
@@ -301,11 +358,9 @@ def write_tree(model, root, input_dir, trace_root):
             conf = run["configuration"]
             rdir = os.path.join(cdir, conf, "run-%d" % run["run_number"])
             os.makedirs(os.path.join(rdir, "outputs"))
-            real, reason = resolve_trace(run["tracePath"], input_dir, trace_root)
+            data, reason = read_trace(run["tracePath"], input_dir, trace_root)
             evidence, tool_calls = [], None
-            if real:
-                with open(real, "rb") as f:
-                    data = f.read()
+            if data is not None:
                 with open(os.path.join(rdir, "outputs", "trace.jsonl"), "xb") as f:
                     f.write(data)
                 evidence, tool_calls = scan_trace(data.decode("utf-8", errors="replace"), model["anchors"])

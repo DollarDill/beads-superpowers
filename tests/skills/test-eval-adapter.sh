@@ -12,8 +12,10 @@
 #   without/2 traces/does-not-exist/trace.jsonl         -> unchecked (missing)
 # Variants built below: a trace outside the allowed roots, a symlink inside the
 # trace root that points outside it, a sibling-prefix trace root, plugin eval's
-# own <temp>/e-XXXXXX/out/trace.jsonl shape, missing keys, a bad case name, and
-# an existing <out>.
+# own <temp>/e-XXXXXX/out/trace.jsonl shape (and that shape with a group- or
+# world-writable out/), symlinks below the trace root that point inside it, a
+# FIFO, a directory and a mode-000 file named trace.jsonl, a plugin path inside
+# the sandbox cwd, missing keys, a bad case name, and an existing <out>.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ADAPTER="$ROOT/scripts/eval-to-skill-creator.py"
@@ -191,6 +193,63 @@ if [ "$s2" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_
   ok "wrong file name in a temp e-XXXXXX/out dir is unchecked"; else bad "temp shape other.jsonl: status=$s2"; fi
 if [ "$(status_of "$O" without_skill 1 2>/dev/null)" = unchecked ]; then
   ok "fixture-relative trace without --trace-root is unchecked"; else bad "relative trace read without --trace-root"; fi
+
+# ── 5b. Temp shape with a group- or world-writable out/ → unchecked ─────────
+for m in 775 757; do
+  chmod "$m" "$SHAPE/out"
+  O="$T/out-shape-$m"
+  run "$O" "$T/data/shape.json"
+  s="$(status_of "$O" with_skill 1 2>/dev/null)"
+  if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
+     && printf '%s' "$err" | grep -q "$SHAPE/out/trace.jsonl"; then
+    ok "temp shape with out/ mode $m: unchecked, not copied"
+  else bad "temp shape out/ mode $m: rc=$rc status=$s err=$err"; fi
+done
+chmod 755 "$SHAPE/out"
+
+# ── 5c. Symlinks below the trace root, non-regular and unreadable traces ────
+# Built at test time (git cannot carry FIFOs, symlinks or modes reliably).
+# Every link points at a trace inside the root, so only the no-symlink rule
+# keeps them unchecked.
+mkdir -p "$T/data/traces/final-link"
+ln -s ../leak-args/trace.jsonl "$T/data/traces/final-link/trace.jsonl"
+ln -s leak-args "$T/data/traces/dir-link"
+mkdir -p "$T/data/traces/fifo" "$T/data/traces/dir/trace.jsonl" "$T/data/traces/noread"
+mkfifo "$T/data/traces/fifo/trace.jsonl"
+cp "$T/data/traces/leak-args/trace.jsonl" "$T/data/traces/noread/trace.jsonl"
+chmod 000 "$T/data/traces/noread/trace.jsonl"
+inside_unchecked() {  # label tracePath
+  local label="$1" tp="$2" O pid i s
+  O="$T/out-$label"
+  mutate "$IN" "$T/data/$label.json" "d['cases'][0]['arms']['with'][0]['tracePath']='$tp'"
+  python3 -I "$ADAPTER" "$T/data/$label.json" --out "$O" --trace-root "$T/data/traces" >/dev/null 2>"$T/$label.err" &
+  pid=$!; i=0
+  while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 200 ]; do sleep 0.1; i=$((i + 1)); done
+  if kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; bad "$label: adapter hung"; return; fi
+  wait "$pid"; rc=$?; err="$(cat "$T/$label.err")"
+  s="$(status_of "$O" with_skill 1 2>/dev/null)"
+  if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
+     && [ "$(status_of "$O" with_skill 2 2>/dev/null)" = clean ] && printf '%s' "$err" | grep -q "$tp"; then
+    ok "$label: unchecked, not copied, the rest converted, stderr names the path"
+  else bad "$label: rc=$rc status=$s err=$err"; fi
+}
+inside_unchecked final-symlink "traces/final-link/trace.jsonl"
+inside_unchecked dir-symlink "traces/dir-link/trace.jsonl"
+inside_unchecked fifo "traces/fifo/trace.jsonl"
+inside_unchecked directory "traces/dir/trace.jsonl"
+inside_unchecked unreadable "traces/noread/trace.jsonl"
+chmod 644 "$T/data/traces/noread/trace.jsonl"
+
+# ── 5d. Sandbox cwd filter: an anchor inside the run's init cwd never flags ─
+# innocent-sandbox-evals reads <cwd>/evals/notes.md; with the sandbox cwd
+# itself listed as a plugin path, only the cwd filter keeps that run clean.
+mutate "$IN" "$T/data/cwd-anchor.json" "d['suite']['plugins'].append({'name': 'sandboxed', 'path': '/private/tmp/e-Fx1Ab2/home/cwd'})"
+O="$T/out-cwd-anchor"
+run "$O" "$T/data/cwd-anchor.json" --trace-root "$T/data/traces"
+if [ "$rc" -eq 0 ] && [ "$(status_of "$O" with_skill 2 2>/dev/null)" = clean ] \
+   && [ "$(status_of "$O" with_skill 1 2>/dev/null)" = contaminated ]; then
+  ok "anchor inside the sandbox cwd is skipped (innocent run clean, leak still flagged)"
+else bad "cwd filter: rc=$rc with/2=$(status_of "$O" with_skill 2 2>/dev/null) err=$err"; fi
 
 # ── 6. <out> already exists → refused (exit 1), untouched ───────────────────
 echo keep > "$O1/sentinel"
