@@ -211,7 +211,7 @@ done
 chmod 755 "$SHAPE/out"
 
 # ── 5b'. Temp shape trace with a second hard link → unchecked ───────────────
-ln "$SHAPE/out/trace.jsonl" "$T/shape-hardlink"
+ln "$SHAPE/out/trace.jsonl" "$SHAPE/shape-hardlink"
 O="$T/out-shape-hardlink"
 run "$O" "$T/data/shape.json"
 s="$(status_of "$O" with_skill 1 2>/dev/null)"
@@ -219,7 +219,7 @@ if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-no
    && printf '%s' "$err" | grep -q "$SHAPE/out/trace.jsonl"; then
   ok "temp shape trace with nlink 2: unchecked, not copied"
 else bad "temp shape hard link: rc=$rc status=$s err=$err"; fi
-rm -f "$T/shape-hardlink"
+rm -f "$SHAPE/shape-hardlink"
 
 # ── 5c. Symlinks below the trace root, non-regular and unreadable traces ────
 # Built at test time (git cannot carry FIFOs, symlinks or modes reliably).
