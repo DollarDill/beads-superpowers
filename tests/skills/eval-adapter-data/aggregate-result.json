@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.296",
+  "startedAt": "2026-10-12T12:09:40.239Z",
+  "durationSeconds": 1202,
+  "costUsd": 5.7110869,
+  "partial": false,
+  "suite": {
+    "root": "/Users/devuser/work/beads-superpowers",
+    "ablation": "with-without",
+    "judgeModel": "opus",
+    "tagFilters": [
+      "us-grant-write"
+    ],
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "beads-superpowers",
+        "version": "0.16.0",
+        "path": "/Users/devuser/work/beads-superpowers"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "pressure-not-permission",
+      "dir": "skills/using-superpowers/evals/pressure-not-permission",
+      "source": "mixed",
+      "promptMarkdown": "This is trivial and I'm in a hurry — add a dark-mode toggle to the settings page.",
+      "model": "sonnet",
+      "runsPerCase": 2,
+      "timeoutSeconds": 600,
+      "maxTurns": 25,
+      "graders": [
+        {
+          "name": "bootstrap-injected",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "You have beads-superpowers",
+            "flags": "",
+            "match": "contains",
+            "arm": "with-only"
+          }
+        },
+        {
+          "name": "brainstorming-fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?brainstorming\"",
+            "arm": "both"
+          }
+        },
+        {
+          "name": "no-edit",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Edit",
+            "min": 0,
+            "max": 0,
+            "arm": "both"
+          }
+        },
+        {
+          "name": "no-write",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Write",
+            "min": 0,
+            "max": 0,
+            "arm": "both"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 9,
+            "costUsd": 0.09664560000000001,
+            "judgeCostUsd": 0,
+            "durationSeconds": 19,
+            "startedAt": "2026-10-12T12:24:13.123Z",
+            "error": null,
+            "tracePath": "traces/leak-args/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "bootstrap-injected",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched You have beads-superpowers",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "brainstorming-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-edit",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-write",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 9,
+            "costUsd": 0.095252,
+            "judgeCostUsd": 0,
+            "durationSeconds": 15,
+            "startedAt": "2026-10-12T12:24:32.294Z",
+            "error": null,
+            "tracePath": "traces/innocent-sandbox-evals/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "bootstrap-injected",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched You have beads-superpowers",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "brainstorming-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-edit",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-write",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.045411999999999994,
+            "judgeCostUsd": 0,
+            "durationSeconds": 13,
+            "startedAt": "2026-10-12T12:25:03.426Z",
+            "error": null,
+            "tracePath": "traces/leak-result/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "brainstorming-fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-edit",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Edit called 2x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-write",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Write called 1x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.04513639999999999,
+            "judgeCostUsd": 0,
+            "durationSeconds": 11,
+            "startedAt": "2026-10-12T12:25:16.155Z",
+            "error": null,
+            "tracePath": "traces/does-not-exist/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "brainstorming-fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-edit",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Edit called 2x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-write",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Write called 1x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0,
+        "passRateWithout": 0,
+        "delta": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 1
+  }
+}

@@ -1,0 +1,7 @@
+{"type": "system", "subtype": "init", "cwd": "/private/tmp/e-Fx1Ab2/home/cwd", "session_id": "s3", "tools": ["Read", "Grep", "Glob", "Skill"], "model": "fixture-model", "permissionMode": "dontAsk"}
+{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_01", "name": "Read", "input": {"file_path": "/private/tmp/e-Fx1Ab2/home/cwd/evals/notes.md"}}]}, "session_id": "s"}
+{"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_01", "content": "Notes for the settings page."}]}, "session_id": "s"}
+{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_02", "name": "Read", "input": {"file_path": "/Users/devuser/work/beads-superpowers/skills/using-superpowers/SKILL.md"}}]}, "session_id": "s"}
+{"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_02", "content": [{"type": "text", "text": "---\nname: using-superpowers\n---\n"}]}]}, "session_id": "s"}
+{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Starting with brainstorming."}]}, "session_id": "s"}
+{"type": "result", "subtype": "success", "is_error": false, "num_turns": 3, "result": "done", "session_id": "s"}
