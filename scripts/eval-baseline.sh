@@ -76,12 +76,15 @@ re='^[1-9][0-9]*$'
 if [ -n "$RUNS" ] && ! [[ $RUNS =~ $re ]]; then die2 "invalid EVALBASE_RUNS: $RUNS (want a positive integer)"; fi
 
 # The cases both runs will select (plugin eval: --case globs the name, * and ? only).
-# Front matter only (first two --- lines), no shell evaluation: prints
+# Front matter only, no shell evaluation: prints
 # "<tag-marker 0|1> <Write/Edit in allowed_tools 0|1> <keys not a one-line list, or ->".
+# Delimiters as plugin eval reads them: a line of --- plus optional spaces/tabs,
+# a trailing CR stripped from every line; the first one after line 1 closes.
 classify() {
   awk '
-    NR == 1 { if ($0 != "---") exit; next }
-    $0 == "---" { exit }
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 !~ /^---[ \t]*$/) exit; next }
+    /^---[ \t]*$/ { exit }
     /^(tags|allowed_tools):/ {
       key = $0; sub(/:.*/, "", key)
       v = $0; sub(/^[^:]*:[ \t]*/, "", v); sub(/[ \t]+$/, "", v)

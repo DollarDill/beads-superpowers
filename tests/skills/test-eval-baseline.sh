@@ -66,6 +66,20 @@ mkcase skills/m/evals/m-tools-only 'tags: [m, mm-core]' 'allowed_tools: [Read, S
 mkcase skills/m/evals/m-no-tools 'tags: [m, grant-write]'
 mkcase skills/m/evals/m-block-list 'tags: [m, mm-grant-write]' $'allowed_tools:\n  - Read\n  - Write'
 mkcase skills/m/evals/m-body-only 'tags: [m, mm-grant-write]' $'allowed_tools: [Read]\n---\nallowed_tools: [Write, Edit]'
+# Skill f: front-matter delimiters as plugin eval reads them (--- plus optional
+# spaces/tabs and CR; CRLF lines). Bytes written exactly with printf %b.
+mkdir -p "$FIX/skills/f"
+printf '# f\n' > "$FIX/skills/f/SKILL.md"
+mkraw() {  # dir prompt.md-bytes (%b escapes)
+  mkcase "$1" 'tags: [f]'
+  printf '%b' "$2" > "$FIX/$1/prompt.md"
+}
+mkraw skills/f/evals/f-crlf-grant '---\r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read, Write]\r\nruns: 3\r\n---\r\nDo the thing.\r\n'
+mkraw skills/f/evals/f-crlf-tag-only '---\r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read]\r\nruns: 3\r\n---\r\nDo the thing.\r\n'
+mkraw skills/f/evals/f-crlf-sp-grant '--- \r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read, Edit]\r\nruns: 3\r\n---\t\r\nallowed_tools:\r\n  - Read\r\n'
+mkraw skills/f/evals/f-open-sp '--- \ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw skills/f/evals/f-close-sp-body-grant '---\ndescription: "fixture"\ntags: [f, ff-core]\nallowed_tools: [Read]\nruns: 3\n--- \t\ntags: [f, ff-grant-write]\nallowed_tools: [Write, Edit]\n'
+mkraw skills/f/evals/f-close-sp-body-refuse '---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---  \nallowed_tools:\n  - Read\n'
 mkcase evals/legacy 'tags: [x]'
 gitc init -q; gitc add -A; gitc commit -qm base; gitc tag base
 printf '# x v2\n' > "$FIX/skills/x/SKILL.md"
@@ -294,6 +308,26 @@ expect_reject "write tag, no allowed_tools at all"        'disagree.*m-no-tools'
 expect_reject "allowed_tools as a block list"             'm-block-list.*allowed_tools' base m m-block-list
 expect_reject "allowed_tools after the closing --- ignored" 'disagree.*m-body-only' base m m-body-only
 expect_reject "every mismatched case named" 'disagree.*m-tag-only.*m-tools-only' base m 'm-t*'
+
+# ── 3d. front-matter delimiters: --- plus optional spaces/tabs and CR, CRLF
+# lines; the first such line after the opening one closes; the body is never read.
+expect_grant() {  # label case want-grant(yes|no)
+  local g1=no g2=no
+  EVALBASE_RUNS=1 run base f "$2"
+  if argv 1 2>/dev/null | tr '\n' ' ' | grep -q -- '--allow-tools Write Edit '; then g1=yes; fi
+  if argv 2 2>/dev/null | tr '\n' ' ' | grep -q -- '--allow-tools Write Edit '; then g2=yes; fi
+  if [ "$rc" -eq 0 ] && [ "$(claude_calls)" = 2 ] && [ "$g1" = "$3" ] && [ "$g2" = "$3" ] \
+     && ! argv 1 | grep -q Bash && ! argv 2 | grep -q Bash; then
+    ok "$1: exit 0, grant=$3 on both sides, no Bash"
+  else bad "$1 (want grant=$3): rc=$rc calls=$(claude_calls) grant=$g1/$g2"; printf '%s\n' "$out" | sed 's/^/     /'; fi
+  rm -rf "$FIX/evals/results"
+}
+expect_grant "CRLF front matter, write tag + Write"                f-crlf-grant          yes
+expect_reject "CRLF front matter, write tag, no Write/Edit"        'disagree.*f-crlf-tag-only' base f f-crlf-tag-only
+expect_grant "CRLF with '--- ' opening, tab closing, body ignored" f-crlf-sp-grant       yes
+expect_grant "opening '--- ' (trailing space)"                     f-open-sp             yes
+expect_grant "closing '--- ' (trailing): body grant lines ignored" f-close-sp-body-grant no
+expect_grant "closing '---  ' (trailing): body block list ignored" f-close-sp-body-refuse yes
 
 # ── 4. scaffold guard aborts before any eval ────────────────────────────────
 cp -f "$FIX/skills/x/evals/c1/scaffold.sh" "$T/c1-scaffold.bak"
