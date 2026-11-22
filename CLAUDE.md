@@ -96,14 +96,14 @@ A plugin for Claude Code, Codex, and OpenCode (verified) plus 9 best-effort harn
 - `docs/` — Docs content only: `docs/en/` (English pages) + shared `docs/assets/`. Source of truth for the site's prose. The site itself is built and published from the private the-factory-website repo (`tenants/beads-superpowers/`), not from this repo (ADR-0050).
 - `docs/decisions/` — Architecture Decision Records (ADRs). Local working docs (gitignored).
 - `.internal/` — Working docs (gitignored): specs from brainstorming, plans from writing-plans, research output, audits, reference docs, `.internal/sdd/` (SDD scratch), and `.internal/brainstorm/` (brainstorm server sessions).
-- `tests/` — deterministic suites (hooks, manifests, skills contracts, install-shape, installer docker/podman E2E, brainstorm-server Node tests) run via the `just` surface. (The 4 LLM-driven suites were removed in the 2026-07 fat audit — successor: the in-repo `evals/` below.)
-- `evals/` — skill behaviour evals: one directory per case, `evals/<skill>/<case>/` (`prompt.md`, `case.yaml`, `graders/`, `scaffold.sh`), run with `claude plugin eval` (see Build & Test). `just evalgate` (release-time) requires core-fire, core-nofire and core-behaviour cases for every skill changed since `origin/main` (override the base with `EVAL_GATE_BASE`).
-- `scripts/` — `bump-version.sh` (sync version across all surfaces declared in `.version-bump.json` — JSON manifests + prose), `check-skill-count.sh` (guard: forbid hardcoded skill counts + structural self-consistency), `check-agent-bead-stamp.sh`, `check-convention-sync.sh` (verify shared convention blocks are byte-identical across skills), `lint-shell.sh` (shellcheck gate over tracked `.sh` with committed baseline; visible SKIP when shellcheck absent), `check-askuser-genericization.sh` (guard: skills use generic question-tool phrasing — ADR-0041), `check-model-genericization.sh` (guard: no hardcoded Claude model names in harness-neutral content — capability tiers only), `check-guardrail-floor.sh` (guard: ADR-0049's "never remove to zero" made mechanical — counts guardrail lines per skill against the committed `guardrail-floor-baseline.txt` and fails on a drop to zero or an unjustified decrease; a recorded `0` is a legitimate, disclosed zero for capability skills with no bright lines), `check-doctrine-floor.sh` (guard: the skills that implement keep their own Production-Grade Doctrine floor), `check-secret-echo.sh` (guard: no example in `skills/` or `hooks/` prints a secret's value — presence-only idioms), `check-skill-size.sh` (guard: no `SKILL.md` at or over 20,000 bytes, the compaction re-attach cut — committed `skill-size-baseline.txt` ratchet, WARN at 19,000), `check-eval-scaffolds.sh` (guard: an eval `scaffold.sh` may only write fixture files — it runs as the user, outside the eval sandbox), `check-eval-gate.sh` (the `just evalgate` release gate — not part of `just check`). `run-guards.sh`, `run-hook-tests.sh` and `run-contracts.sh` are the `just` entrypoints; `run-guards.sh` holds the full guard list.
+- `tests/` — deterministic suites (hooks, manifests, skills contracts, install-shape, installer docker/podman E2E, brainstorm-server Node tests) run via the `just` surface. (The 4 LLM-driven suites were removed in the 2026-07 fat audit — successor: the per-skill `evals/` cases below.)
+- `skills/<skill>/evals/` — skill behaviour evals beside their skill: one directory per case, `skills/<skill>/evals/<case>/` (`prompt.md`, `case.yaml`, `graders/`, `scaffold.sh`), run with `claude plugin eval` (see Build & Test). Root `evals/` holds only `results/` (gitignored). `just evalgate` (release-time) requires core-fire, core-nofire and core-behaviour cases for every skill changed since `origin/main` (override the base with `EVAL_GATE_BASE`); a change confined to `skills/<x>/evals/` does not gate skill x.
+- `scripts/` — `bump-version.sh` (sync version across all surfaces declared in `.version-bump.json` — JSON manifests + prose), `check-skill-count.sh` (guard: forbid hardcoded skill counts + structural self-consistency), `check-agent-bead-stamp.sh`, `check-convention-sync.sh` (verify shared convention blocks are byte-identical across skills), `lint-shell.sh` (shellcheck gate over tracked `.sh` with committed baseline; visible SKIP when shellcheck absent), `check-askuser-genericization.sh` (guard: skills use generic question-tool phrasing — ADR-0041), `check-model-genericization.sh` (guard: no hardcoded Claude model names in harness-neutral content — capability tiers only), `check-guardrail-floor.sh` (guard: ADR-0049's "never remove to zero" made mechanical — counts guardrail lines per skill against the committed `guardrail-floor-baseline.txt` and fails on a drop to zero or an unjustified decrease; a recorded `0` is a legitimate, disclosed zero for capability skills with no bright lines), `check-doctrine-floor.sh` (guard: the skills that implement keep their own Production-Grade Doctrine floor), `check-secret-echo.sh` (guard: no example in `skills/` or `hooks/` prints a secret's value — presence-only idioms), `check-skill-size.sh` (guard: no `SKILL.md` at or over 20,000 bytes, the compaction re-attach cut — committed `skill-size-baseline.txt` ratchet, WARN at 19,000), `check-eval-scaffolds.sh` (guard: an eval `scaffold.sh` may only write fixture files — it runs as the user, outside the eval sandbox), `check-eval-gate.sh` (the `just evalgate` release gate — not part of `just check`), `check-eval-discovery.sh` (checks a `claude plugin eval --json` result found exactly the tracked cases, or at least one on a filtered run; no result file is a failure), `eval-to-skill-creator.py` (run with `python3 -I`: converts a plugin eval result into skill-creator's workspace layout for its viewer, plus a `contamination.json` trace scan), `eval-baseline.sh` (`just evalbase`: one skill's cases against a `<ref>` snapshot and the working tree, per-case pass-rate table). `run-guards.sh`, `run-hook-tests.sh` and `run-contracts.sh` are the `just` entrypoints; `run-guards.sh` holds the full guard list.
 - `install.sh` — curl installer with 3-tier fallback chain (plugin system → npx → tarball/git clone). SHA-256 checksum validation, atomic rollback via staging directory, lazy prerequisites. Auto-detects Claude Code, Codex, OpenCode, and 9 more CLIs (Cursor, Copilot, Droid, Antigravity, Kimi, Pi, Gemini, Devin, Hermes).
 
 ## Key Design Decisions
 
-- **Skills are pure Markdown** — No executable code in skills. Claude Code auto-discovers `skills/*/SKILL.md`. Platform-agnostic by design. (See: upstream superpowers architecture)
+- **Skills are pure Markdown** — No executable code in skills. Claude Code auto-discovers `skills/*/SKILL.md`. Platform-agnostic by design. (See: upstream superpowers architecture) `skills/<skill>/evals/` holds eval fixtures, `scaffold.sh` included: test data, not skill content, never loaded as skill instructions; scaffolds run only under `claude plugin eval --scaffold`, gated by `check-eval-scaffolds.sh`. (Helper scripts such as `project-init/scripts/diagnose.sh` already sit under `skills/`.)
 - **Prompt templates over standalone agent files** — Subagent prompts (`implementer-prompt.md`, `researcher-prompt.md`) live inside their skills. Only the orchestrator (`yegge.md`) is a standalone agent file. Prevents drift between skill and dispatch instructions. (See: ADR-0003)
 - **`bd` replaces TodoWrite everywhere** — Every `TodoWrite` reference in upstream superpowers replaced with `bd` commands. Beads provides persistent cross-session memory that TodoWrite lacks.
 - **Three-layer architecture for example workflow** — `CLAUDE.md` (behavioral principles + project context) + `agents/yegge.md` (orchestration — triage + skill routing) + prompt templates (subagent dispatch). Each layer has a distinct responsibility. (See: ADR-0003, ADR-0032)
@@ -206,6 +206,18 @@ This plugin uses `bd` (beads) for ALL task tracking.
 - Softening bright-line rules ("consider" instead of "MUST")
 - Adding platform-specific code to skills (skills are pure Markdown)
 
+### Iterating on a skill
+
+1. Draft and review cases with skill-creator: drafting and its viewer only. Never run cases with its in-session executor (subagents with Bash in the real checkout, no SessionStart bootstrap), and never grant Bash.
+2. Copy the closest existing case here, not skill-creator's template: `case.yaml` is the canonical four-line form, and scaffolds may only `mkdir -p` and `cat > <rel> <<'TAG'` (no `cp`). The template's `expected_outcome:` and `place-files.sh` fail `check-eval-scaffolds.sh`.
+3. Run only with `claude plugin eval` (`--scaffold --keep-temp --judge-model opus --no-publish --json <path>`), then `bash scripts/check-eval-discovery.sh <path>`, then `python3 -I scripts/eval-to-skill-creator.py <path> --out <dir>` and open `<dir>` in skill-creator's viewer. Without `--keep-temp` every run's trace scan is "unchecked"; `contamination.json` records local temp paths, so review it before sharing.
+4. Gate with `just evalgate`. To compare against an older skill text, `just evalbase <ref> <skill>` (spends API budget; see Build & Test).
+
+- **Two skill-creators:** the claude.ai-synced `anthropic-skills:skill-creator` writes case folders; the public claude-plugins-official one writes `evals/evals.json`, which plugin eval ignores and the scaffold guard rejects when tracked. Tell it to write case folders.
+- **Workspace:** `.internal/skill-creator/<skill>-workspace/` (or the scratchpad), with no folder named `evals` inside; never beside the skill dir (`skills/*-workspace/` is gitignored as a backstop). A `SKILL.md` inside an eval tree also fails the scaffold guard.
+- **No trigger runner or description optimiser** (`run_eval.py` / `run_loop.py`) on this plugin's skills while the plugin is installed: the installed skill shadows the temporary command it measures, so correct triggers score as misses (document-release: 0/18 vs plugin eval 3/3). Measure triggering with core-fire / core-nofire cases.
+- **Removing a skill:** delete `skills/<skill>/` completely, untracked and ignored files included, or `just evalgate` prints `MISSING <skill>` instead of `REMOVED <skill> (no coverage required)`.
+
 ## Build & Test
 
 Skills are plain Markdown. Docs content lives in `docs/`; the site is built and published by the-factory-website (ADR-0050).
@@ -228,6 +240,7 @@ just shape      # install-shape: 12 harnesses (Tier A full artifacts; Tier B hin
 just shape codex  # one harness
 just selftest   # guard-the-guards: mutations that must fail
 just evalgate   # release eval gate: core-fire/core-nofire/core-behaviour cases per changed skill (release-time only)
+just evalbase <ref> <skill> [case-glob]  # one skill's cases at <ref> vs the working tree (opt-in, spends API budget)
 just server     # brainstorm-server Node tests (opt-in)
 just docker     # installer E2E under docker or podman (opt-in, slow)
 ```
@@ -242,11 +255,22 @@ grep -r "bd create\|bd close\|bd ready" skills/ | wc -l
 For a quick, no-Docker installer smoke test outside the `just` surface: `bash install.sh --test`
 (installs to `/tmp`, verifies, cleans up).
 
-Skill *behaviour* evals live in `evals/` (`claude plugin eval` native cases; `evals/results/` is gitignored).
+Skill *behaviour* evals live in `skills/<skill>/evals/` (`claude plugin eval` native cases; `evals/results/` is gitignored).
 Run: `claude plugin eval . --tag <tag> --scaffold --judge-model opus --no-publish` (add `--allow-tools Write Edit`
 only for `--tag grant-write`; never grant Bash). Each case pins `model: sonnet`; the judge must not be the agent model.
+Add `--json <path>` and run `bash scripts/check-eval-discovery.sh <path>` after it: an unfiltered run must find exactly
+the tracked cases, a filtered run at least one. `scripts/eval-to-skill-creator.py` turns the result into skill-creator's
+viewer layout (see "Iterating on a skill"); it refuses an existing `--out`.
 
-**Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `just evalgate` (must pass — it blocks the cut) → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
+`just evalbase <ref> <skill> [case-glob]` (`scripts/eval-baseline.sh`) runs one skill's cases against a `git archive`
+snapshot of `<ref>` and the working tree with identical flags, runs the discovery check and adapter on both, and prints
+`case  old(<ref>)  new(HEAD)  delta`. Opt-in, spends API budget, never part of `just check`; `EVALBASE_RUNS=<n>` sets
+runs. `<ref>` must be a commit you trust (its plugin code, hooks and scaffolds run); refs with a symlink under
+`skills/`, `scripts/` or root `evals/` are refused. Run it from a worktree with no `.worktrees/` entries or nested
+checkout inside. Write/Edit goes only to grant-write cases; Bash never. On Windows, don't run it against refs that
+predate the 0.17.0 launcher fix (GHSA-4qx7-gc7f-vq99).
+
+**Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `just evalgate` (must pass — it blocks the cut) → the pre-cut scored run with `--json <path>`, then `bash scripts/check-eval-discovery.sh <path>` → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
 `git switch main && git merge --ff-only dev` (fails loudly if anything ever landed on main directly — that's the invariant working) → tag `v<ver>` on main → `git push --tags` → **publish the GitHub Release**:
 `gh release create v<ver> --title "v<ver>" --latest --notes-file <changelog-section> checksums.txt` → `git switch dev`.
 Publishing the GitHub Release is NOT optional — `install.sh` resolves its default version from `releases/latest`,
