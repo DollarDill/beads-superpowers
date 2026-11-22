@@ -32,7 +32,11 @@
 # catches a name the filesystem folds to one of them. A symlink elsewhere (the
 # root AGENTS.md) is left alone.
 #
-# Grants: one plugin eval run grants its tools to every case in it, so a run is
+# Grants: a case is grant-write when its prompt.md front matter (between the
+# first two --- lines, one-line [a, b] lists) has allowed_tools listing Write or
+# Edit AND a tag carrying a write marker (grant-write, *-grant-write or
+# *-agent-write). A selected case where the two disagree is refused (exit 2).
+# One plugin eval run grants its tools to every case in it, so a run is
 # all grant-write cases (--allow-tools Write Edit) or none; never Bash. A
 # selection that mixes the two runs one invocation per case (--case=<name>):
 # --case takes one glob and --tag filters OR together, so the working tree,
@@ -72,7 +76,26 @@ re='^[1-9][0-9]*$'
 if [ -n "$RUNS" ] && ! [[ $RUNS =~ $re ]]; then die2 "invalid EVALBASE_RUNS: $RUNS (want a positive integer)"; fi
 
 # The cases both runs will select (plugin eval: --case globs the name, * and ? only).
-names=() n_grant=0 n_other=0 grant_names=""
+# Front matter only (first two --- lines), no shell evaluation: prints
+# "<tag-marker 0|1> <Write/Edit in allowed_tools 0|1> <keys not a one-line list, or ->".
+classify() {
+  awk '
+    NR == 1 { if ($0 != "---") exit; next }
+    $0 == "---" { exit }
+    /^(tags|allowed_tools):/ {
+      key = $0; sub(/:.*/, "", key)
+      v = $0; sub(/^[^:]*:[ \t]*/, "", v); sub(/[ \t]+$/, "", v)
+      if (v !~ /^\[.*\]$/) { bad = bad key ","; next }
+      n = split(substr(v, 2, length(v) - 2), item, ",")
+      for (i = 1; i <= n; i++) {
+        x = item[i]; gsub(/^[ \t]+|[ \t]+$/, "", x)
+        if (key == "tags" && (x == "grant-write" || x ~ /-grant-write$/ || x ~ /-agent-write$/)) tw = 1
+        if (key == "allowed_tools" && (x == "Write" || x == "Edit")) aw = 1
+      }
+    }
+    END { print (tw ? 1 : 0), (aw ? 1 : 0), (bad == "" ? "-" : bad) }' "$1"
+}
+names=() n_grant=0 n_other=0 grant_names="" disagree="" unlisted=""
 for d in "$EVALS"/*/; do
   name="$(basename "$d")"
   [ -f "$d/prompt.md" ] || continue
@@ -81,14 +104,22 @@ for d in "$EVALS"/*/; do
     case "$name" in $CASE) ;; *) continue ;; esac
   fi
   names+=("$name")
-  tags="$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } /^tags:/ { sub(/^tags:/, ""); print; exit }' "$d/prompt.md")"
-  if printf '%s\n' "$tags" | tr -d '[] ' | tr ',' '\n' | grep -qx grant-write; then
+  read -r tag_w tools_w bad_keys <<< "$(classify "$d/prompt.md")"
+  if [ "$bad_keys" != - ]; then unlisted="$unlisted $name(${bad_keys%,})"; continue; fi
+  if [ "$tag_w" != "$tools_w" ]; then disagree="$disagree $name"; continue; fi
+  if [ "$tag_w" = 1 ]; then
     n_grant=$((n_grant + 1)) grant_names="$grant_names $name"
   else
     n_other=$((n_other + 1))
   fi
 done
 if [ "${#names[@]}" -eq 0 ]; then die2 "no case in skills/$SKILL/evals matches '${CASE:-*}'"; fi
+if [ -n "$unlisted" ]; then
+  die2 "front matter not a one-line [a, b] list in:$unlisted; cannot tell grant-write cases. Refusing."
+fi
+if [ -n "$disagree" ]; then
+  die2 "write-marker tag and allowed_tools Write/Edit disagree for:$disagree (grant-write needs both); fix the case front matter. Refusing."
+fi
 # Jobs, one plugin eval invocation each: "g:<glob>" grants Write Edit, "o:<glob>"
 # grants nothing; an empty glob means no --case. Never Bash. (See Grants above.)
 JOBS=()

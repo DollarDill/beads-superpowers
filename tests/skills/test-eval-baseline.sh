@@ -32,9 +32,9 @@ gitc() {
     -c user.email=selftest@invalid -c commit.gpgsign=false \
     -c init.defaultBranch=main -c core.hooksPath=/dev/null "$@"
 }
-mkcase() {  # dir tags-line
+mkcase() {  # dir tags-line [allowed_tools-line or other front-matter lines]
   mkdir -p "$FIX/$1/graders"
-  printf -- '---\ndescription: "fixture"\n%s\nruns: 3\n---\nDo the thing.\n' "$2" > "$FIX/$1/prompt.md"
+  printf -- '---\ndescription: "fixture"\n%s\n%sruns: 3\n---\nDo the thing.\n' "$2" "${3:+$3$'\n'}" > "$FIX/$1/prompt.md"
   printf 'schema_version: "1.1"\nname: %s\ncontext:\n  scaffold_script: scaffold.sh\n' "$(basename "$1")" > "$FIX/$1/case.yaml"
   printf '#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p src\n' > "$FIX/$1/scaffold.sh"
   printf -- '---\ntype: llm\n---\nPASS if done.\n' > "$FIX/$1/graders/g.md"
@@ -50,9 +50,22 @@ printf 'evals/results/\n' > "$FIX/.gitignore"
 printf '# x v1\n' > "$FIX/skills/x/SKILL.md"
 printf '# y\n' > "$FIX/skills/y/SKILL.md"
 printf '# noevals\n' > "$FIX/skills/noevals/SKILL.md"
-mkcase skills/x/evals/c1 'tags: [x, no-grant]'
-mkcase skills/x/evals/w1 'tags: [x, grant-write]'
+mkcase skills/x/evals/c1 'tags: [x, no-grant]' 'allowed_tools: [Read, Glob, Grep, Skill]'
+mkcase skills/x/evals/w1 'tags: [x, grant-write]' 'allowed_tools: [Read, Skill, Write, Edit]'
 mkcase skills/y/evals/d1 'tags: [y]'
+# Skill z: prefixed write markers. Skill m: tag and allowed_tools disagree, or
+# a list not written as a one-line [a, b] flow list.
+mkdir -p "$FIX/skills/z" "$FIX/skills/m"
+printf '# z\n' > "$FIX/skills/z/SKILL.md"
+printf '# m\n' > "$FIX/skills/m/SKILL.md"
+mkcase skills/z/evals/zw-agent 'tags: [z, zz-agent-write, core-behaviour]' 'allowed_tools: [Read, Skill, Agent, Write, Edit]'
+mkcase skills/z/evals/zn 'tags: [z, zz-core, core-fire]' 'allowed_tools: [Read, Glob, Grep, Skill]'
+mkcase skills/z/evals/zw-grant 'tags: [z, zz-grant-write, core-fire]' 'allowed_tools: [Read, Skill, Edit]'
+mkcase skills/m/evals/m-tag-only 'tags: [m, mm-grant-write]' 'allowed_tools: [Read, Skill]'
+mkcase skills/m/evals/m-tools-only 'tags: [m, mm-core]' 'allowed_tools: [Read, Skill, Write]'
+mkcase skills/m/evals/m-no-tools 'tags: [m, grant-write]'
+mkcase skills/m/evals/m-block-list 'tags: [m, mm-grant-write]' $'allowed_tools:\n  - Read\n  - Write'
+mkcase skills/m/evals/m-body-only 'tags: [m, mm-grant-write]' $'allowed_tools: [Read]\n---\nallowed_tools: [Write, Edit]'
 mkcase evals/legacy 'tags: [x]'
 gitc init -q; gitc add -A; gitc commit -qm base; gitc tag base
 printf '# x v2\n' > "$FIX/skills/x/SKILL.md"
@@ -246,6 +259,41 @@ RES="$(find "$FIX/evals/results" -maxdepth 1 -name 'evalbase-*' 2>/dev/null | he
 n_adapt="$(find "${RES:-/nonexistent}" -path '*/skill-creator/iteration-1/contamination.json' 2>/dev/null | wc -l | tr -d ' ')"
 if [ "$n_adapt" = 6 ]; then ok "adapter run on every result"; else bad "adapter outputs: $n_adapt"; fi
 rm -rf "$FIX/evals/results"
+
+# ── 3c. M1: grant-write iff allowed_tools lists Write or Edit AND a tag carries
+# a write marker (grant-write, *-grant-write, *-agent-write); both sides alike.
+EVALBASE_RUNS=1 run base z
+if [ "$rc" -eq 0 ] && [ "$(claude_calls)" = 6 ]; then ok "prefixed write markers: exit 0, 3 invocations per side"
+else bad "prefixed write markers: rc=$rc claude-calls=$(claude_calls)"; printf '%s\n' "$out" | sed 's/^/     /'; fi
+k=0
+for name in zn zw-agent zw-grant zn zw-agent zw-grant; do
+  k=$((k + 1))
+  A="$(argv "$k" 2>/dev/null)"
+  if [ "$name" = zn ]; then want_grant=no; else want_grant=yes; fi
+  got_grant=no
+  if printf '%s\n' "$A" | tr '\n' ' ' | grep -q -- '--allow-tools Write Edit '; then got_grant=yes; fi
+  if printf '%s\n' "$A" | grep -qxF -- "--case=$name" && [ "$got_grant" = "$want_grant" ] \
+     && ! printf '%s\n' "$A" | grep -q Bash; then
+    ok "prefixed marker invocation $k: --case=$name, grant=$want_grant, no Bash"
+  else bad "prefixed marker invocation $k ($name, want grant=$want_grant): $(printf '%s\n' "$A" | tr '\n' ' ')"; fi
+done
+for k in 1 2 3; do
+  if [ "$(norm "$k")" = "$(norm $((k + 3)))" ]; then ok "prefixed marker job $k: identical flags on both sides"
+  else bad "prefixed marker job $k flags differ:"; diff <(norm "$k") <(norm $((k + 3))) | sed 's/^/     /'; fi
+done
+rm -rf "$FIX/evals/results"
+EVALBASE_RUNS=1 run base z 'zw*'
+if [ "$rc" -eq 0 ] && [ "$(claude_calls)" = 2 ] && argv 1 | tr '\n' ' ' | grep -q -- '--allow-tools Write Edit ' \
+   && argv 2 | tr '\n' ' ' | grep -q -- '--allow-tools Write Edit ' && ! argv 1 | grep -q Bash && ! argv 2 | grep -q Bash; then
+  ok "all-prefixed-grant selection: one invocation per side, Write Edit on both"
+else bad "all-prefixed-grant selection: rc=$rc calls=$(claude_calls) $(argv 1 2>/dev/null | tr '\n' ' ')"; fi
+rm -rf "$FIX/evals/results"
+expect_reject "write tag, allowed_tools lacks Write/Edit" 'disagree.*m-tag-only'   base m m-tag-only
+expect_reject "allowed_tools has Write, no write tag"     'disagree.*m-tools-only' base m m-tools-only
+expect_reject "write tag, no allowed_tools at all"        'disagree.*m-no-tools'   base m m-no-tools
+expect_reject "allowed_tools as a block list"             'm-block-list.*allowed_tools' base m m-block-list
+expect_reject "allowed_tools after the closing --- ignored" 'disagree.*m-body-only' base m m-body-only
+expect_reject "every mismatched case named" 'disagree.*m-tag-only.*m-tools-only' base m 'm-t*'
 
 # ── 4. scaffold guard aborts before any eval ────────────────────────────────
 cp -f "$FIX/skills/x/evals/c1/scaffold.sh" "$T/c1-scaffold.bak"
