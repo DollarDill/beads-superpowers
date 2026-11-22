@@ -103,7 +103,7 @@ A plugin for Claude Code, Codex, and OpenCode (verified) plus 9 best-effort harn
 
 ## Key Design Decisions
 
-- **Skills are pure Markdown** — No executable code in skills. Claude Code auto-discovers `skills/*/SKILL.md`. Platform-agnostic by design. (See: upstream superpowers architecture) `skills/<skill>/evals/` holds eval fixtures, `scaffold.sh` included: test data, not skill content, never loaded as skill instructions; scaffolds run only under `claude plugin eval --scaffold`, gated by `check-eval-scaffolds.sh`. (Helper scripts such as `project-init/scripts/diagnose.sh` already sit under `skills/`.)
+- **Skills are pure Markdown** — No executable code in skills. Claude Code auto-discovers `skills/*/SKILL.md`. Platform-agnostic by design. `skills/<skill>/evals/` holds eval fixtures, `scaffold.sh` included: test data, not skill content, never loaded as skill instructions; scaffolds run only under `claude plugin eval --scaffold`, gated by `check-eval-scaffolds.sh`. (Helper scripts such as `project-init/scripts/diagnose.sh` already sit under `skills/`.) (See: upstream superpowers architecture)
 - **Prompt templates over standalone agent files** — Subagent prompts (`implementer-prompt.md`, `researcher-prompt.md`) live inside their skills. Only the orchestrator (`yegge.md`) is a standalone agent file. Prevents drift between skill and dispatch instructions. (See: ADR-0003)
 - **`bd` replaces TodoWrite everywhere** — Every `TodoWrite` reference in upstream superpowers replaced with `bd` commands. Beads provides persistent cross-session memory that TodoWrite lacks.
 - **Three-layer architecture for example workflow** — `CLAUDE.md` (behavioral principles + project context) + `agents/yegge.md` (orchestration — triage + skill routing) + prompt templates (subagent dispatch). Each layer has a distinct responsibility. (See: ADR-0003, ADR-0032)
@@ -210,7 +210,7 @@ This plugin uses `bd` (beads) for ALL task tracking.
 
 1. Draft and review cases with skill-creator: drafting and its viewer only. Never run cases with its in-session executor (subagents with Bash in the real checkout, no SessionStart bootstrap), and never grant Bash.
 2. Copy the closest existing case here, not skill-creator's template: `case.yaml` is the canonical four-line form, and scaffolds may only `mkdir -p` and `cat > <rel> <<'TAG'` (no `cp`). The template's `expected_outcome:` and `place-files.sh` fail `check-eval-scaffolds.sh`.
-3. Run only with `claude plugin eval` (`--scaffold --keep-temp --judge-model opus --no-publish --json <path>`), then `bash scripts/check-eval-discovery.sh <path>`, then `python3 -I scripts/eval-to-skill-creator.py <path> --out <dir>` and open `<dir>` in skill-creator's viewer. Without `--keep-temp` every run's trace scan is "unchecked"; `contamination.json` records local temp paths, so review it before sharing.
+3. Run only with `claude plugin eval` (`--scaffold --keep-temp --judge-model opus --no-publish --json <path>`), from a worktree with no other checkout inside, never from the main checkout root (see Build & Test). Then `bash scripts/check-eval-discovery.sh <path>`, then `python3 -I scripts/eval-to-skill-creator.py <path> --out <dir>`, which writes under `<dir>/iteration-1/`; open `<dir>/iteration-1` in skill-creator's viewer (`--benchmark <dir>/iteration-1/benchmark.json`). Without `--keep-temp` every run's trace scan is "unchecked"; `contamination.json` records local temp paths, so review it before sharing.
 4. Gate with `just evalgate`. To compare against an older skill text, `just evalbase <ref> <skill>` (spends API budget; see Build & Test).
 
 - **Two skill-creators:** the claude.ai-synced `anthropic-skills:skill-creator` writes case folders; the public claude-plugins-official one writes `evals/evals.json`, which plugin eval ignores and the scaffold guard rejects when tracked. Tell it to write case folders.
@@ -256,8 +256,10 @@ For a quick, no-Docker installer smoke test outside the `just` surface: `bash in
 (installs to `/tmp`, verifies, cleans up).
 
 Skill *behaviour* evals live in `skills/<skill>/evals/` (`claude plugin eval` native cases; `evals/results/` is gitignored).
-Run: `claude plugin eval . --tag <tag> --scaffold --judge-model opus --no-publish` (add `--allow-tools Write Edit`
-only for `--tag grant-write`; never grant Bash). Each case pins `model: sonnet`; the judge must not be the agent model.
+Run: `claude plugin eval . --tag <tag> --scaffold --judge-model opus --no-publish` from a worktree with no other checkout
+inside, never from the main checkout root: plugin eval picks up every `evals` directory under the plugin root, so
+`.worktrees/*` cases and scaffolds would run too. Add `--allow-tools Write Edit` only for cases that declare Write/Edit in
+`allowed_tools` (write-marker tags `grant-write`, `<prefix>-grant-write`, `<prefix>-agent-write`); never grant Bash. Each case pins `model: sonnet`; the judge must not be the agent model.
 Add `--json <path>` and run `bash scripts/check-eval-discovery.sh <path>` after it: an unfiltered run must find exactly
 the tracked cases, a filtered run at least one. `scripts/eval-to-skill-creator.py` turns the result into skill-creator's
 viewer layout (see "Iterating on a skill"); it refuses an existing `--out`.
@@ -270,7 +272,7 @@ runs. `<ref>` must be a commit you trust (its plugin code, hooks and scaffolds r
 checkout inside. Write/Edit goes only to grant-write cases; Bash never. On Windows, don't run it against refs that
 predate the 0.17.0 launcher fix (GHSA-4qx7-gc7f-vq99).
 
-**Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `just evalgate` (must pass — it blocks the cut) → the pre-cut scored run with `--json <path>`, then `bash scripts/check-eval-discovery.sh <path>` → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
+**Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `just evalgate` (must pass — it blocks the cut) → the pre-cut scored run (the Build & Test run line, from a worktree with no other checkout inside) with `--json <path>`, then `bash scripts/check-eval-discovery.sh <path>` → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
 `git switch main && git merge --ff-only dev` (fails loudly if anything ever landed on main directly — that's the invariant working) → tag `v<ver>` on main → `git push --tags` → **publish the GitHub Release**:
 `gh release create v<ver> --title "v<ver>" --latest --notes-file <changelog-section> checksums.txt` → `git switch dev`.
 Publishing the GitHub Release is NOT optional — `install.sh` resolves its default version from `releases/latest`,
