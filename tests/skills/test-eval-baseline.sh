@@ -3,7 +3,9 @@
 # argument validation and snapshot preparation, with `claude` and `git` stubbed
 # on PATH. No API spend: the stub `claude` records its argv and the eval
 # directories it was pointed at, and writes a minimal valid result JSON. The
-# stub `git` logs every `git archive` and execs the real git.
+# stub `git` logs every `git archive` and every `git rev-parse` argv, and execs
+# the real git. Symlink fixtures (refs built with a temp index, never on disk in
+# the fixture's working tree) point at victim dirs inside the same mktemp dir.
 #
 # Fixture: a throwaway git repo holding copies of the script under test and the
 # three scripts it consumes. Commit "base" has skills/x/SKILL.md v1, eval cases
@@ -62,6 +64,7 @@ cat > "$BIN/git" <<EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
   if [ "\$a" = archive ]; then printf 'archive %s\n' "\$*" >> "$LOG/git-archive"; break; fi
+  if [ "\$a" = rev-parse ]; then printf '%s\n' "\$*" >> "$LOG/git-revparse"; break; fi
 done
 exec "$REAL_GIT" "\$@"
 EOF
@@ -84,9 +87,9 @@ for a in "$@"; do
 done
 [ -n "${STUB_NO_RESULT:-}" ] && { echo "No eval cases found"; exit 0; }
 [ -n "$json" ] || exit 0
-python3 -I - "$target" "$json" "$case_glob" "$tag" "${STUB_EXTRA_CASE:-}" <<'PY'
+python3 -I - "$target" "$json" "$case_glob" "$tag" "${STUB_EXTRA_CASE:-}" "${STUB_DROP_CASE:-}" <<'PY'
 import fnmatch, glob, json, os, sys
-target, out, case_glob, tag, extra = sys.argv[1:6]
+target, out, case_glob, tag, extra, drop = sys.argv[1:7]
 v2 = "v2" in open(os.path.join(target, "skills/x/SKILL.md")).read()
 def run(passed):
     return {"score": 1 if passed else 0, "passed": passed, "durationSeconds": 1, "error": None,
@@ -97,6 +100,8 @@ for p in sorted(glob.glob(os.path.join(target, "skills/*/evals/*/prompt.md"))):
     name = os.path.basename(os.path.dirname(p))
     stray = extra and d.startswith("skills/y/")   # a case the filters should have dropped
     if case_glob and not fnmatch.fnmatchcase(name, case_glob) and not stray:
+        continue
+    if name == drop:
         continue
     if tag and d.split("/")[1] != tag and not stray:
         continue
@@ -112,7 +117,7 @@ chmod +x "$BIN/git" "$BIN/claude"
 
 SCRIPT="$FIX/scripts/eval-baseline.sh"
 run() {  # args... ; sets rc, out (stdout+stderr)
-  rm -f "$LOG"/argv.* "$LOG"/cwd.* "$LOG"/tree.* "$LOG/git-archive"
+  rm -f "$LOG"/argv.* "$LOG"/cwd.* "$LOG"/tree.* "$LOG/git-archive" "$LOG/git-revparse"
   out="$(cd "$T" && PATH="$BIN:$PATH" STUB_LOG="$LOG" bash "$SCRIPT" "$@" 2>&1)"; rc=$?
 }
 claude_calls() { find "$LOG" -name 'argv.*' | wc -l | tr -d ' '; }
@@ -144,11 +149,16 @@ expect_reject "skill with no evals/"  'no skills/noevals/evals' base noevals
 expect_reject "case glob --foo"       'invalid case glob'    base x --foo
 expect_reject "case glob ../c1"       'invalid case glob'    base x ../c1
 expect_reject "case glob matches no case" 'no case in skills/x/evals matches' base x 'zz*'
-expect_reject "mixed grant-write and other cases" 'grant-write' base x
 expect_reject "no args"               'usage'
 expect_reject "too many args"         'usage'                base x c1 extra
 EVALBASE_RUNS=0 expect_reject "EVALBASE_RUNS=0" 'EVALBASE_RUNS' base x c1
 EVALBASE_RUNS=--x expect_reject "EVALBASE_RUNS=--x" 'EVALBASE_RUNS' base x c1
+
+# M3: the ref reaches rev-parse after --end-of-options, so it is never an option.
+run --remote=x x
+if grep -qF -- '--end-of-options --remote=x^{commit}' "$LOG/git-revparse" 2>/dev/null; then
+  ok "rev-parse: --end-of-options precedes the ref (--remote=x)"
+else bad "rev-parse argv: $(cat "$LOG/git-revparse" 2>/dev/null)"; fi
 
 # ── 2. happy path: snapshot, identical flags, discovery, adapter, table ─────
 EVALBASE_RUNS=1 run base x 'c*'
@@ -158,6 +168,9 @@ if grep -q "archive.*$(gitc rev-parse base)" "$LOG/git-archive" 2>/dev/null \
    && ! grep -q 'archive.*base' "$LOG/git-archive"; then
   ok "git archive got the resolved SHA, not the ref"
 else bad "git archive args: $(cat "$LOG/git-archive" 2>/dev/null)"; fi
+if grep -qF -- '--end-of-options base^{commit}' "$LOG/git-revparse" 2>/dev/null; then
+  ok "rev-parse: --end-of-options precedes the ref (base)"
+else bad "rev-parse argv: $(cat "$LOG/git-revparse" 2>/dev/null)"; fi
 SNAPT="$(argv 1 2>/dev/null | sed -n 3p)"
 NEWT="$(argv 2 2>/dev/null | sed -n 3p)"
 if [ "$NEWT" = "$FIX" ] && [ -n "$SNAPT" ] && [ "${SNAPT#"$FIX"}" = "$SNAPT" ]; then
@@ -169,13 +182,13 @@ if [ "$(cat "$LOG/tree.1" 2>/dev/null)" = "$want_tree" ]; then
   ok "snapshot: root evals/ and skills/y/evals/ deleted, working tree's skills/x/evals/ copied in (untracked c2 too)"
 else bad "snapshot eval tree:"; sed 's/^/     /' "$LOG/tree.1" 2>/dev/null; fi
 # Flags must match apart from the target and the per-side output paths.
-norm() { argv "$1" | sed -e 3d -e 's#^--json=.*/[a-z]*/run\.json$#--json=<side>/run.json#' -e 's#^--output-dir=.*/[a-z]*$#--output-dir=<side>#'; }
+norm() { argv "$1" | sed -e 3d -e 's#^--json=.*/[a-z]*/\([0-9]*\)/run\.json$#--json=<side>/\1/run.json#' -e 's#^--output-dir=.*/[a-z]*/\([0-9]*\)$#--output-dir=<side>/\1#'; }
 if [ "$(norm 1)" = "$(norm 2)" ]; then ok "both runs get identical flags"; else bad "flags differ:"; diff <(norm 1) <(norm 2) | sed 's/^/     /'; fi
 A1="$(argv 1 2>/dev/null)"
 for f in plugin eval --case=c\* --tag=x --runs=1 --scaffold --keep-temp --judge-model=opus --no-publish --trust-plugin; do
   if printf '%s\n' "$A1" | grep -qxF -- "$f"; then ok "flag present: $f"; else bad "flag missing: $f"; fi
 done
-if printf '%s\n' "$A1" | grep -q -- '^--json=.*/old/run\.json$'; then ok "--json writes the old result"; else bad "--json missing"; fi
+if printf '%s\n' "$A1" | grep -q -- '^--json=.*/old/1/run\.json$'; then ok "--json writes the old result"; else bad "--json missing"; fi
 if printf '%s\n' "$A1" | grep -qE -- '^(--allow-tools|Bash)$|Bash'; then bad "Bash or --allow-tools granted"; else ok "no --allow-tools, never Bash"; fi
 CWD1="$(cat "$LOG/cwd.1" 2>/dev/null)"
 case "$CWD1/" in "$FIX"/*) bad "eval cwd inside the repo: $CWD1" ;; *) ok "eval cwd outside the repo" ;; esac
@@ -185,13 +198,13 @@ else bad "table rows missing"; printf '%s\n' "$out" | sed 's/^/     /'; fi
 if printf '%s\n' "$out" | grep -Eq "^case +old\($(gitc rev-parse --short=7 base)\) +new\(HEAD\) +delta$"; then ok "table header"; else bad "table header"; fi
 if [ "$(printf '%s\n' "$out" | grep -c 'eval-discovery: OK (filtered run, 2 cases)')" = 2 ]; then ok "discovery check run on both results"; else bad "discovery lines"; fi
 RES="$(find "$FIX/evals/results" -maxdepth 1 -name 'evalbase-*' 2>/dev/null | head -1)"
-for p in old/run.json new/run.json old/skill-creator/iteration-1/contamination.json new/skill-creator/iteration-1/contamination.json; do
+for p in old/1/run.json new/1/run.json old/1/skill-creator/iteration-1/contamination.json new/1/skill-creator/iteration-1/contamination.json; do
   if [ -n "$RES" ] && [ -f "$RES/$p" ]; then ok "kept: $p"; else bad "missing result: $p"; fi
 done
-if [ -n "$RES" ] && printf '%s\n' "$out" | grep -qF "$RES" && printf '%s\n' "$out" | grep -qF "$RES/old/skill-creator"; then
+if [ -n "$RES" ] && printf '%s\n' "$out" | grep -qF "$RES" && printf '%s\n' "$out" | grep -qF "$RES/old/1/skill-creator"; then
   ok "results and adapter dirs printed"
 else bad "results dir not printed"; fi
-if [ -n "$RES" ] && gitc check-ignore -q "${RES#"$FIX"/}/old/run.json"; then ok "results dir is gitignored"; else bad "results dir not ignored"; fi
+if [ -n "$RES" ] && gitc check-ignore -q "${RES#"$FIX"/}/old/1/run.json"; then ok "results dir is gitignored"; else bad "results dir not ignored"; fi
 rm -rf "$FIX/evals/results"
 
 # ── 3. grant-write: a run whose every case is grant-write gets Write Edit ───
@@ -199,6 +212,39 @@ EVALBASE_RUNS=1 run base x w1
 if [ "$rc" -eq 0 ] && argv 1 | tr '\n' ' ' | grep -q -- '--allow-tools Write Edit ' && ! argv 1 | grep -q Bash; then
   ok "grant-write case: --allow-tools Write Edit, no Bash"
 else bad "grant-write case rc=$rc: $(argv 1 2>/dev/null | tr '\n' ' ')"; fi
+rm -rf "$FIX/evals/results"
+
+# ── 3b. M1: a no-glob run of a skill mixing grant-write and other cases works:
+# one invocation per case, Write Edit only for the grant-write case, never Bash,
+# the same job list on both sides, one merged table.
+EVALBASE_RUNS=1 run base x
+if [ "$rc" -eq 0 ] && [ "$(claude_calls)" = 6 ]; then ok "mixed no-glob run: exit 0, 3 invocations per side"
+else bad "mixed no-glob run: rc=$rc claude-calls=$(claude_calls)"; printf '%s\n' "$out" | sed 's/^/     /'; fi
+k=0
+for name in c1 c2 w1 c1 c2 w1; do
+  k=$((k + 1))
+  A="$(argv "$k" 2>/dev/null)"
+  if [ "$name" = w1 ]; then want_grant=yes; else want_grant=no; fi
+  got_grant=no
+  if printf '%s\n' "$A" | tr '\n' ' ' | grep -q -- '--allow-tools Write Edit '; then got_grant=yes; fi
+  if printf '%s\n' "$A" | grep -qxF -- "--case=$name" && [ "$got_grant" = "$want_grant" ] \
+     && ! printf '%s\n' "$A" | grep -q Bash && printf '%s\n' "$A" | grep -qxF -- '--tag=x' \
+     && [ "$(grep -c 'prompt.md' "$LOG/tree.$k")" -ge 1 ]; then
+    ok "invocation $k: --case=$name, grant=$want_grant, no Bash"
+  else bad "invocation $k ($name, want grant=$want_grant): $(printf '%s\n' "$A" | tr '\n' ' ')"; fi
+done
+for k in 1 2 3; do
+  if [ "$(norm "$k")" = "$(norm $((k + 3)))" ]; then ok "job $k: identical flags on both sides"
+  else bad "job $k flags differ:"; diff <(norm "$k") <(norm $((k + 3))) | sed 's/^/     /'; fi
+done
+if printf '%s\n' "$out" | grep -Eq '^c1 +0/1 +1/1 +\+1\.00$' && printf '%s\n' "$out" | grep -Eq '^c2 +0/1 +1/1 +\+1\.00$' \
+   && printf '%s\n' "$out" | grep -Eq '^w1 +0/1 +1/1 +\+1\.00$'; then
+  ok "mixed no-glob run: one merged table (c1 c2 w1)"
+else bad "mixed table"; printf '%s\n' "$out" | sed 's/^/     /'; fi
+if [ "$(printf '%s\n' "$out" | grep -c 'eval-discovery: OK (filtered run, 1 cases)')" = 6 ]; then ok "discovery check on every result"; else bad "discovery lines (mixed)"; fi
+RES="$(find "$FIX/evals/results" -maxdepth 1 -name 'evalbase-*' 2>/dev/null | head -1)"
+n_adapt="$(find "${RES:-/nonexistent}" -path '*/skill-creator/iteration-1/contamination.json' 2>/dev/null | wc -l | tr -d ' ')"
+if [ "$n_adapt" = 6 ]; then ok "adapter run on every result"; else bad "adapter outputs: $n_adapt"; fi
 rm -rf "$FIX/evals/results"
 
 # ── 4. scaffold guard aborts before any eval ────────────────────────────────
@@ -224,6 +270,82 @@ if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q 'skills/y/evals/d1'; then
   ok "case outside skills/x/evals in the result: exit 1"
 else bad "extra case: rc=$rc"; printf '%s\n' "$out" | sed 's/^/     /'; fi
 rm -rf "$FIX/evals/results"
+
+# ── 7. M4: a case-set mismatch on both sides reports both ───────────────────
+STUB_DROP_CASE=c2 EVALBASE_RUNS=1 run base x 'c*'
+if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q 'EVALBASE FAIL: old: ran' && printf '%s\n' "$out" | grep -q 'EVALBASE FAIL: new: ran'; then
+  ok "case-set mismatch on both sides: both reported"
+else bad "both-sides mismatch: rc=$rc"; printf '%s\n' "$out" | sed 's/^/     /'; fi
+rm -rf "$FIX/evals/results"
+
+# ── 8. C1: a ref holding a symlink at or under skills/, scripts/ or evals/ is
+# refused (exit 2) before any write, deletion or eval; victims stay intact.
+# Refs are built in a temp index, so the fixture's working tree never holds them.
+mkref() {  # tag path-to-remove-or-empty symlink-path symlink-target
+  (
+    export GIT_INDEX_FILE="$T/idx"
+    rm -f "$GIT_INDEX_FILE"
+    gitc read-tree HEAD || exit 1
+    if [ -n "$2" ]; then gitc rm -r -q --cached -- "$2" || exit 1; fi
+    blob="$(printf '%s' "$4" | gitc hash-object -w --stdin)" || exit 1
+    gitc update-index --add --cacheinfo "120000,$blob,$3" || exit 1
+    tree="$(gitc write-tree)" || exit 1
+    commit="$(gitc commit-tree "$tree" -p HEAD -m "$1")" || exit 1
+    gitc tag "$1" "$commit"
+  ) || bad "fixture: cannot build ref $1"
+}
+# Each victim also holds a file named like the guard copy the script places in
+# scripts/ and removes, so a write-then-delete through a symlink shows.
+for v in v1 v2 v3 v4 v5; do
+  mkdir -p "$T/victim-$v/evals" "$T/victim-$v/foo/evals"
+  touch "$T/victim-$v/evals/precious" "$T/victim-$v/foo/evals/precious" "$T/victim-$v/.evalbase-check-eval-scaffolds.sh"
+done
+mkref sl-skill ""     skills/evil "$T/victim-v1"
+mkref sl-skills skills skills     "$T/victim-v2"
+mkref sl-scripts scripts scripts  "$T/victim-v3"
+mkref sl-evals evals  evals       "$T/victim-v4"
+expect_symlink_reject() {  # label ref victim [output-regex]
+  local before after
+  before="$(cd "$T/$3" && find . | sort)"
+  run "$2" x c1
+  after="$(cd "$T/$3" && find . | sort)"
+  if [ "$rc" -eq 2 ] && [ "$(claude_calls)" = 0 ] && no_results_dir && [ "$before" = "$after" ] \
+     && printf '%s\n' "$out" | grep -Eq -- "${4:-holds a symlink under skills/, scripts/ or evals/}"; then
+    ok "$1: exit 2, no eval, victim intact"
+  else
+    bad "$1: rc=$rc claude-calls=$(claude_calls) victim before=[$(printf '%s ' "$before" | tr '\n' ' ')] after=[$(printf '%s ' "$after" | tr '\n' ' ')]"
+    printf '%s\n' "$out" | sed 's/^/     /'
+  fi
+}
+expect_symlink_reject "ref with symlinked skills/evil" sl-skill   victim-v1
+expect_symlink_reject "ref with symlinked skills"      sl-skills  victim-v2
+expect_symlink_reject "ref with symlinked scripts"     sl-scripts victim-v3
+expect_symlink_reject "ref with symlinked root evals"  sl-evals   victim-v4
+# A symlink the filesystem resolves as skills although git spells it otherwise:
+# U+212A KELVIN SIGN folds to k on a case-insensitive APFS volume.
+KS="s$(printf '\342\204\252')ills"
+mkdir -p "$T/fsprobe/skills"
+if [ -d "$T/fsprobe/$KS" ]; then
+  mkref sl-kelvin skills "$KS" "$T/victim-v5"
+  expect_symlink_reject "ref with a case-folded skills symlink (post-extraction check)" sl-kelvin victim-v5 'symlink at or under skills/ on disk'
+else
+  echo "SKIP case-folded symlink check: this filesystem does not fold U+212A to k"
+fi
+# A root-level symlink outside the touched paths (this repo's AGENTS.md) is fine.
+mkref rootlink "" AGENTS.md CLAUDE.md
+EVALBASE_RUNS=1 run rootlink x 'c*'
+if [ "$rc" -eq 0 ] && [ "$(claude_calls)" = 2 ]; then ok "ref with a root-level symlink (AGENTS.md): not refused"
+else bad "root-level symlink: rc=$rc claude-calls=$(claude_calls)"; printf '%s\n' "$out" | sed 's/^/     /'; fi
+rm -rf "$FIX/evals/results"
+
+# ── 9. I1: the working-tree plugin root must hold no other checkout ─────────
+mkdir -p "$FIX/.worktrees/other"
+expect_reject "main checkout with a .worktrees/ entry" 'from a worktree that holds no other checkout' base x c1
+rm -rf "$FIX/.worktrees"
+gitc worktree add -q "$FIX/nested" base 2>/dev/null || bad "fixture: cannot add nested worktree"
+expect_reject "nested worktree inside the plugin root" 'from a worktree that holds no other checkout' base x c1
+gitc worktree remove --force "$FIX/nested" || rm -rf "$FIX/nested"
+gitc worktree prune
 
 if [ "$fails" -eq 0 ]; then echo "test-eval-baseline: all checks passed"; exit 0; fi
 echo "test-eval-baseline: $fails check(s) failed"; exit 1
