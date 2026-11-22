@@ -65,10 +65,13 @@ whose real path (os.path.realpath) is one of:
 The components below the root are then opened one at a time from a descriptor on the
 root with O_NOFOLLOW, so no symlink below the root is ever followed (one swapped in
 after the check fails the open). The opened file must be a regular file owned by the
-current user (opened O_NONBLOCK, so a FIFO cannot hang the run); for (a) the e-XXXXXX
-and out directories must also be owned by the current user and not group- or
-world-writable (plugin eval makes them 0500 and 0755; another local user could
-recreate them in the shared /tmp). The trace is read once from that descriptor, and
+current user with one link (opened O_NONBLOCK, so a FIFO cannot hang the run; a user
+may hard-link a file they do not own, so a second link could be a planted copy of
+another file). Every directory opened below the root must be owned by the current
+user and not group- or world-writable (plugin eval makes e-XXXXXX and out 0500 and
+0755; another local user could recreate them in the shared /tmp). For (b) the root
+itself must pass the same check; the (a) root is the system temp dir, root-owned and
+sticky, so it is not checked. The trace is read once from that descriptor, and
 the same bytes are scanned and copied. A tracePath that fails any of this, or cannot
 be opened at all, is never read: the run is "unchecked" with a reason, stderr names
 the path, and the conversion carries on.
@@ -301,12 +304,18 @@ def open_confined(root, parts, temp_shape):
     Return (bytes, None) or (None, reason)."""
     uid = os.getuid()
     fds = []
+
+    def unsafe(fd):  # owned by another user, or group/world-writable
+        st = os.fstat(fd)
+        return st.st_uid != uid or st.st_mode & 0o022
+
     try:
         fds.append(os.open(root, os.O_RDONLY | os.O_DIRECTORY))
+        if not temp_shape and unsafe(fds[-1]):
+            return None, "trace root not owned by the current user or group/world-writable"
         for name in parts[:-1]:
             fds.append(os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))
-            st = os.fstat(fds[-1])
-            if temp_shape and (st.st_uid != uid or st.st_mode & 0o022):
+            if unsafe(fds[-1]):
                 return None, "directory %r not owned by the current user or group/world-writable" % name
         fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1]))
         st = os.fstat(fds[-1])
@@ -314,6 +323,8 @@ def open_confined(root, parts, temp_shape):
             return None, "trace is not a regular file"
         if st.st_uid != uid:
             return None, "trace not owned by the current user"
+        if st.st_nlink > 1:
+            return None, "trace has more than one hard link"
         chunks = []
         while True:
             chunk = os.read(fds[-1], 1 << 20)
