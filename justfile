@@ -33,6 +33,7 @@ selftest:
     bash tests/skills/selftest-secret-echo.sh
     bash tests/skills/selftest-eval-gate.sh
     bash tests/skills/selftest-eval-scaffolds.sh
+    bash tests/skills/selftest-eval-discovery.sh
     bash scripts/check-convention-sync.sh --self-test
 
 # Release eval gate: every skill changed since origin/main has core-fire,
