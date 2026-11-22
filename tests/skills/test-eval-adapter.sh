@@ -15,8 +15,11 @@
 # own <temp>/e-XXXXXX/out/trace.jsonl shape (and that shape with a group- or
 # world-writable out/), symlinks below the trace root that point inside it, a
 # FIFO, a directory and a mode-000 file named trace.jsonl, a plugin path inside
-# the sandbox cwd, missing keys, a bad case name, and an existing <out>.
+# the sandbox cwd, missing keys, a bad case name, and an existing <out>. Also
+# hard links (temp shape and trace root) and a group- or world-writable root or
+# directory below the trace root.
 set -uo pipefail
+umask 022   # the directories built below must not start group/world-writable
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ADAPTER="$ROOT/scripts/eval-to-skill-creator.py"
 DATA="$ROOT/tests/skills/eval-adapter-data"
@@ -207,6 +210,17 @@ for m in 775 757; do
 done
 chmod 755 "$SHAPE/out"
 
+# ── 5b'. Temp shape trace with a second hard link → unchecked ───────────────
+ln "$SHAPE/out/trace.jsonl" "$SHAPE/shape-hardlink"
+O="$T/out-shape-hardlink"
+run "$O" "$T/data/shape.json"
+s="$(status_of "$O" with_skill 1 2>/dev/null)"
+if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
+   && printf '%s' "$err" | grep -q "$SHAPE/out/trace.jsonl"; then
+  ok "temp shape trace with nlink 2: unchecked, not copied"
+else bad "temp shape hard link: rc=$rc status=$s err=$err"; fi
+rm -f "$SHAPE/shape-hardlink"
+
 # ── 5c. Symlinks below the trace root, non-regular and unreadable traces ────
 # Built at test time (git cannot carry FIFOs, symlinks or modes reliably).
 # Every link points at a trace inside the root, so only the no-symlink rule
@@ -250,6 +264,34 @@ if [ "$rc" -eq 0 ] && [ "$(status_of "$O" with_skill 2 2>/dev/null)" = clean ] \
    && [ "$(status_of "$O" with_skill 1 2>/dev/null)" = contaminated ]; then
   ok "anchor inside the sandbox cwd is skipped (innocent run clean, leak still flagged)"
 else bad "cwd filter: rc=$rc with/2=$(status_of "$O" with_skill 2 2>/dev/null) err=$err"; fi
+
+# ── 5e. Hard link and writable directories under the trace root ───────────
+# Another user who can write a directory under the root could hard-link a file
+# the current user owns into it. Built at test time and removed after.
+mkdir -p "$T/data/traces/hardlink"
+ln "$T/data/outside/secret.txt" "$T/data/traces/hardlink/trace.jsonl"
+inside_unchecked hardlink "traces/hardlink/trace.jsonl"
+if grep -rq ADAPTER-FIXTURE-OUTSIDE-MARKER "$T/out-hardlink"; then bad "hardlink: outside marker copied into out"
+else ok "hardlink: outside marker not in out"; fi
+rm -f "$T/data/traces/hardlink/trace.jsonl"
+for m in 775 757; do   # the writable directory is not the trace's parent
+  mkdir -p "$T/data/traces/w$m/sub"
+  cp "$T/data/traces/leak-args/trace.jsonl" "$T/data/traces/w$m/sub/trace.jsonl"
+  chmod "$m" "$T/data/traces/w$m"
+  inside_unchecked "dir-mode-$m" "traces/w$m/sub/trace.jsonl"
+  chmod 755 "$T/data/traces/w$m"
+done
+for m in 775 757; do   # the trace root itself
+  chmod "$m" "$T/data/traces"
+  O="$T/out-root-mode-$m"
+  run "$O" "$IN" --trace-root "$T/data/traces"
+  s="$(status_of "$O" with_skill 1 2>/dev/null)"
+  if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
+     && printf '%s' "$err" | grep -q "traces/leak-args/trace.jsonl"; then
+    ok "trace root mode $m: unchecked, not copied"
+  else bad "trace root mode $m: rc=$rc status=$s err=$err"; fi
+done
+chmod 755 "$T/data/traces"
 
 # ── 6. <out> already exists → refused (exit 1), untouched ───────────────────
 echo keep > "$O1/sentinel"
