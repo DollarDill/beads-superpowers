@@ -304,7 +304,7 @@ plant_gen() {
     echo "SELFTEST FAIL: '$label' setup failed (rig broken, not a caught mutation)"; rc=1
   else
     local extra=(); [ "$#" -gt 0 ] && extra=("$sb/$1")
-    "$verdict" "$label" bash "$REPO_ROOT/scripts/$guard" "$sb/skills" "${extra[@]}"
+    "$verdict" "$label" bash "$REPO_ROOT/scripts/$guard" "$sb/skills" ${extra[@]+"${extra[@]}"}
   fi
   rm -rf "$sb"
 }
@@ -319,6 +319,20 @@ for g in model askuser; do
 done
 plant_gen check-model-genericization.sh 'dispatch with model: "haiku"' claude/skills/x/evals/c/prompt.md \
   expect_red "model genericization: evals under a second root" claude/skills
+# Escape-matters controls: a root whose path holds an ERE metacharacter ('+')
+# that does not match itself unescaped. GREEN only while the guard escapes it.
+for g in model askuser; do
+  if [ "$g" = model ]; then guard=check-model-genericization.sh; text='dispatch with model: "haiku"'
+  else guard=check-askuser-genericization.sh; text='ask with the AskUserQuestion tool'; fi
+  SBE=$(mktemp -d)
+  if ! mkdir -p "$SBE/a+b/skills/x/evals/c" || ! echo "$text" > "$SBE/a+b/skills/x/evals/c/prompt.md"; then
+    echo "SELFTEST FAIL: '$g genericization: metachar root' setup failed (rig broken, not a caught mutation)"; rc=1
+  else
+    expect_green "$g genericization: eval fixture under a root with ERE metachar (escape control)" \
+      bash "$REPO_ROOT/scripts/$guard" "$SBE/a+b/skills"
+  fi
+  rm -rf "$SBE"
+done
 
 # Mutation 13: check-convention-sync.sh (ADR-0058) — a repo copy whose
 # brainstorming/SKILL.md loses the KB read-depth fragment must fail RED; the

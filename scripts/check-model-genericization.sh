@@ -14,7 +14,7 @@ cd "$ROOT" || exit 1
 if [ "$#" -gt 0 ]; then ROOTS=("$@"); else ROOTS=(skills hooks); fi
 ALLOW_RE='^[^:]*(skills/using-superpowers/references/|example-workflow/agents/yegge\.md)'   # path-field anchored
 FIRST_ROOT="${ROOTS[0]%/}"; EXEMPT_RE=""
-[ "$(basename "$FIRST_ROOT")" = skills ] && EXEMPT_RE="^$(printf '%s' "$FIRST_ROOT" | sed 's/[][\.*^$+?(){}|/]/\\&/g')/[^/:]+/evals/"
+[ "$(basename "$FIRST_ROOT")" = skills ] && EXEMPT_RE="^$(printf '%s' "$FIRST_ROOT" | sed 's/[][\.*^$+?(){}|]/\\&/g')/[^/:]+/evals/"
 exempt_evals() { if [ -n "$EXEMPT_RE" ]; then grep -Ev "$EXEMPT_RE"; else cat; fi; }
 VIOLATIONS="$(grep -rniE '\b(haiku|sonnet|opus|fable)\b' "${ROOTS[@]}" 2>/dev/null | grep -Ev "$ALLOW_RE" | exempt_evals || true)"
 if [ -n "$VIOLATIONS" ]; then

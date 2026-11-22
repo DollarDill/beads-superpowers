@@ -14,7 +14,7 @@ cd "$ROOT" || exit 1
 SEARCH_ROOT="${1:-skills}"   # override for self-testing against a fixture
 ALLOW_RE='^[^:]*skills/using-superpowers/references/'   # path-field anchored: content substrings cannot exempt a line
 FIRST_ROOT="${SEARCH_ROOT%/}"; EXEMPT_RE=""
-[ "$(basename "$FIRST_ROOT")" = skills ] && EXEMPT_RE="^$(printf '%s' "$FIRST_ROOT" | sed 's/[][\.*^$+?(){}|/]/\\&/g')/[^/:]+/evals/"
+[ "$(basename "$FIRST_ROOT")" = skills ] && EXEMPT_RE="^$(printf '%s' "$FIRST_ROOT" | sed 's/[][\.*^$+?(){}|]/\\&/g')/[^/:]+/evals/"
 exempt_evals() { if [ -n "$EXEMPT_RE" ]; then grep -Ev "$EXEMPT_RE"; else cat; fi; }
 VIOLATIONS="$(grep -rn "AskUserQuestion" "$SEARCH_ROOT/" 2>/dev/null | grep -Ev "$ALLOW_RE" | exempt_evals || true)"
 if [ -n "$VIOLATIONS" ]; then
