@@ -290,6 +290,36 @@ else
 fi
 rm -rf "$SB12"
 
+# Mutations 12 (cont.) and 12b: sub-project B — eval fixtures under
+# skills/<skill>/evals/ are test data, exempt from the model and askuser guards
+# by a path anchor on the guard's FIRST root. The GREEN control proves the
+# exemption exists; the RED look-alikes prove it is anchored (a skill file, an
+# evals-named file, a skill called evals, a nested evals dir, and — model guard
+# only — a second root). Each sub-case plants one violation in a fresh tree.
+# plant_gen <guard> <violation> <rel-path> <expect_red|expect_green> <label> [extra root]
+plant_gen() {
+  local guard="$1" text="$2" rel="$3" verdict="$4" label="$5"; shift 5
+  local sb; sb=$(mktemp -d)
+  if ! mkdir -p "$sb/skills" "$(dirname "$sb/$rel")" || ! echo "$text" > "$sb/$rel"; then
+    echo "SELFTEST FAIL: '$label' setup failed (rig broken, not a caught mutation)"; rc=1
+  else
+    local extra=(); [ "$#" -gt 0 ] && extra=("$sb/$1")
+    "$verdict" "$label" bash "$REPO_ROOT/scripts/$guard" "$sb/skills" "${extra[@]}"
+  fi
+  rm -rf "$sb"
+}
+for g in model askuser; do
+  if [ "$g" = model ]; then guard=check-model-genericization.sh; text='dispatch with model: "haiku"'
+  else guard=check-askuser-genericization.sh; text='ask with the AskUserQuestion tool'; fi
+  plant_gen "$guard" "$text" skills/x/evals/c/prompt.md expect_green "$g genericization: eval fixture exempt (control)"
+  plant_gen "$guard" "$text" skills/x/SKILL.md expect_red "$g genericization: skill file next to evals/"
+  plant_gen "$guard" "$text" skills/x/evals-notes.md expect_red "$g genericization: evals-named file"
+  plant_gen "$guard" "$text" skills/evals/SKILL.md expect_red "$g genericization: skill named evals"
+  plant_gen "$guard" "$text" skills/x/sub/evals/c/prompt.md expect_red "$g genericization: nested evals dir"
+done
+plant_gen check-model-genericization.sh 'dispatch with model: "haiku"' claude/skills/x/evals/c/prompt.md \
+  expect_red "model genericization: evals under a second root" claude/skills
+
 # Mutation 13: check-convention-sync.sh (ADR-0058) — a repo copy whose
 # brainstorming/SKILL.md loses the KB read-depth fragment must fail RED; the
 # unmutated copy must pass GREEN (proves the KB_SITES block discriminates).
