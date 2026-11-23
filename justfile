@@ -41,6 +41,12 @@ selftest:
 evalgate:
     bash scripts/check-eval-gate.sh
 
+# Baseline eval: one skill's cases against <ref> (snapshot) and the working tree,
+# per-case with-arm pass rates side by side. Spends API credit. EVALBASE_RUNS=<n> sets runs.
+# <ref> must be a commit you trust (its plugin code runs in the eval). Run from a worktree.
+evalbase REF SKILL CASE="":
+    bash scripts/eval-baseline.sh {{quote(REF)}} {{quote(SKILL)}} {{ if CASE == "" { "" } else { quote(CASE) } }}
+
 # Shellcheck gate over tracked .sh with baseline + visible-SKIP
 lint:
     bash scripts/lint-shell.sh
