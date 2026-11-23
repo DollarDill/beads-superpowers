@@ -80,6 +80,15 @@ mkraw skills/f/evals/f-crlf-sp-grant '--- \r\ndescription: "fixture"\r\ntags: [f
 mkraw skills/f/evals/f-open-sp '--- \ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
 mkraw skills/f/evals/f-close-sp-body-grant '---\ndescription: "fixture"\ntags: [f, ff-core]\nallowed_tools: [Read]\nruns: 3\n--- \t\ntags: [f, ff-grant-write]\nallowed_tools: [Write, Edit]\n'
 mkraw skills/f/evals/f-close-sp-body-refuse '---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---  \nallowed_tools:\n  - Read\n'
+# The eval loader strips one leading U+FEFF, then matches /^---\s*\n([\s\S]*?)---\s*\n?/
+# (JavaScript \s; the first --- anywhere after the opening line closes, even mid-line).
+mkraw skills/f/evals/f-bom-tag-only '\0357\0273\0277---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read]\nruns: 3\n---\nDo the thing.\n'
+mkraw skills/f/evals/f-bom-grant '\0357\0273\0277---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw skills/f/evals/f-crcr-tag-only '---\r\r\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read]\nruns: 3\n---\nDo the thing.\n'
+mkraw skills/f/evals/f-nbsp-open '---\0302\0240\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw skills/f/evals/f-midline-close '---\ntags: [f, ff-grant-write]\ndescription: x---y\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw skills/f/evals/f-dash4-close '---\ntags: [f, ff-grant-write]\n----\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw skills/f/evals/f-bad-utf8 '---\ndescription: "\0377"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
 mkcase evals/legacy 'tags: [x]'
 gitc init -q; gitc add -A; gitc commit -qm base; gitc tag base
 printf '# x v2\n' > "$FIX/skills/x/SKILL.md"
@@ -328,6 +337,13 @@ expect_grant "CRLF with '--- ' opening, tab closing, body ignored" f-crlf-sp-gra
 expect_grant "opening '--- ' (trailing space)"                     f-open-sp             yes
 expect_grant "closing '--- ' (trailing): body grant lines ignored" f-close-sp-body-grant no
 expect_grant "closing '---  ' (trailing): body block list ignored" f-close-sp-body-refuse yes
+expect_reject "BOM, write tag, no Write/Edit"                      'disagree.*f-bom-tag-only' base f f-bom-tag-only
+expect_grant "BOM, write tag + Write"                              f-bom-grant           yes
+expect_reject "opening '---\\r\\r', write tag, no Write/Edit"      'disagree.*f-crcr-tag-only' base f f-crcr-tag-only
+expect_grant "opening '---' + NBSP"                                f-nbsp-open           yes
+expect_reject "mid-line '---' closes: allowed_tools is body"       'disagree.*f-midline-close' base f f-midline-close
+expect_reject "'----' line closes: allowed_tools is body"          'disagree.*f-dash4-close' base f f-dash4-close
+expect_reject "front matter not valid UTF-8: refused"              'f-bad-utf8'          base f f-bad-utf8
 
 # ── 4. scaffold guard aborts before any eval ────────────────────────────────
 cp -f "$FIX/skills/x/evals/c1/scaffold.sh" "$T/c1-scaffold.bak"

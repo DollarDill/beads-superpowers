@@ -78,25 +78,44 @@ if [ -n "$RUNS" ] && ! [[ $RUNS =~ $re ]]; then die2 "invalid EVALBASE_RUNS: $RU
 # The cases both runs will select (plugin eval: --case globs the name, * and ? only).
 # Front matter only, no shell evaluation: prints
 # "<tag-marker 0|1> <Write/Edit in allowed_tools 0|1> <keys not a one-line list, or ->".
-# Delimiters as plugin eval reads them: a line of --- plus optional spaces/tabs,
-# a trailing CR stripped from every line; the first one after line 1 closes.
+# Front matter extracted exactly as plugin eval's case loader (claude 2.1.330) does:
+# strip one leading U+FEFF, then /^---\s*\n([\s\S]*?)---\s*\n?/ with JavaScript \s,
+# so the first --- anywhere after the opening line closes, even mid-line. Keys must
+# start a line of that text; a trailing CR is stripped per line. Not UTF-8: refused.
 classify() {
-  awk '
-    { sub(/\r$/, "") }
-    NR == 1 { if ($0 !~ /^---[ \t]*$/) exit; next }
-    /^---[ \t]*$/ { exit }
-    /^(tags|allowed_tools):/ {
-      key = $0; sub(/:.*/, "", key)
-      v = $0; sub(/^[^:]*:[ \t]*/, "", v); sub(/[ \t]+$/, "", v)
-      if (v !~ /^\[.*\]$/) { bad = bad key ","; next }
-      n = split(substr(v, 2, length(v) - 2), item, ",")
-      for (i = 1; i <= n; i++) {
-        x = item[i]; gsub(/^[ \t]+|[ \t]+$/, "", x)
-        if (key == "tags" && (x == "grant-write" || x ~ /-grant-write$/ || x ~ /-agent-write$/)) tw = 1
-        if (key == "allowed_tools" && (x == "Write" || x == "Edit")) aw = 1
-      }
-    }
-    END { print (tw ? 1 : 0), (aw ? 1 : 0), (bad == "" ? "-" : bad) }' "$1"
+  python3 -I - "$1" <<'PY'
+import re, sys
+try:
+    with open(sys.argv[1], "rb") as f:
+        t = f.read().decode("utf-8")
+except (OSError, UnicodeDecodeError):
+    print("0 0 not-utf8,")
+    sys.exit(0)
+if t.startswith("﻿"):
+    t = t[1:]
+ws = r"[\t\n\v\f\r    -     　﻿]"
+m = re.match(r"---" + ws + r"*\n([\s\S]*?)---" + ws + r"*\n?", t)
+tw = aw = 0
+bad = ""
+for line in (m.group(1).split("\n") if m else []):
+    if line.endswith("\r"):
+        line = line[:-1]
+    k = re.match(r"(tags|allowed_tools):", line)
+    if not k:
+        continue
+    key = k.group(1)
+    v = line[len(key) + 1:].lstrip(" \t").rstrip(" \t")
+    if not (len(v) >= 2 and v.startswith("[") and v.endswith("]")):
+        bad += key + ","
+        continue
+    for x in v[1:-1].split(","):
+        x = x.strip(" \t")
+        if key == "tags" and (x == "grant-write" or x.endswith("-grant-write") or x.endswith("-agent-write")):
+            tw = 1
+        if key == "allowed_tools" and x in ("Write", "Edit"):
+            aw = 1
+print(tw, aw, bad or "-")
+PY
 }
 names=() n_grant=0 n_other=0 grant_names="" disagree="" unlisted=""
 for d in "$EVALS"/*/; do
