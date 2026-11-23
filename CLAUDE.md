@@ -266,8 +266,8 @@ viewer layout (see "Iterating on a skill"); it refuses an existing `--out`.
 
 `just evalbase <ref> <skill> [case-glob]` (`scripts/eval-baseline.sh`) runs one skill's cases against a `git archive`
 snapshot of `<ref>` and the working tree with identical flags, runs the discovery check and adapter on both, and prints
-`case  old(<ref>)  new(HEAD)  delta`. Opt-in, spends API budget, never part of `just check`; `EVALBASE_RUNS=<n>` sets
-runs. `<ref>` must be a commit you trust (its plugin code, hooks and scaffolds run); refs with a symlink under
+`case  old(<sha>)  new(HEAD)  delta`; it passes `--tag=<skill>` and `--trust-plugin` to both runs. Opt-in, spends API budget, never part of `just check`; `EVALBASE_RUNS=<n>` sets
+runs. `<ref>` must be a commit you trust (`--trust-plugin`; its plugin code, hooks and scaffolds run); refs with a symlink under
 `skills/`, `scripts/` or root `evals/` are refused. Run it from a worktree with no `.worktrees/` entries or nested
 checkout inside. Write/Edit goes only to grant-write cases; Bash never. On Windows, don't run it against refs that
 predate the 0.17.0 launcher fix (GHSA-4qx7-gc7f-vq99).

@@ -173,6 +173,13 @@ expect_reject() {  # label expected-output-regex args...
 
 [ -f "$SCRIPT" ] || { echo "FAIL script missing: scripts/eval-baseline.sh"; exit 1; }
 
+# Never let a case run if the stub is not what `claude` resolves to: a real claude would spend money.
+resolved="$(PATH="$BIN:$PATH" command -v claude || true)"
+if [ "$resolved" != "$BIN/claude" ] || [ ! -x "$BIN/claude" ]; then
+  echo "FAIL claude stub not in effect (resolves to '${resolved:-nothing}', expected $BIN/claude); aborting before any case"
+  exit 1
+fi
+
 # ── 1. input hardening and validation: exit 2 before any git archive or eval ──
 expect_reject "ref --remote=x"        'unknown ref'          --remote=x x
 expect_reject "ref -h"                'unknown ref'          -h x
