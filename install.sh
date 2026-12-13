@@ -834,6 +834,7 @@ for bsp_p in $PATH; do
 done
 set +f
 IFS=$bsp_old_ifs
+# shellcheck disable=SC3028  # $BASH is only a hint: unset under plain sh, so ${BASH:-} is empty and skipped
 if [ -z "$bsp_bash" ] && bsp_usable "${BASH:-}"; then
   bsp_bash=$BASH
 fi
