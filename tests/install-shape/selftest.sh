@@ -477,4 +477,29 @@ else
 fi
 rm -rf "$SB18"
 
+# Mutation 12c (phnsv): trailing-slash controls for the Mutation 12b guards.
+# A root given as skills/ or skills// behaves as skills — the eval fixture
+# stays exempt (GREEN) and a skill file next to it still fails (RED), so
+# normalising the root cannot widen the exemption.
+for g in model askuser; do
+  if [ "$g" = model ]; then guard=check-model-genericization.sh; text='dispatch with model: "haiku"'
+  else guard=check-askuser-genericization.sh; text='ask with the AskUserQuestion tool'; fi
+  for slash in / //; do
+    SBT=$(mktemp -d)
+    if ! mkdir -p "$SBT/skills/x/evals/c" || ! echo "$text" > "$SBT/skills/x/evals/c/prompt.md"; then
+      echo "SELFTEST FAIL: '$g genericization: root skills$slash' setup failed (rig broken, not a caught mutation)"; rc=1
+    else
+      expect_green "$g genericization: eval fixture exempt with root skills$slash (control)" \
+        bash "$REPO_ROOT/scripts/$guard" "$SBT/skills$slash"
+      if echo "$text" > "$SBT/skills/x/SKILL.md"; then
+        expect_red "$g genericization: skill file with root skills$slash" \
+          bash "$REPO_ROOT/scripts/$guard" "$SBT/skills$slash"
+      else
+        echo "SELFTEST FAIL: '$g genericization: root skills$slash' skill-file setup failed (rig broken)"; rc=1
+      fi
+    fi
+    rm -rf "$SBT"
+  done
+done
+
 exit "$rc"
