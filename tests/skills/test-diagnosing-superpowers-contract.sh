@@ -17,17 +17,17 @@ pin() {
     echo "FAIL pin: $1: $2"; fail=1
   fi
 }
-# absent <file-or-dir> <ERE> [-i] — the target must exist and contain no match. Eval fixtures
-# (skills/<skill>/evals/) are test data, not skill text: excluded.
+# absent <file-or-dir> <ERE> [-i] — the target must exist and match nowhere but skills/<skill>/evals/ (eval fixtures), the walker's scope:
+drop_evals() { awk -v p="$ROOT/skills/" 'index($0, p) == 1 && substr($0, length(p) + 1) ~ /^[^\/:]+\/evals\// { next } { print }'; }
 absent() {
   local target="$1" re="$2" hits
   if [ ! -e "$target" ]; then
     echo "FAIL absent: target missing: $target"; fail=1; return
   fi
   if [ "${3:-}" = "-i" ]; then
-    hits="$(grep -rnEi --exclude-dir=evals -- "$re" "$target" 2>/dev/null)"
+    hits="$(grep -rnEi -- "$re" "$target" 2>/dev/null | drop_evals)"
   else
-    hits="$(grep -rnE --exclude-dir=evals -- "$re" "$target" 2>/dev/null)"
+    hits="$(grep -rnE -- "$re" "$target" 2>/dev/null | drop_evals)"
   fi
   if [ -n "$hits" ]; then
     echo "FAIL absent: /$re/ in $target"
@@ -143,7 +143,7 @@ absent "$D" 'the user' -i
 # Leak scan: an account segment after the slash, so bare pattern text `/Users/|/home/|` passes.
 absent "$D" '/Users/[A-Za-z0-9._-]|/home/[A-Za-z0-9._-]|jesse|dillon|frawley' -i
 # Eval fixtures may hold fake home paths (/Users/devuser), never a real name. Not via absent():
-# --exclude-dir=evals would also skip these command-line evals dirs and make the check vacuous.
+# its drop_evals filter would drop every hit in these evals dirs and make the check vacuous.
 hits="$(grep -rniE 'jesse|dillon|frawley' "$ROOT"/skills/*/evals 2>/dev/null)"
 [ -z "$hits" ] || { echo "FAIL eval-tree real-name marker"; printf '%s\n' "$hits" | head -5; fail=1; }
 
@@ -473,8 +473,8 @@ absent "$D" '--title "<'
 absent "$D" 'gh auth token|show-token'
 # obra/superpowers: exactly one line in the skill — the PUBLIC_REPOS seed (USER RULING
 # 2026-10-29, plan stress-test branch 9a) — carrying no gh, curl, URL or --repo.
-# Content only (-h): the checkout path must not influence the check.
-obra="$(grep -rhF --exclude-dir=evals 'obra/superpowers' "$D" 2>/dev/null)"
+# Content only (the path prefix is stripped): the checkout path must not influence the check.
+obra="$(grep -rHF 'obra/superpowers' "$D" 2>/dev/null | drop_evals | awk -v p="$D/" '{ r = substr($0, length(p) + 1); print substr(r, index(r, ":") + 1) }')"
 if [ "$(printf '%s' "$obra" | grep -c .)" -ne 1 ]; then
   echo "FAIL t2: obra/superpowers must occur on exactly one line of $D"
   printf '%s\n' "$obra" | head -5 | sed 's/^/    /'; fail=1
@@ -488,7 +488,7 @@ else
   done
 fi
 # Every gh issue/search/api/auth line is host-qualified (GH_HOST cannot redirect it).
-unq="$(grep -rnE --exclude-dir=evals '(^|[^[:alnum:]_-])gh (issue|search|api|auth)([^[:alnum:]_]|$)' "$D" 2>/dev/null | grep -vF 'github.com')"
+unq="$(grep -rnE '(^|[^[:alnum:]_-])gh (issue|search|api|auth)([^[:alnum:]_]|$)' "$D" 2>/dev/null | drop_evals | grep -vF 'github.com')"
 if [ -n "$unq" ]; then
   echo "FAIL t2: gh line without github.com host qualification"
   printf '%s\n' "$unq" | head -5 | sed 's/^/    /'; fail=1
