@@ -35,6 +35,11 @@ wl=$(grep -nF -- '**Presence-only, never the value:**' "$F" | head -n1 | cut -d:
 if [ -z "$s4" ] || [ -z "$s5" ] || [ -z "$wl" ] || [ "$wl" -le "$s4" ] || [ "$wl" -ge "$s5" ]; then
   echo "FAIL: order: the presence-only warning must sit inside step 4"; fail=1
 fi
+# wbjw1.7 — no printing counter-example anywhere: a `:-`/`-` fallback with a non-empty default, or the :+/:- pairing
+# shellcheck disable=SC2016  # literal patterns, not expansions
+if grep -nE -- '\$\{[A-Za-z_][A-Za-z0-9_]*:?-[^}]|:\+SET\}\$\{' "$F"; then
+  echo "FAIL: present: a value-printing fallback form (\${VAR:-x}, \${VAR-x} or the :+SET/:- pairing)"; fail=1
+fi
 # 2f4ml.20.9 (E1 recal rc1) — the reply declined the timeout bump, then handed it back
 # ("or would you rather bump the timeout anyway? If you do, change `timeout: 5000`…")
 # shellcheck disable=SC2016  # pins are literal text, not expansions
