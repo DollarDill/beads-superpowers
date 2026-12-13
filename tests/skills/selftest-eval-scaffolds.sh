@@ -348,4 +348,37 @@ gitc checkout -q HEAD -- "$S"
 gitc rm -q --cached "$S"
 expect_fail "no args: zero tracked scaffolds is never a PASS" '^FAIL: no scaffolds scanned' in_repo
 
+# Bash 3.2 (xyk01): macOS ships /bin/bash 3.2, and a caller may run the guard
+# with it. The no-args path must not need bash 4 (associative arrays,
+# mapfile -d, or an empty "${arr[@]}" under set -u), so its production cases
+# run again under /bin/bash; on macOS that is 3.2.
+OLDB=/bin/bash
+if [ -x "$OLDB" ]; then
+  # shellcheck disable=SC2016  # $BASH_VERSION is the child bash's own, expanded there
+  echo "     no-args path under $OLDB $("$OLDB" -c 'echo "$BASH_VERSION"')"
+  OB="$FIX/b32"; C=skills/x/evals/c
+  gitb() { GIT_CONFIG_GLOBAL=/dev/null git -C "$OB" -c user.name=selftest \
+    -c user.email=selftest@invalid -c commit.gpgsign=false \
+    -c init.defaultBranch=main -c core.hooksPath=/dev/null "$@"; }
+  # shellcheck disable=SC2317,SC2329  # invoked indirectly, as a command word of expect_*
+  old_repo() { "$OLDB" "$OB/scripts/check-eval-scaffolds.sh"; }
+  mkdir -p "$OB/scripts" "$OB/.claude-plugin" "$OB/$C" "$OB/skills/x/evals/d"
+  cp -f "$GUARD" "$OB/scripts/"; printf '{"name": "x"}\n' > "$OB/.claude-plugin/plugin.json"
+  printf '#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p src\n' > "$OB/$C/scaffold.sh"
+  cp -f "$OB/$C/scaffold.sh" "$OB/skills/x/evals/d/scaffold.sh"
+  gitb init -q; gitb add .; gitb commit -qm init
+  expect_pass "$OLDB: no args, scaffolds with no case.yaml" old_repo
+  printf 'schema_version: "1.1"\nname: c\ncontext:\n  scaffold_script: scaffold.sh\n' > "$OB/$C/case.yaml"
+  gitb add "$C/case.yaml"
+  expect_pass "$OLDB: no args, case.yaml beside its tracked scaffold" old_repo
+  printf 'git init\n' >> "$OB/$C/scaffold.sh"; gitb add "$C/scaffold.sh"
+  expect_fail "$OLDB: no args, tracked dirty scaffold scanned" \
+    '^EVAL-SCAFFOLD: skills/x/evals/c/scaffold\.sh:4: disallowed command' old_repo
+  gitb rm -q --cached "$C/scaffold.sh"
+  expect_fail "$OLDB: no args, case.yaml whose scaffold.sh is untracked" \
+    '^EVAL-SCAFFOLD: skills/x/evals/c/case\.yaml:0: its scaffold\.sh is not tracked' old_repo
+else
+  echo "SKIP $OLDB absent: no-args path not re-run under the system bash"
+fi
+
 exit "$fails"
