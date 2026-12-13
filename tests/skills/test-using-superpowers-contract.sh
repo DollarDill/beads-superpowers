@@ -23,7 +23,7 @@ if grep -qF -- 'Security (check, review, branch)' "$F"; then echo "FAIL: old car
 grep -F -- '**say so in one line and proceed**' "$F" | grep -F -- 'your human partner tells you to skip' >/dev/null || { echo "FAIL: skip template does not name your human partner as the one telling"; fail=1; }
 # Security review of calfix12c (beads-superpowers-iumup): pin the permission clause itself and its partner-only trigger — the partner pin alone passed via the security sentence
 pin '. Other workflows: **say so in one line and proceed**'
-if grep -F -- '**say so in one line and proceed**' "$F" | grep -qiE -- 'told to skip|says to skip|asked to skip'; then echo "FAIL: passive skip trigger in the skip rule"; fail=1; fi
+if grep -qiE -- 'told to skip|says to skip|asked to skip' < <(grep -F -- '**say so in one line and proceed**' "$F"); then echo "FAIL: passive skip trigger in the skip rule"; fail=1; fi
 if grep -qiF -- 'Skipping security' "$F"; then echo "FAIL: skip example names security"; fail=1; fi
 pin 'Mere urgency or preference is pressure, not permission'
 # Security re-review of calfix12c (beads-superpowers-iumup): pin every authoriser clause (lines 17, 89) and line 91 exactly,

@@ -40,31 +40,31 @@ chmod +x "$TMP/bin/git"
 mkdir -p .beads && printf 'dolt_mode: embedded\nsync.remote: "git+ssh://example-beads"\n' > .beads/config.yaml && printf '{}\n' > .beads/metadata.json
 out=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT")
 for s in versions beads-dir config db dolt-remote; do
-  echo "$out" | grep -q "== $s ==" || { echo "FAIL: section $s missing"; exit 1; }
+  grep -q "== $s ==" < <(echo "$out") || { echo "FAIL: section $s missing"; exit 1; }
 done
 
 # diagnose must probe the configured sync.remote (not just hardcoded git origin)
 grep -q 'ls-remote git+ssh://example-beads' git.log || { echo "FAIL: diagnose did not probe configured sync.remote"; exit 1; }
 
 # regression check: dolt refs on the CODE origin -> visible WARNING referencing ADR-0057
-echo "$out" | grep -q "WARNING" || { echo "FAIL: no WARNING for dolt refs on git origin"; exit 1; }
-echo "$out" | grep -q "ADR-0057" || { echo "FAIL: WARNING missing ADR-0057 reference"; exit 1; }
+grep -q "WARNING" < <(echo "$out") || { echo "FAIL: no WARNING for dolt refs on git origin"; exit 1; }
+grep -q "ADR-0057" < <(echo "$out") || { echo "FAIL: WARNING missing ADR-0057 reference"; exit 1; }
 
 # bd absent: visible UNAVAILABLE, still exits 0
 # reset config.yaml so this scenario (no PATH stub) doesn't drive a real git
 # network call against the fake sync.remote host from the block above.
 printf 'dolt_mode: embedded\n' > .beads/config.yaml
 out2=$(PATH="/usr/bin:/bin" bash "$SCRIPT")
-echo "$out2" | grep -q "UNAVAILABLE" || { echo "FAIL: no UNAVAILABLE hint without bd"; exit 1; }
+grep -q "UNAVAILABLE" < <(echo "$out2") || { echo "FAIL: no UNAVAILABLE hint without bd"; exit 1; }
 # gitignore section: .beads.gate.lock must be ignored (bd 1.3.x drops it at repo root)
-echo "$out" | grep -q "== gitignore ==" || { echo "FAIL: section gitignore missing"; exit 1; }
+grep -q "== gitignore ==" < <(echo "$out") || { echo "FAIL: section gitignore missing"; exit 1; }
 G="$TMP/gi"; mkdir -p "$G" && ( cd "$G" && git init -q . )
 outg=$(cd "$G" && PATH="/usr/bin:/bin" bash "$SCRIPT")
-echo "$outg" | grep -qF "WARNING: *.gate.lock* is not gitignored - bd 1.3.x drops .beads.gate.lock at the repo root; add '*.gate.lock*' to .gitignore (bd doctor cannot add it in embedded mode)" || { echo "FAIL: no gate.lock WARNING without .gitignore"; exit 1; }
+grep -qF "WARNING: *.gate.lock* is not gitignored - bd 1.3.x drops .beads.gate.lock at the repo root; add '*.gate.lock*' to .gitignore (bd doctor cannot add it in embedded mode)" < <(echo "$outg") || { echo "FAIL: no gate.lock WARNING without .gitignore"; exit 1; }
 printf '*.gate.lock*\n' > "$G/.gitignore"
 outg=$(cd "$G" && PATH="/usr/bin:/bin" bash "$SCRIPT")
-echo "$outg" | grep -qF "gitignore: gate.lock ignored" || { echo "FAIL: gate.lock ignored line missing"; exit 1; }
+grep -qF "gitignore: gate.lock ignored" < <(echo "$outg") || { echo "FAIL: gate.lock ignored line missing"; exit 1; }
 N="$TMP/nogit"; mkdir -p "$N"
 outn=$(cd "$N" && GIT_CEILING_DIRECTORIES="$TMP" PATH="/usr/bin:/bin" bash "$SCRIPT")
-echo "$outn" | grep -qF "gitignore: SKIP (not a git repo)" || { echo "FAIL: no SKIP outside git repo"; exit 1; }
+grep -qF "gitignore: SKIP (not a git repo)" < <(echo "$outn") || { echo "FAIL: no SKIP outside git repo"; exit 1; }
 echo "PASS: diagnose.sh"

@@ -7,7 +7,7 @@ fail=0
 f=hooks/hooks.json
 m=$(jq -r '.hooks.SessionStart[0].matcher' "$ROOT/$f")
 for src in startup resume clear compact; do
-  if echo "$m" | grep -q "$src"; then
+  if grep -q "$src" < <(echo "$m"); then
     echo "PASS: $f contains '$src'"
   else
     echo "FAIL: $f missing '$src' (matcher: $m)"; fail=1

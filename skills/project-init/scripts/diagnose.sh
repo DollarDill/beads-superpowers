@@ -35,7 +35,7 @@ if [ -n "$CFG_REMOTE" ]; then
 else
   echo "configured beads remote: NONE (sync.remote unset)"
 fi
-if git ls-remote origin 2>/dev/null | grep -qi dolt; then
+if grep -qi dolt < <(git ls-remote origin 2>/dev/null); then
   echo "WARNING: dolt refs on git origin (code repo) - beads data belongs on the dedicated beads remote (ADR-0057)"
 else
   echo "git origin: clean (no dolt refs)"

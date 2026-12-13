@@ -62,7 +62,7 @@ expect_fail() {  # label output-regex [cmd...]   (default cmd: guard on $FIX)
   [ $# -gt 0 ] || set -- "$BASH" "$GUARD" "$FIX"
   if out="$("$@" 2>&1)"; then
     echo "SELFTEST FAIL: mutation NOT caught: $label"; fails=1
-  elif ! printf '%s\n' "$out" | grep -Eq -- "$want"; then
+  elif ! grep -Eq -- "$want" < <(printf '%s\n' "$out"); then
     echo "SELFTEST FAIL: caught, but output lacks /$want/: $label"; fails=1
   else
     echo "OK   mutation caught: $label"

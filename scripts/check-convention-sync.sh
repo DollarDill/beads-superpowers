@@ -250,7 +250,7 @@ self_test() {
       grep -F -- "$c6sig" "$c6src" | sed 's/meanwhile\./meanwhiIe./' > "$tmp/cb6-mutated.md"
       if cmp -s <(grep -F -- "$c6sig" "$c6src") "$tmp/cb6-mutated.md"; then
         echo "self-test FAIL: CB-6 tail mutation did not change the line (fixture stale)"; ok=0
-      elif ! (assert_line_identical "CB-6 self-test" "$c6sig" "$c6src" "$tmp/cb6-mutated.md" 2>&1) | grep -q "DRIFT"; then
+      elif ! grep -q "DRIFT" < <(assert_line_identical "CB-6 self-test" "$c6sig" "$c6src" "$tmp/cb6-mutated.md" 2>&1); then
         echo "self-test FAIL: CB-6 byte-identity check did NOT catch a tail mutation"; ok=0
       fi
     fi
@@ -265,7 +265,7 @@ self_test() {
       grep -F -- "$c8sig" "$c8src" | sed 's/consent\./consenl./' > "$tmp/cb8-mutated.md"
       if cmp -s <(grep -F -- "$c8sig" "$c8src") "$tmp/cb8-mutated.md"; then
         echo "self-test FAIL: CB-8 tail mutation did not change the line (fixture stale)"; ok=0
-      elif ! (assert_line_identical "CB-8 self-test" "$c8sig" "$c8src" "$tmp/cb8-mutated.md" 2>&1) | grep -q "DRIFT"; then
+      elif ! grep -q "DRIFT" < <(assert_line_identical "CB-8 self-test" "$c8sig" "$c8src" "$tmp/cb8-mutated.md" 2>&1); then
         echo "self-test FAIL: CB-8 byte-identity check did NOT catch a tail mutation"; ok=0
       fi
     fi
@@ -281,7 +281,7 @@ self_test() {
       CB8_LEAD="$c8rlead" awk '{ i = index($0, ENVIRON["CB8_LEAD"]); if (i) $0 = substr($0, 1, i-1) "Prefer to ask before you touch" substr($0, i + length(ENVIRON["CB8_LEAD"])); print }' "$c8rsrc" > "$tmp/cb8-soft.md"
       if cmp -s "$c8rsrc" "$tmp/cb8-soft.md"; then
         echo "self-test FAIL: CB-8 softening mutation did not change the file (fixture stale)"; ok=0
-      elif ! (check_block "CB-8 reclaim self-test" "$CB8_RECLAIM_SIG" "$tmp/cb8-soft.md" 2>&1) | grep -q "DRIFT"; then
+      elif ! grep -q "DRIFT" < <(check_block "CB-8 reclaim self-test" "$CB8_RECLAIM_SIG" "$tmp/cb8-soft.md" 2>&1); then
         echo "self-test FAIL: CB-8 never-reclaim check did NOT catch a softened sentence"; ok=0
       fi
     fi
@@ -297,7 +297,7 @@ self_test() {
       echo "self-test FAIL: CB-7 security clause missing from unmutated source"; ok=0
     else
       grep -v -- "$c7sig" "$c7src" > "$tmp/cb7-stripped.md"
-      if (check_block "CB-7 self-test" "$c7sig" "$tmp/cb7-stripped.md" 2>&1) | grep -q "DRIFT"; then :; else
+      if grep -q "DRIFT" < <(check_block "CB-7 self-test" "$c7sig" "$tmp/cb7-stripped.md" 2>&1); then :; else
         echo "self-test FAIL: CB-7 detector did NOT catch the stripped clause"; ok=0
       fi
     fi
@@ -307,7 +307,7 @@ self_test() {
       sed 's/by definition not spec-settled/by definition not spec-setIled/' "$c7src" > "$tmp/cb7-mutated.md"
       if cmp -s "$c7src" "$tmp/cb7-mutated.md"; then
         echo "self-test FAIL: CB-7 block mutation did not change the file (fixture stale)"; ok=0
-      elif ! (assert_block_identical "CB-7 self-test" "$CB7_ANCHOR" "$CB7_ENDRE" "$c7ref" "$tmp/cb7-mutated.md" 2>&1) | grep -q "DRIFT"; then
+      elif ! grep -q "DRIFT" < <(assert_block_identical "CB-7 self-test" "$CB7_ANCHOR" "$CB7_ENDRE" "$c7ref" "$tmp/cb7-mutated.md" 2>&1); then
         echo "self-test FAIL: CB-7 byte-identity check did NOT catch a one-character mutation"; ok=0
       fi
     fi
@@ -323,7 +323,7 @@ self_test() {
       sed "s/$c7from/$c7to/" "$c7src" > "$tmp/cb7-weakened.md"
       if cmp -s "$c7src" "$tmp/cb7-weakened.md"; then
         echo "self-test FAIL: CB-7 weakening '$c7from' did not change the file (fixture stale)"; ok=0
-      elif ! (check_block "CB-7 self-test" "$c7s" "$tmp/cb7-weakened.md" 2>&1) | grep -q "DRIFT"; then
+      elif ! grep -q "DRIFT" < <(check_block "CB-7 self-test" "$c7s" "$tmp/cb7-weakened.md" 2>&1); then
         echo "self-test FAIL: CB-7 detector did NOT catch '$c7from' -> '$c7to'"; ok=0
       fi
     done

@@ -39,7 +39,7 @@ expect_pass() {
 expect_fail() {  # expect_fail <label> <expected FAIL text, fixed string>
   total=$((total + 1))
   run_guard
-  if [ "$RC" -eq 1 ] && printf '%s' "$OUT" | grep -qF -- "$2"; then
+  if [ "$RC" -eq 1 ] && grep -qF -- "$2" < <(printf '%s' "$OUT"); then
     echo "OK   caught: $1"
   else
     echo "SELFTEST FAIL: not caught as expected (rc=$RC, wanted '$2'): $1"
@@ -71,7 +71,7 @@ expect_fail "M5 baseline entry names a missing skill" "baseline entry ghost is s
 stage; mkdir "$FIX/skills/edge"; pad "$FIX/skills/edge/SKILL.md" 19999
 expect_pass "B1 19,999 B unlisted skill"
 total=$((total + 1))
-if printf '%s' "$OUT" | grep -qF 'SKILL-SIZE WARN: skills/edge/SKILL.md is 19999 bytes'; then
+if grep -qF 'SKILL-SIZE WARN: skills/edge/SKILL.md is 19999 bytes' < <(printf '%s' "$OUT"); then
   echo "OK   warn printed at 19,999 B"
 else
   echo "SELFTEST FAIL: no SKILL-SIZE WARN for 19,999 B skill"; fails=$((fails + 1))
@@ -96,7 +96,7 @@ expect_fail "C2 CRLF baseline entry without comment, growth" "skills/big/SKILL.m
 stage; pad "$FIX/skills/small/SKILL.md" 19500
 expect_pass "W1 19,500 B skill is warn-only"
 total=$((total + 1))
-if printf '%s' "$OUT" | grep -q 'SKILL-SIZE WARN'; then
+if grep -q 'SKILL-SIZE WARN' < <(printf '%s' "$OUT"); then
   echo "OK   warn printed"
 else
   echo "SELFTEST FAIL: no SKILL-SIZE WARN for 19,500 B skill"; fails=$((fails + 1))

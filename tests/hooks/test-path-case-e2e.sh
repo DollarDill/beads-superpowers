@@ -64,7 +64,7 @@ run() {
   if [ -n "$x" ]; then extra=("$x"); fi
   n=$((n + 1))
   mkdir -p "$E/xdg$n"
-  rm -f "$MK"/*
+  rm -f "${MK:?}"/*
   out=$(cd "$TRUE" && env -i HOME="$E/home" XDG_RUNTIME_DIR="$E/xdg$n" PWD="$pw" PATH="$e:/usr/bin:/bin" \
     ${extra[@]+"${extra[@]}"} "$@" </dev/null 2>/dev/null)
   got=$(cd "$MK" && printf '%s ' *)

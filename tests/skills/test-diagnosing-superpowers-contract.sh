@@ -93,18 +93,18 @@ sys.exit(0 if hashlib.sha256(body).hexdigest() == sys.argv[2] else 1)
 S="$D/SKILL.md"
 if [ -f "$S" ]; then
   fm="$(awk 'NR==1 && $0!="---"{exit} NR>1 && $0=="---"{exit} NR>1{print}' "$S")"
-  if ! printf '%s\n' "$fm" | grep -q '^name: diagnosing-superpowers$'; then
+  if ! grep -q '^name: diagnosing-superpowers$' < <(printf '%s\n' "$fm"); then
     echo "FAIL structure: frontmatter name is not diagnosing-superpowers"; fail=1
   fi
   desc="$(printf '%s\n' "$fm" | awk '/^description:/{sub(/^description:[ ]*/,""); print; found=1; next} found && /^[ ]/{print} found && !/^[ ]/{exit}' | tr '\n' ' ')"
-  if ! printf '%s' "$desc" | grep -q '^Use when'; then
+  if ! grep -q '^Use when' < <(printf '%s' "$desc"); then
     echo "FAIL structure: description does not start with 'Use when'"; fail=1
   fi
   if [ "${#desc}" -gt 1024 ]; then
     echo "FAIL structure: description over 1024 characters (${#desc})"; fail=1
   fi
   for banned in "dispatch" "then" "step"; do
-    if printf '%s' "$desc" | grep -qiw "$banned"; then
+    if grep -qiw "$banned" < <(printf '%s' "$desc"); then
       echo "FAIL structure: description contains workflow word '$banned'"; fail=1
     fi
   done
@@ -326,10 +326,10 @@ SKRE='(^|[^[:alpha:]])sk-[[:alnum:]_-]{16,}'
 pin "$S" '- **Backstop scan.** Before showing any text for approval, Grep issue/ and the bundle for `'"$SKRE"'`, ghp_, gho_, ghs_, ghu_, ghr_, github_pat_, glpat-, xox[abp]-, AKIA, -----BEGIN, password=, Bearer , an email address'
 # The anchored sk- pattern (USER DECISION 2026-10-31): real keys hit, ordinary words never do.
 for ctrl in 'task-123' 'task-abcdefghijklmnopqrst' 'risk-abcdefghijklmnopqrst' 'disk-abcdefghijklmnopqrst'; do
-  if printf '%s\n' "$ctrl" | grep -qE -- "$SKRE"; then echo "FAIL t2: backstop sk- pattern matches control '$ctrl'"; fail=1; fi
+  if grep -qE -- "$SKRE" < <(printf '%s\n' "$ctrl"); then echo "FAIL t2: backstop sk- pattern matches control '$ctrl'"; fail=1; fi
 done
 for key in 'sk-abcdefghijklmnop1234' 'key=sk-ant-api03-abcdefghijklmnop' '"sk-proj-ABCDEFGHIJKLMNOPQR"'; do
-  if ! printf '%s\n' "$key" | grep -qE -- "$SKRE"; then echo "FAIL t2: backstop sk- pattern misses '$key'"; fail=1; fi
+  if ! grep -qE -- "$SKRE" < <(printf '%s\n' "$key"); then echo "FAIL t2: backstop sk- pattern misses '$key'"; fail=1; fi
 done
 pin "$S" 'and /Users/|/home/|[A-Z]:\\Users\\. Any hit means not CLEAN: run the loop again. A backstop, not a guarantee.'
 pin "$S" '- **Independent audit.** The auditor is a fresh-context subagent given only BUNDLE and the two lists — never the controller, a fork, or a forked-context agent, which inherit the unscrubbed originals. The scrubber must be able to write files; if it cannot, fail closed. After 3 rounds without CLEAN, stop: show the MISSED descriptions, ask your partner to classify, and send nothing off the machine.'
@@ -409,11 +409,11 @@ then
     out="$(cd "$ws" && /usr/bin/env -i PATH="$dry/bin" B="$dry" WS="$ws" N="${N2:-42}" MUTATE="${MUT:-}" /bin/bash -c "$3" 2>&1)"
     case "$2" in
       post)
-        if ! printf '%s' "$out" | grep -q '^STUB-GH issue .* --repo github.com/DollarDill/beads-superpowers'; then
+        if ! grep -q '^STUB-GH issue .* --repo github.com/DollarDill/beads-superpowers' < <(printf '%s' "$out"); then
           echo "FAIL t2: dry-run '$1' did not post: $out"; fail=1
-        elif ! printf '%s\n' "$out" | grep -qx "SENT: $4|"; then
+        elif ! grep -qx "SENT: $4|" < <(printf '%s\n' "$out"); then
           echo "FAIL t2: dry-run '$1' sent other text than the approved copy: $out"; fail=1
-        elif printf '%s' "$out" | grep -qF -- "--body-file $ws/"; then
+        elif grep -qF -- "--body-file $ws/" < <(printf '%s' "$out"); then
           echo "FAIL t2: dry-run '$1' sent the workspace file, not the private copy"; fail=1
         fi
         copydir="$(printf '%s\n' "$out" | sed -n 's/^COPYDIR: //p')"
@@ -423,7 +423,7 @@ then
         if [ -n "${MUT:-}" ] && ! grep -q tampered "$MUT"; then
           echo "FAIL t2: dry-run '$1' did not exercise a change after the copy"; fail=1
         fi ;;
-      refuse) if printf '%s' "$out" | grep -q 'STUB-GH'; then echo "FAIL t2: dry-run '$1' posted: $out"; fail=1; fi ;;
+      refuse) if grep -q 'STUB-GH' < <(printf '%s' "$out"); then echo "FAIL t2: dry-run '$1' posted: $out"; fail=1; fi ;;
     esac
   }
   A="$dry/approve-issue.sh"; C="$dry/create.sh"; AC="$dry/approve-comment.sh"; K="$dry/comment.sh"
@@ -478,11 +478,11 @@ obra="$(grep -rHF 'obra/superpowers' "$D" 2>/dev/null | drop_evals | awk -v p="$
 if [ "$(printf '%s' "$obra" | grep -c .)" -ne 1 ]; then
   echo "FAIL t2: obra/superpowers must occur on exactly one line of $D"
   printf '%s\n' "$obra" | head -5 | sed 's/^/    /'; fail=1
-elif ! printf '%s' "$obra" | grep -qF 'PUBLIC_REPOS'; then
+elif ! grep -qF 'PUBLIC_REPOS' < <(printf '%s' "$obra"); then
   echo "FAIL t2: the obra/superpowers line is not the PUBLIC_REPOS seed: $obra"; fail=1
 else
   for bad in 'gh ' 'curl' 'https://' '--repo'; do
-    if printf '%s' "$obra" | grep -qF -- "$bad"; then
+    if grep -qF -- "$bad" < <(printf '%s' "$obra"); then
       echo "FAIL t2: the obra/superpowers line contains '$bad'"; fail=1
     fi
   done
@@ -860,12 +860,12 @@ else
     'GIT_OBJECT_DIRECTORY=/nonexistent' 'GIT_ALTERNATE_OBJECT_DIRECTORIES=/nonexistent' 'LANG=de_DE.UTF-8 LC_ALL=de_DE.UTF-8' 'T11=1'; do
     for dir in "$wsd/repo/sub/ws" "$wsd/link/ws2"; do
       # shellcheck disable=SC2086  # envs is a deliberate list of NAME=value words
-      if gitchk "$dir" $envs | grep -q 'not a git repository'; then
+      if grep -q 'not a git repository' < <(gitchk "$dir" $envs); then
         echo "FAIL t11: git check reads an in-repo directory as outside under: $envs ($dir)"; fail=1
       fi
     done
   done
-  if ! gitchk "$wsd/out" T11=1 | grep -q 'not a git repository'; then
+  if ! grep -q 'not a git repository' < <(gitchk "$wsd/out" T11=1); then
     echo "FAIL t11: git check does not read a plain directory as outside"; fail=1
   fi
   for sh in /bin/bash zsh sh; do

@@ -130,7 +130,7 @@ setup a; mkdir -p "$(P a)/.claude"
 claude_settings "bd prime --hook-json" >"$(P a)/.claude/settings.json"
 run a "$(P a)" CLAUDE_PLUGIN_ROOT=x
 claude_notice a "a — project settings 'bd prime --hook-json' -> systemMessage notice"
-if addctx a | grep -q 'is also registered'; then bad "a — notice leaked into additionalContext"
+if grep -q 'is also registered' < <(addctx a); then bad "a — notice leaked into additionalContext"
 else pass "a — notice kept out of additionalContext"; fi
 if [ "$(ctx a)" = "$BASE" ]; then pass "a — <beads-context> identical to baseline"
 else bad "a — <beads-context> differs from baseline"; fi
@@ -156,7 +156,7 @@ claude_notice a3 "a3 — subdirectory CWD + CLAUDE_PROJECT_DIR -> notice"
 setup b; mkdir -p "$(P b)/.cursor"
 cursor_hooks >"$(P b)/.cursor/hooks.json"
 run b "$(P b)" CURSOR_PLUGIN_ROOT=x
-if err b | grep -q 'bd cursor-hook' && err b | grep -q 'is also registered'; then
+if grep -q 'bd cursor-hook' < <(err b) && grep -q 'is also registered' < <(err b); then
   pass "b — Cursor 'bd cursor-hook' -> stderr notice"
 else bad "b — stderr lacks Cursor notice (got: '$(err b)')"; fi
 cur_ctx=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("additional_context",""))' <"$TMP/c/b/out" 2>/dev/null)

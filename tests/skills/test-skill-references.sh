@@ -82,7 +82,7 @@ for skill in "${SKILLS[@]}"; do
     if [ ! -f "$dir/$m" ]; then
       fail C1 "dangling pointer: $m"
     fi
-    if ! printf '%s\n' "${m##*/}" | grep -qE '^[a-z0-9-]+\.md$'; then
+    if ! grep -qE '^[a-z0-9-]+\.md$' < <(printf '%s\n' "${m##*/}"); then
       fail C4 "ill-formed name mentioned in SKILL.md: $m"
     fi
     if is_same_skill "$m"; then
@@ -104,7 +104,7 @@ for skill in "${SKILLS[@]}"; do
     while IFS= read -r f; do
       [ -n "$f" ] || continue
       base="$(basename "$f")"
-      if [ ! -f "$f" ] || ! printf '%s\n' "$base" | grep -qE '^[a-z0-9-]+\.md$'; then
+      if [ ! -f "$f" ] || ! grep -qE '^[a-z0-9-]+\.md$' < <(printf '%s\n' "$base"); then
         fail C4 "ill-formed entry (subdirectory, dotfile or bad name): references/$base"
         continue
       fi
@@ -116,7 +116,7 @@ for skill in "${SKILLS[@]}"; do
       if [ "$hit" -eq 0 ]; then
         fail C2 "orphan: references/$base is not named in SKILL.md"
       fi
-      if ! printf '%s\n' "$entries" | grep -qxF "$base"; then
+      if ! grep -qxF "$base" < <(printf '%s\n' "$entries"); then
         if ! grandfathered "$base"; then
           fail C9 "references/$base is not registered in tests/skills/skill-references-moved/$skill.txt"
         fi
@@ -127,7 +127,7 @@ for skill in "${SKILLS[@]}"; do
   # registry entries (C5-C8)
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    if ! printf '%s\n' "$f" | grep -qE '^[a-z0-9-]+\.md$'; then
+    if ! grep -qE '^[a-z0-9-]+\.md$' < <(printf '%s\n' "$f"); then
       fail C4 "registry entry ill-formed: $f"
       continue
     fi
@@ -137,17 +137,17 @@ for skill in "${SKILLS[@]}"; do
       continue
     fi
     esc="${f//./\\.}"
-    if ! printf '%s\n' "$unfenced" | grep -qE "^[[:space:]]*(([-*+]|[0-9]+[.)])[[:space:]]+)?\*\*Read \`references/$esc\` \(in this skill's directory\) before .+\*\* — [^[:space:]].{8,}\\.[[:space:]]*\$"; then
+    if ! grep -qE "^[[:space:]]*(([-*+]|[0-9]+[.)])[[:space:]]+)?\*\*Read \`references/$esc\` \(in this skill's directory\) before .+\*\* — [^[:space:]].{8,}\\.[[:space:]]*\$" < <(printf '%s\n' "$unfenced"); then
       fail C5 "no pointer line with a gist for references/$f"
     fi
     body="$(tr -d '\r' < "$file")"
     first="$(printf '%s\n' "$body" | head -n 1)"
-    if ! printf '%s\n' "$first" | grep -qE '^# .'; then
+    if ! grep -qE '^# .' < <(printf '%s\n' "$first"); then
       fail C6 "references/$f: first line is not '# Title'"
       continue
     fi
     second="$(printf '%s\n' "$body" | sed -n '2p')"
-    if ! printf '%s\n' "$second" | grep -qE '^[[:space:]]*$'; then
+    if ! grep -qE '^[[:space:]]*$' < <(printf '%s\n' "$second"); then
       fail C6 "references/$f: no blank line after the '# Title'"
       continue
     fi
@@ -170,9 +170,9 @@ for skill in "${SKILLS[@]}"; do
     fi
     while IFS= read -r m; do
       [ -n "$m" ] || continue
-      if is_same_skill "$m" && ! printf '%s' "$skill_named" | grep -qxF "${m##*/}"; then
+      if is_same_skill "$m" && ! grep -qxF "${m##*/}" < <(printf '%s' "$skill_named"); then
         fail C8 "references/$f chains to same-skill $m, which SKILL.md does not name"
-      elif is_same_skill "$m" && printf '%s\n' "$entries" | grep -qxF "${m##*/}"; then
+      elif is_same_skill "$m" && grep -qxF "${m##*/}" < <(printf '%s\n' "$entries"); then
         fail C8 "references/$f chains to same-skill $m, itself a moved (registered) file"
       fi
     done < <(printf '%s\n' "$body" | grep -oE "$PTR" | sort -u)

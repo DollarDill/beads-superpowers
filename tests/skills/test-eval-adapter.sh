@@ -150,7 +150,7 @@ for spec in 'promptMarkdown|del d["cases"][0]["promptMarkdown"]' \
   mutate "$IN" "$T/data/missing.json" "$stmt"
   O="$T/out-missing-$key"
   run "$O" "$T/data/missing.json" --trace-root "$T/data/traces"
-  if [ "$rc" -eq 2 ] && printf '%s' "$err" | grep -q "$key" && [ ! -e "$O" ] && no_tmp_left "$O"; then
+  if [ "$rc" -eq 2 ] && grep -q "$key" < <(printf '%s' "$err") && [ ! -e "$O" ] && no_tmp_left "$O"; then
     ok "missing $key: exit 2, named, no out left"
   else bad "missing $key: rc=$rc exists=$([ -e "$O" ] && echo y || echo n) err=$err"; fi
 done
@@ -170,7 +170,7 @@ outside_case() {  # label tracePath trace-root
   run "$O" "$T/data/$label.json" --trace-root "$troot"
   local s; s="$(status_of "$O" with_skill 1 2>/dev/null)"
   if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
-     && ! grep -rq ADAPTER-FIXTURE-OUTSIDE-MARKER "$O" && printf '%s' "$err" | grep -q "$4"; then
+     && ! grep -rq ADAPTER-FIXTURE-OUTSIDE-MARKER "$O" && grep -q "$4" < <(printf '%s' "$err"); then
     ok "$label: unchecked, not copied, stderr names the path"
   else bad "$label: rc=$rc status=$s err=$err"; fi
 }
@@ -204,7 +204,7 @@ for m in 775 757; do
   run "$O" "$T/data/shape.json"
   s="$(status_of "$O" with_skill 1 2>/dev/null)"
   if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
-     && printf '%s' "$err" | grep -q "$SHAPE/out/trace.jsonl"; then
+     && grep -q "$SHAPE/out/trace.jsonl" < <(printf '%s' "$err"); then
     ok "temp shape with out/ mode $m: unchecked, not copied"
   else bad "temp shape out/ mode $m: rc=$rc status=$s err=$err"; fi
 done
@@ -216,7 +216,7 @@ O="$T/out-shape-hardlink"
 run "$O" "$T/data/shape.json"
 s="$(status_of "$O" with_skill 1 2>/dev/null)"
 if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
-   && printf '%s' "$err" | grep -q "$SHAPE/out/trace.jsonl"; then
+   && grep -q "$SHAPE/out/trace.jsonl" < <(printf '%s' "$err"); then
   ok "temp shape trace with nlink 2: unchecked, not copied"
 else bad "temp shape hard link: rc=$rc status=$s err=$err"; fi
 rm -f "$SHAPE/shape-hardlink"
@@ -243,7 +243,7 @@ inside_unchecked() {  # label tracePath
   wait "$pid"; rc=$?; err="$(cat "$T/$label.err")"
   s="$(status_of "$O" with_skill 1 2>/dev/null)"
   if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
-     && [ "$(status_of "$O" with_skill 2 2>/dev/null)" = clean ] && printf '%s' "$err" | grep -q "$tp"; then
+     && [ "$(status_of "$O" with_skill 2 2>/dev/null)" = clean ] && grep -q "$tp" < <(printf '%s' "$err"); then
     ok "$label: unchecked, not copied, the rest converted, stderr names the path"
   else bad "$label: rc=$rc status=$s err=$err"; fi
 }
@@ -287,7 +287,7 @@ for m in 775 757; do   # the trace root itself
   run "$O" "$IN" --trace-root "$T/data/traces"
   s="$(status_of "$O" with_skill 1 2>/dev/null)"
   if [ "$rc" -eq 0 ] && [ "$s" = unchecked ] && [ ! -e "$O/iteration-1/pressure-not-permission/with_skill/run-1/outputs/trace.jsonl" ] \
-     && printf '%s' "$err" | grep -q "traces/leak-args/trace.jsonl"; then
+     && grep -q "traces/leak-args/trace.jsonl" < <(printf '%s' "$err"); then
     ok "trace root mode $m: unchecked, not copied"
   else bad "trace root mode $m: rc=$rc status=$s err=$err"; fi
 done
@@ -296,7 +296,7 @@ chmod 755 "$T/data/traces"
 # ── 6. <out> already exists → refused (exit 1), untouched ───────────────────
 echo keep > "$O1/sentinel"
 run "$O1" "$IN" --trace-root "$T/data/traces"
-if [ "$rc" -eq 1 ] && [ -f "$O1/sentinel" ] && no_tmp_left "$O1" && printf '%s' "$err" | grep -q 'exists'; then
+if [ "$rc" -eq 1 ] && [ -f "$O1/sentinel" ] && no_tmp_left "$O1" && grep -q 'exists' < <(printf '%s' "$err"); then
   ok "existing out refused, left untouched"; else bad "existing out: rc=$rc err=$err"; fi
 
 # ── 7. Default out: <input dir>/skill-creator/ ──────────────────────────────

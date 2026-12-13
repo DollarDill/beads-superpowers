@@ -59,7 +59,7 @@ plant() {
 markers() { # prints the markers left, sorted, and clears them
   local m s=""
   for m in "$MK"/*; do [ -e "$m" ] && s="$s ${m##*/}"; done
-  rm -f "$MK"/*
+  rm -f "${MK:?}"/*
   printf '%s' "$s"
 }
 
