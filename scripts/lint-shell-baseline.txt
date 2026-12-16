@@ -72,7 +72,7 @@ tests/hooks/test-kb-retrieval-contract.sh:41:SC2337
 tests/hooks/test-kb-retrieval-contract.sh:47:SC2337
 tests/hooks/test-matcher-validity.sh:10:SC2337
 tests/hooks/test-path-case-e2e.sh:67:SC2115
-tests/hooks/test-path-containment.sh:64:SC2115
+tests/hooks/test-path-containment.sh:62:SC2115
 tests/hooks/test-session-start-warnings.sh:16:SC2337
 tests/hooks/test-session-start-warnings.sh:24:SC2337
 tests/hooks/test-session-start-warnings.sh:31:SC2337
