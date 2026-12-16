@@ -25,7 +25,7 @@ shape HARNESS="all":
 
 # Guard-the-guards: mutations that must FAIL (added in Task 7)
 selftest:
-    bash tests/install-shape/selftest.sh
+    bash tests/selftest.sh
     bash tests/manifests/selftest.sh
     bash tests/skills/selftest-doctrine-floor.sh
     bash tests/skills/selftest-skill-size.sh

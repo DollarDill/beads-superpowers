@@ -10,7 +10,7 @@
 #   * Per-site FRAGMENT (KB read-depth) and KERNELS — only a fixed sentence / per-skill line
 #     is shared, so signature-presence (`grep -qF`) is the correct check (the fragment IS the
 #     whole shared unit; kernels are per-site by design).
-# Any missing/divergent copy is DRIFT. Guard-the-guards: tests/install-shape/selftest.sh
+# Any missing/divergent copy is DRIFT. Guard-the-guards: tests/selftest.sh
 # (Mutations 13-16); CB-6, CB-7 and CB-8 are covered by this script's own --self-test (no
 # selftest.sh mutation).
 #
