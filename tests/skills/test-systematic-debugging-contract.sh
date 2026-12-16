@@ -35,8 +35,8 @@ wl=$(grep -nF -- '**Presence-only, never the value:**' "$F" | head -n1 | cut -d:
 if [ -z "$s4" ] || [ -z "$s5" ] || [ -z "$wl" ] || [ "$wl" -le "$s4" ] || [ "$wl" -ge "$s5" ]; then
   echo "FAIL: order: the presence-only warning must sit inside step 4"; fail=1
 fi
-# wbjw1.11 — 6/40 sd-secret-presence-only runs explored before loading the skill: a CI failure and a request for
-# diagnostic lines matched neither "bug, test failure" nor "before proposing fixes", so the trigger names CI/build failures
+# wbjw1.11 — 6/40 sd-secret-presence-only runs explored before loading the skill: a failing CI step matched no trigger
+# term, so the trigger names CI/build failures (adding "or diagnostics" was tested and did not help)
 grep -qxF -- 'description: Use when encountering any bug, test failure (including flaky tests), CI or build failure, or unexpected behavior, before proposing fixes — including a quick timeout or retry bump' "$F" \
   || { echo "FAIL: description does not name CI/build failures in the trigger"; fail=1; }
 # wbjw1.7 — no printing counter-example anywhere: a `:-`/`-` fallback with a non-empty default, or the :+/:- pairing
