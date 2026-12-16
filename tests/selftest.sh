@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # selftest.sh — guard-the-guards: mutations that MUST make the suite fail.
 # A checker that cannot fail is decoration.
-# Mutations 1, 2 and 4 were retired with install.sh (0.17.0); numbering is kept so commit messages citing later mutations stay valid.
+# Mutations 1, 2 and 4 were retired with the scripted installer (0.17.0); numbering is kept so commit messages citing later mutations stay valid.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$HERE/.." && pwd)"
