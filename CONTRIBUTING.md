@@ -29,13 +29,13 @@ git switch -c feat/my-improvement
 
 ## Tests
 
-Run `just check` before opening a PR that touches harness plumbing (hooks/, install.sh, manifests, .opencode/). Guards SKIP visibly when an optional tool (shellcheck, node, docker) isn't installed — that's fine.
+Run `just check` before opening a PR that touches harness plumbing (hooks/, manifests, .opencode/). Guards SKIP visibly when an optional tool (shellcheck, node, docker) isn't installed — that's fine.
 
 ```bash
-just check      # deterministic set: guards + hooks + manifests + contracts + install-shape
+just check      # deterministic set: guards + hooks + manifests + contracts
 just lint       # shellcheck gate over tracked .sh
 just selftest   # guard-the-guards: mutations that must fail
-just docker     # installer E2E (requires docker or podman, slow)
+just shells     # launcher containment under several shells (requires docker or podman)
 ```
 
 ## Before you open a PR
