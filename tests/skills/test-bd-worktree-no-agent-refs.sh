@@ -13,7 +13,6 @@ SURFACES=(
   "hooks/session-start"
   "example-workflow/agents/yegge.md"
   "hooks/hooks.json"
-  "hooks/codex-hooks.json"
   ".opencode/plugins/beads-superpowers.js"
   ".kimi-plugin/plugin.json"
 )

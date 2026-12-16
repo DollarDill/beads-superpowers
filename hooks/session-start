@@ -449,7 +449,7 @@ if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
             break
         fi
     done
-elif [ "$BSP_EMIT_PLAIN" != "1" ] && [ -z "${CODEX_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ] \
+elif [ "$BSP_EMIT_PLAIN" != "1" ] && [ -z "${COPILOT_CLI:-}" ] \
      && { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ]; }; then
     # CLAUDE_PROJECT_DIR: the hook's CWD is not guaranteed to be the project root.
     for settings_file in \
@@ -525,7 +525,7 @@ ${bsp_homebd_note}"
 fi
 
 # Output context injection.
-# --emit-plain: raw text, no JSON envelope (consumed by OpenCode plugin / install.sh shims).
+# --emit-plain: raw text, no JSON envelope (consumed by the OpenCode and Hermes plugins).
 # Cursor hooks expect additional_context (snake_case).
 # Claude Code hooks expect hookSpecificOutput.additionalContext (nested).
 # CLAUDE_PROJECT_DIR covers settings.json-registered hooks (Claude Code sets it
@@ -553,7 +553,7 @@ if [ "$BSP_EMIT_PLAIN" = "1" ]; then
 elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   printf -v bsp_json '{\n  "additional_context": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
   emit_json "$bsp_json"
-elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CODEX_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ]; } && [ -z "${COPILOT_CLI:-}" ]; then
+elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ]; } && [ -z "${COPILOT_CLI:-}" ]; then
   printf -v bsp_json '{\n'
   if [ "$bd_own_hook" = "claude" ]; then
     printf -v bsp_msg '  "systemMessage": "%s",\n' "$(escape_for_json "notice: bd's own SessionStart hook (bd prime) is also registered, so beads context is injected twice. To keep only the plugin's curated context, run: bd setup claude --remove (add --global if it is in ~/.claude)")"
