@@ -198,11 +198,16 @@ for p in skills scripts evals; do
     die2 "the snapshot of $REF holds a symlink at or under $p/ on disk; the snapshot steps would follow it outside the snapshot. Refusing."
   fi
 done
-# Every entry plugin eval could discover as an eval dir at <ref>: named evals in
-# any letter case, at any depth, a dir or a symlink (5v8y3). find does not
-# follow symlinks, so nothing outside the snapshot is reached.
+# Delete every entry named evals in the snapshot, in any letter case, at any
+# depth, a dir or a symlink (5v8y3): the eval dirs plugin eval would discover by
+# name. find does not follow symlinks, so nothing outside the snapshot is reached.
+# Not covered: an evals tree reached through a symlinked dir with another name, or
+# a manifest that points plugin eval elsewhere; <ref> must be trusted (Usage).
+# A find that fails part-way may have missed one, so it stops the run.
+find "$PLUGIN" -iname evals \( -type d -o -type l \) -prune -print0 > "$SNAP/evals.list" \
+  || die1 "cannot list the evals entries in the snapshot"
 while IFS= read -r -d '' d; do rm -rf "$d" || die1 "cannot delete ${d#"$PLUGIN"/} from the snapshot"; done \
-  < <(find "$PLUGIN" -iname evals \( -type d -o -type l \) -prune -print0)
+  < "$SNAP/evals.list"
 if [ ! -d "$PLUGIN/skills/$SKILL" ]; then
   echo "evalbase: note: skills/$SKILL does not exist at $SHORT; the old side runs without it"
 fi

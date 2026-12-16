@@ -507,13 +507,13 @@ done
 # uses, so skill text in a nested dir named evals still fails it. Controls: the
 # unmutated copy passes, and the same text in the top-level evals/ passes.
 SB19=$(mktemp -d)
-DG19="$SB19/skills/diagnosing-superpowers"
+DG19="$SB19/a\\b/skills/diagnosing-superpowers"   # a \ in the path: awk -v would mangle it
 # shellcheck disable=SC2317,SC2329  # invoked indirectly, as a command word of expect_*
-dg_contract() { bash "$SB19/tests/skills/test-diagnosing-superpowers-contract.sh"; }
-if ! mkdir -p "$SB19/skills" "$SB19/tests/skills" \
-   || ! cp -Rf "$REPO_ROOT/skills/diagnosing-superpowers" "$SB19/skills/" \
+dg_contract() { bash "$SB19/a\\b/tests/skills/test-diagnosing-superpowers-contract.sh"; }
+if ! mkdir -p "$SB19/a\\b/skills" "$SB19/a\\b/tests/skills" \
+   || ! cp -Rf "$REPO_ROOT/skills/diagnosing-superpowers" "$SB19/a\\b/skills/" \
    || ! cp -f "$REPO_ROOT/tests/skills/test-diagnosing-superpowers-contract.sh" \
-        "$REPO_ROOT/tests/skills/diagnosing-superpowers-approved-commands.txt" "$SB19/tests/skills/"; then
+        "$REPO_ROOT/tests/skills/diagnosing-superpowers-approved-commands.txt" "$SB19/a\\b/tests/skills/"; then
   echo "SELFTEST FAIL: mutation-19 setup copy failed (rig broken, not a caught mutation)"; rc=1
 else
   expect_green "diagnosing contract: unmutated copy (control)" dg_contract
@@ -521,6 +521,16 @@ else
     expect_green "diagnosing contract: skill text in the top-level evals/ is exempt (control)" dg_contract
   else echo "SELFTEST FAIL: mutation-19 top-level plant failed (rig broken)"; rc=1; fi
   rm -f "$DG19/evals/zz-note.md"
+  # grep reports a match in a binary file as "Binary file <path> matches", which
+  # the evals/ filter must drop too (as --exclude-dir=evals once did).
+  if printf 'Ask the user first.\0\n' > "$DG19/evals/zz-note.bin"; then
+    expect_green "diagnosing contract: a binary fixture in the top-level evals/ is exempt (control)" dg_contract
+  else echo "SELFTEST FAIL: mutation-19 binary plant failed (rig broken)"; rc=1; fi
+  rm -f "$DG19/evals/zz-note.bin"
+  if mkdir -p "$DG19/references/evals" && printf 'Ask the user first.\0\n' > "$DG19/references/evals/zz-note.bin"; then
+    expect_red "diagnosing contract: a binary file in a nested evals/ dir" dg_contract
+  else echo "SELFTEST FAIL: mutation-19 nested binary plant failed (rig broken)"; rc=1; fi
+  rm -f "$DG19/references/evals/zz-note.bin"
   if mkdir -p "$DG19/references/evals" && echo 'Ask the user first.' > "$DG19/references/evals/zz-note.md"; then
     expect_red "diagnosing contract: skill text in a nested evals/ dir" dg_contract
   else echo "SELFTEST FAIL: mutation-19 nested plant failed (rig broken)"; rc=1; fi

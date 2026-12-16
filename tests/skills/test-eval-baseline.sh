@@ -457,6 +457,23 @@ if [ "$rc" -eq 0 ] && [ "$(claude_calls)" = 2 ] && [ -f "$T/victim-v6/c/prompt.m
 else bad "symlinked lib/evals: rc=$rc claude-calls=$(claude_calls) target=$([ -f "$T/victim-v6/c/prompt.md" ] && echo intact || echo GONE)"
   sed 's/^/     /' "$LOG/tree.1" 2>/dev/null; printf '%s\n' "$out" | sed 's/^/     /'; fi
 rm -rf "$FIX/evals/results"
+# A find that errors part-way through the evals sweep (an unreadable subdir, say)
+# may have left an evals dir in the snapshot: evalbase must stop before any run.
+mkdir -p "$T/findbin"
+REALFIND="$(command -v find)"
+cat > "$T/findbin/find" <<EOF
+#!/usr/bin/env bash
+"$REALFIND" "\$@"; s=\$?
+case " \$* " in *" -iname evals "*) exit 1 ;; esac
+exit "\$s"
+EOF
+chmod +x "$T/findbin/find"
+rm -f "$LOG"/argv.* "$LOG"/cwd.* "$LOG"/tree.*
+out="$(cd "$T" && PATH="$T/findbin:$BIN:$PATH" STUB_LOG="$LOG" bash "$SCRIPT" base x c1 2>&1)"; rc=$?
+if [ "$rc" -eq 1 ] && [ "$(claude_calls)" = 0 ] && grep -q 'cannot list the evals entries' <<< "$out"; then
+  ok "find failing during the evals sweep: exit 1 before any eval"
+else bad "find failing during the evals sweep: rc=$rc claude-calls=$(claude_calls)"; printf '%s\n' "$out" | sed 's/^/     /'; fi
+rm -rf "$FIX/evals/results"
 
 # ── 9. I1: the working-tree plugin root must hold no other checkout ─────────
 mkdir -p "$FIX/.worktrees/other"
@@ -479,6 +496,21 @@ sys.exit(0 if body.isascii() else 1)
 PY
 then ok "classify(): Python body is ASCII (invisible characters escaped)"
 else bad "classify(): Python body holds non-ASCII bytes; use \\uXXXX escapes"; fi
+# The escaped class must match JavaScript's \s on every BMP code point: the
+# fixtures above cover only tab, space, CR/LF, the BOM and NBSP.
+if command -v node >/dev/null 2>&1; then
+  py_ws="$(python3 -I - "$SCRIPT" <<'PY'
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+body = s[s.index("classify() {"):]
+cls = re.compile(eval(re.search(r'^ws = (r"[^"\n]*")', body, re.M).group(1)))
+print(" ".join("%x" % c for c in range(0x10000) if cls.fullmatch(chr(c))))
+PY
+)"
+  js_ws="$(node -e 'const o=[];for(let c=0;c<0x10000;c++)if(/^\s$/.test(String.fromCharCode(c)))o.push(c.toString(16));console.log(o.join(" "))')"
+  if [ -n "$py_ws" ] && [ "$py_ws" = "$js_ws" ]; then ok "classify(): whitespace class matches node's /\\s/ on every BMP code point"
+  else bad "classify(): whitespace class differs from node's /\\s/ (python: ${py_ws:-none}; node: $js_ws)"; fi
+else echo "SKIP classify() whitespace cross-check: node not found"; fi
 
 if [ "$fails" -eq 0 ]; then echo "test-eval-baseline: all checks passed"; exit 0; fi
 echo "test-eval-baseline: $fails check(s) failed"; exit 1

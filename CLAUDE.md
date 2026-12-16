@@ -263,7 +263,9 @@ inside, never from the main checkout root: plugin eval picks up every `evals` di
 Add `--json <path>` and run `bash scripts/check-eval-discovery.sh <path>` after it: an unfiltered run must find exactly
 the tracked cases, a filtered run at least one. A whole suite split across runs (Write/Edit cases need their own run, and
 `--tag`s only OR together) is checked with `--union <path>...`: each run must find at least one case, no case may be
-found by two runs, and together they must find exactly the tracked cases. `scripts/eval-to-skill-creator.py` turns the result into skill-creator's
+found by two runs, and together they must find exactly the tracked cases. The Write/Edit run passes a `--tag` for each
+write-marker tag; the other run passes a `--tag` for each tag that no Write/Edit case carries (`no-grant`,
+`<prefix>-no-grant`, `<prefix>-core`, `us-agent`, …), and `--union` catches a wrong selection. `scripts/eval-to-skill-creator.py` turns the result into skill-creator's
 viewer layout (see "Iterating on a skill"); it refuses an existing `--out`.
 
 `just evalbase <ref> <skill> [case-glob]` (`scripts/eval-baseline.sh`) runs one skill's cases against a `git archive`

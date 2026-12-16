@@ -18,7 +18,7 @@ pin() {
   fi
 }
 # absent <file-or-dir> <ERE> [-i] — the target must exist and match nowhere but skills/<skill>/evals/ (eval fixtures), the walker's scope:
-drop_evals() { awk -v p="$ROOT/skills/" 'index($0, p) == 1 && substr($0, length(p) + 1) ~ /^[^\/:]+\/evals\// { next } { print }'; }
+drop_evals() { P="$ROOT/skills/" awk '{ s = $0; sub(/^Binary file /, "", s); p = ENVIRON["P"] } index(s, p) == 1 && substr(s, length(p) + 1) ~ /^[^\/:]+\/evals\// { next } { print }'; }
 absent() {
   local target="$1" re="$2" hits
   if [ ! -e "$target" ]; then
