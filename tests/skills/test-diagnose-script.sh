@@ -50,6 +50,15 @@ grep -q 'ls-remote git+ssh://example-beads' git.log || { echo "FAIL: diagnose di
 grep -q "WARNING" < <(echo "$out") || { echo "FAIL: no WARNING for dolt refs on git origin"; exit 1; }
 grep -q "ADR-0057" < <(echo "$out") || { echo "FAIL: WARNING missing ADR-0057 reference"; exit 1; }
 
+# sh row: macOS /bin/sh is bash in POSIX mode, which rejects process substitution.
+# The script must still run to the end under it and keep the origin WARNING.
+if sh -c '[ -n "${BASH_VERSION:-}" ]' 2>/dev/null; then
+  outsh=$(PATH="$TMP/bin:$PATH" sh "$SCRIPT" 2>&1) || { echo "FAIL: diagnose.sh exits non-zero under sh: $outsh"; exit 1; }
+  grep -q "ADR-0057" < <(echo "$outsh") || { echo "FAIL: sh run lost the origin dolt-refs WARNING"; exit 1; }
+else
+  echo "SKIP: sh is not bash in POSIX mode - diagnose.sh sh row not run"
+fi
+
 # bd absent: visible UNAVAILABLE, still exits 0
 # reset config.yaml so this scenario (no PATH stub) doesn't drive a real git
 # network call against the fake sync.remote host from the block above.
