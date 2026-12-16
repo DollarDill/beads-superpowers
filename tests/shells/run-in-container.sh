@@ -13,8 +13,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Packages come from the live v3.22 repo, so they can move; the run prints the versions it used.
 IMAGE="alpine:3.22.8@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f"
 
-# shellcheck source=tests/installer/runtime-detect.sh
-source "$REPO_ROOT/tests/installer/runtime-detect.sh"
+# shellcheck source=tests/shells/runtime-detect.sh
+source "$REPO_ROOT/tests/shells/runtime-detect.sh"
 RUNTIME=$(select_runtime) || exit 1
 RUN_OPTS=()
 if [ "$RUNTIME" = "podman" ]; then

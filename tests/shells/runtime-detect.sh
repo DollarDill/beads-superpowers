@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# runtime-detect.sh — container-runtime selection for the installer E2E harness.
+# runtime-detect.sh — container-runtime selection for the `just shells` harness.
 # Sourceable: defines select_runtime with a strict I/O contract so that
 # `RUNTIME=$(select_runtime)` captures ONLY the runtime name.
 #   stdout : chosen runtime name (docker|podman), nothing else

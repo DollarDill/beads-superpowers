@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# tests/installer/test-select-runtime.sh — unit test for select_runtime (no container).
-# run: bash tests/installer/test-select-runtime.sh
+# tests/shells/test-select-runtime.sh — unit test for select_runtime (no container).
+# run: bash tests/shells/test-select-runtime.sh
 set -euo pipefail
 LIB="$(cd "$(dirname "$0")" && pwd)/runtime-detect.sh"
 [ -f "$LIB" ] || { echo "FAIL: runtime-detect.sh missing"; exit 1; }
-# shellcheck source=tests/installer/runtime-detect.sh
+# shellcheck source=tests/shells/runtime-detect.sh
 source "$LIB"
 unset CONTAINER_RUNTIME  # hermetic: auto-detect cases must not see the caller's env
 
