@@ -25,9 +25,9 @@ another harness, install beads-superpowers separately for each one.
 
 ## Migrating from the installer copy-mode (pre-0.12)
 
-Earlier releases installed OpenCode support by copying files. If you used
-`install.sh` before 0.12, remove the old copies to avoid double injection
-once the git plugin is active:
+Earlier releases installed OpenCode support by copying files. If you used the
+old scripted installer before 0.12, remove the old copies to avoid double
+injection once the git plugin is active:
 
 ```bash
 rm -f ~/.config/opencode/plugins/beads-superpowers-plugin.ts
@@ -35,12 +35,11 @@ rm -f ~/.config/opencode/hooks/session-start
 ```
 
 For the copied skills (superseded by the plugin's auto-registered skills), run
-`install.sh --uninstall` — it removes exactly the set a prior install copied.
-Note its scope: `--uninstall` is a full multi-harness teardown — it also
-removes the Claude Code and Codex skills, hooks, and agents it installed, so
-reinstall for those harnesses afterward if you still use them.
-Avoid deleting from `~/.config/opencode/skills/` by hand: you risk removing
-skills you authored yourself.
+the read-only listing in
+[Moving off the scripted installer](https://algocents.com/beads-superpowers/getting-started/#moving-off-the-scripted-installer):
+it checks `~/.config/opencode/skills/` too and marks each folder `ours` or
+`not ours`. Delete only the folders it marks `ours`. Never delete from that
+folder by name alone: you may have skills of your own with the same names.
 
 ## Usage
 

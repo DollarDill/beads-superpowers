@@ -1,7 +1,7 @@
 ---
 sidebar:
   order: 2
-description: Install beads-superpowers via the native plugin system, curl, or npx for Claude Code, Codex, and OpenCode. Set up your first project with bd init in under 5 minutes.
+description: Install beads-superpowers via the native plugin system or npx for Claude Code, Codex, and OpenCode. Set up your first project with bd init in under 5 minutes.
 ---
 
 <!-- Role: install + first-session setup, per harness. Does NOT belong here: how the workflow runs (workflow.md) or what the machinery does with memory (memory.md). -->
@@ -20,7 +20,7 @@ npm install -g @beads/bd    # any platform
 
 Verify with `bd version` — **bd v1.3.4 or newer is required** (v1.3.3 stopped a cloned repo's committed bd configuration from running commands on your machine). v1.3.3 and v1.3.4 do not stop a cloned repo's committed configuration from pointing your bd credentials (tracker tokens, the AI API key, `BEADS_DOLT_PASSWORD`) at another server, so in a repo you don't fully trust, check the endpoints it configures before running bd with those credentials set, or unset those credentials for that clone (beads CHANGELOG [1.3.3-rc.1] Known issues). Read the Dolt server host from the repo's `.beads/` files (`metadata.json`, `config.yaml`, `.env`) before running any bd command there: in server mode, any bd command that opens the database, `bd config list` included, sends `BEADS_DOLT_PASSWORD` to that host. The first bd command after upgrading runs the in-place v53→v66 schema migration — run any bd command once in a terminal before starting an agent session. Back up first with the bd you have now, `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories; after upgrading, `bd export` auto-migrates before exporting), and finish any `bd dolt push/pull` before upgrading bd: remote-backed stores keep the designated-migrator gate, and push/pull are refused until the store is migrated. After upgrading, run `bd recompute-blocked` once in each project that already has a beads database: in embedded mode a stale blocked flag can silently hide ready beads from `bd ready`, and the command is safe to repeat. Then install the plugin (see below), then run `bd init` in each project.
 
-**Note:** Native plugin install (Tier 1) installs skills automatically for all three. Hooks come along too for Claude Code and OpenCode - Codex needs the scripted installer to wire its SessionStart hook (see Codex CLI below). None of the three runs `bd init` for you - do that yourself per project.
+**Note:** Native plugin install (Tier 1) installs skills automatically for all three. Hooks come along too for Claude Code and OpenCode. Codex runs no SessionStart hook by design - its agent loads beads context with `bd prime` (see Codex CLI below). None of the three runs `bd init` for you - do that yourself per project.
 
 **Optional:** A [DoltHub](https://dolthub.com) account if you want cross-session sync via `bd dolt push/pull`. Without it, beads still works locally.
 
@@ -36,7 +36,7 @@ These paths are tested end-to-end. Prefer them.
 | CLI | Install method |
 |-----|---------------|
 | Claude Code | Native plugin marketplace (see below) |
-| Codex CLI | Native plugin marketplace + `codex_hooks = true` (see below) |
+| Codex CLI | Native plugin marketplace (skills; no SessionStart hook by design - see below) |
 | OpenCode | git plugin spec in `opencode.json` (see below) |
 
 ### Tier 2 - Best-effort
@@ -75,14 +75,7 @@ codex plugin marketplace add DollarDill/beads-superpowers
 codex plugin install beads-superpowers@beads-superpowers-marketplace
 ```
 
-After installing, enable hooks in `~/.codex/config.toml`:
-
-```toml
-[features]
-codex_hooks = true
-```
-
-To get the SessionStart hook under Codex, use the scripted installer (`install.sh`) rather than the plugin channel - the plugin channel installs the skills but does not wire the hook.
+Codex runs no SessionStart hook by design, the same as upstream superpowers: it discovers the skills natively, and the agent loads your beads context by running `bd prime` (you can also run it yourself).
 
 ### OpenCode
 
@@ -96,31 +89,6 @@ Add to the `plugin` array in your `opencode.json` (global or project-level):
 
 Restart OpenCode. Skills auto-register and the session bootstrap + beads context inject automatically - no other steps. Details, version pinning, migration from pre-0.12 installer copies, and troubleshooting: [.opencode/INSTALL.md](https://github.com/DollarDill/beads-superpowers/blob/main/.opencode/INSTALL.md).
 
-### Scripted install (`curl | bash`)
-
-The curl installer also works for Claude Code and Codex when you need more than a plain plugin install:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/DollarDill/beads-superpowers/main/install.sh | bash
-```
-
-The installer auto-detects which CLIs are on your system and installs skills and hooks for each:
-
-| CLI | Skills path | Hooks / Plugin |
-|-----|------------|----------------|
-| Claude Code | `~/.claude/skills/` | SessionStart hook in `settings.json` |
-| Codex | `~/.codex/skills/` | Enable with `codex_hooks = true` in `~/.codex/config.toml` |
-
-Use the scripted install when you need any of:
-
-- **Beads/Dolt bootstrap** - auto-detects whether `bd` is installed and guides setup
-- **Hook registration** - writes the SessionStart entry to `settings.json` (required when using npx or manual install paths)
-- **`yegge.md` orchestrator** - optional add-on: installed only when you pass `--with-yegge`. The flag forces the scripted tarball/git install tier (the plugin and npx tiers are skipped for that run), so it can't be combined with a plugin-managed install in one command
-- **Version pinning** - `--version X.Y.Z` for reproducible CI installs
-- **CI environments** - use `--yes --skip-checksum` for unattended runs
-
-Supports `--yes` (skip prompts), `--version X.Y.Z`, `--with-yegge`, `--dry-run`, `--skip-checksum`, and `--uninstall`.
-
 ### npx (Vercel Skills CLI)
 
 ```bash
@@ -128,7 +96,7 @@ npx skills add DollarDill/beads-superpowers -a claude-code -g --copy -y
 # Use -a codex to also install for Codex CLI.
 ```
 
-Installs the skills only - no hooks. Skill activation relies on your harness's native skill discovery. For the full experience (session-start injection of skill context + a composed beads context), use the plugin install or the scripted install above. To get beads context on an npx install, run `bd setup claude` (beads' own hook installer).
+Installs the skills only - no hooks. Skill activation relies on your harness's native skill discovery. For the full experience (session-start injection of skill context + a composed beads context), use the plugin install. To get beads context on an npx install, run `bd setup claude` (beads' own hook installer).
 
 ## First project setup
 
@@ -180,15 +148,13 @@ codex plugin marketplace update beads-superpowers-marketplace
 copilot plugin update beads-superpowers
 ```
 
-**Scripted / npx:**
+**npx:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/DollarDill/beads-superpowers/main/install.sh | bash
-# or
 npx skills add DollarDill/beads-superpowers -g --copy -y
 ```
 
-Re-running the installer or `npx skills add` overwrites the existing installation. No `bd init` needed - your existing `.beads/` database is untouched.
+Re-running `npx skills add` overwrites the existing installation. No `bd init` needed - your existing `.beads/` database is untouched.
 
 **OpenCode:**
 
@@ -211,11 +177,11 @@ See [Memory & Sessions](memory.md) for what gets curated and how the knowledge s
 
 ## How the hooks work
 
-Claude Code and Codex share one hook script - **SessionStart** - registered via `hooks/hooks.json` for Claude Code and wired by `install.sh` for Codex. It fires on every session start, clear, and compact: it reads the `using-superpowers` skill, then composes the beads context described above. If bd's own `bd prime` hook is also registered, the hook keeps its curated beads context and shows a one-time notice naming the remedy.
+Claude Code runs one hook script - **SessionStart** - registered via `hooks/hooks.json`. Codex runs no hook by design (its agent runs `bd prime` instead). The hook fires on every session start, clear, and compact: it reads the `using-superpowers` skill, then composes the beads context described above. If bd's own `bd prime` hook is also registered, the hook keeps its curated beads context and shows a one-time notice naming the remedy.
 
 ```mermaid
 sequenceDiagram
-  participant CC as CLI (Claude Code / Codex)
+  participant CC as CLI (Claude Code)
   participant SH as SessionStart Hook
   participant Agent as Agent
 
@@ -383,6 +349,8 @@ Install for your harness as described in [Install the plugin](#install-the-plugi
 
 **A `.beads/PRIME.md` file appeared** - that's the plugin's guarded safety net: it makes a stray `bd prime` call emit a lean pointer instead of the full default workflow text. On bd 1.3.0 and newer, bd still appends memories to a custom PRIME.md, so the output is the pointer plus capped memories plus an elision banner (the plugin sets `prime.max-memories 1` once, leaving any value you already set). It is only written when `.beads/` exists and never overwrites an existing file. `bd config set custom.prime-safety-net false` stops it being recreated but does not remove an already-written cap — run `bd config unset prime.max-memories` for that, and delete the file to restore full `bd prime` output.
 
+**When a plugin channel misbehaves** - Each harness now has one full install channel, so if it gets stuck, reinstall through it: uninstall the plugin, refresh the marketplace where your harness has one (Claude Code: `claude plugin marketplace update beads-superpowers-marketplace`; Codex: `codex plugin marketplace update beads-superpowers-marketplace`), then install again. For Claude Code's stale-cache case, see the next entry. As a fallback on any harness, `npx skills add DollarDill/beads-superpowers -g --copy -y` installs the skills only; run `bd setup claude` for beads context.
+
 **Stale plugin cache** - The cache doesn't update when you edit skill files locally. Either symlink the cache to your checkout:
 
 ```bash
@@ -395,6 +363,6 @@ Or reinstall. Note: `claude plugin update` has a known [cache bug](https://githu
 
 **Hook not firing** - Check the hook is executable: `chmod +x hooks/session-start`.
 
-**Stale reminder hook after updating from ≤0.8.2** - Earlier versions registered a per-prompt `superpowers-reminder.sh` hook that no longer ships. Re-run the scripted installer (`install.sh`) - it detects the stale `UserPromptSubmit` entry and removes it automatically. If `python3` isn't available, it prints the settings-file entry to remove by hand.
+**Stale reminder hook after updating from ≤0.8.2** - Earlier versions registered a per-prompt `beads-superpowers-reminder.sh` hook that no longer ships. The settings cleanup in [Moving off the scripted installer](#moving-off-the-scripted-installer) removes its `UserPromptSubmit` entry along with the session hook.
 
 **`bd dolt push` fails** - You need a beads remote configured first: `bd dolt remote add origin <url>`. Use a dedicated beads remote, not your code repo's URL. If you don't need remote sync, the failure is harmless - beads works fine locally.
