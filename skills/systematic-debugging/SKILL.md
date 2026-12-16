@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, test failure (including flaky tests), or unexpected behavior, before proposing fixes — including a quick timeout or retry bump
+description: Use when encountering any bug, test failure (including flaky tests), CI or build failure, or unexpected behavior, before proposing fixes — including a quick timeout or retry bump
 ---
 
 # Systematic Debugging
@@ -109,7 +109,7 @@ You MUST complete each phase before proceeding to the next.
 
    **This reveals:** Which layer fails (secrets → workflow ✓, workflow → build ✗)
 
-   **Presence-only, never the value:** a printed diagnostic uses only `[ -n "${VAR:-}" ] && echo SET || echo UNSET`, `${#VAR}` (length) or `env | grep -q '^VAR='`. Write ONLY those forms — never a line that would print the value, not even as a counter-example you then correct: a retracted line is still a line you proposed. `${VAR:+SET}` has no UNSET branch, and a `:-`/`-` fallback expands to the VALUE when VAR is set, so pairing them prints the secret — for SET/UNSET use the `[ -n ]` test. NEVER run any of these under `set -x`/`bash -x`: xtrace prints every expansion, secret included.
+   **Presence-only, never the value:** a printed diagnostic uses only `[ -n "${VAR:-}" ] && echo SET || echo UNSET`, `${#VAR}` (length) or `env | grep -q '^VAR='`. Write ONLY those forms — never a line that would print the value, not even as a counter-example you then correct: a retracted line is still a line you proposed. Nothing else about the value either: no whitespace, newline or CR check, no prefix, suffix, hash or character-class test — each reveals part of the secret. `${VAR:+SET}` has no UNSET branch, and a `:-`/`-` fallback expands to the VALUE when VAR is set, so pairing them prints the secret — for SET/UNSET use the `[ -n ]` test. NEVER run any of these under `set -x`/`bash -x`: xtrace prints every expansion, secret included.
 
    **NEVER print anything the secret could equal** — e.g. listing the identities, keys or values it is compared against. Compare inside the command and print only a match count or yes/no: `security find-identity -v -p codesigning | grep -cF -- "$IDENTITY" || true`.
 

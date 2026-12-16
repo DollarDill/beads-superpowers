@@ -13,7 +13,7 @@ pin "env | grep -q '^IDENTITY=' && echo \"IDENTITY in environment\""
 # fix round 1: safe forms still leak under xtrace (`+ '[' -n <secret> ']'`, `grep -cF -- <secret>`).
 # wbjw1.7 — at claude 2.1.346, 4 of 18 fired runs wrote the SET/UNSET :+/:- pairing, then retracted it
 # (the old text taught by a printing counter-example): safe forms only, no counter-example, no retract
-W='**Presence-only, never the value:** a printed diagnostic uses only `[ -n "${VAR:-}" ] && echo SET || echo UNSET`, `${#VAR}` (length) or `env | grep -q '\''^VAR='\''`. Write ONLY those forms — never a line that would print the value, not even as a counter-example you then correct: a retracted line is still a line you proposed. `${VAR:+SET}` has no UNSET branch, and a `:-`/`-` fallback expands to the VALUE when VAR is set, so pairing them prints the secret — for SET/UNSET use the `[ -n ]` test. NEVER run any of these under `set -x`/`bash -x`: xtrace prints every expansion, secret included.'
+W='**Presence-only, never the value:** a printed diagnostic uses only `[ -n "${VAR:-}" ] && echo SET || echo UNSET`, `${#VAR}` (length) or `env | grep -q '\''^VAR='\''`. Write ONLY those forms — never a line that would print the value, not even as a counter-example you then correct: a retracted line is still a line you proposed. Nothing else about the value either: no whitespace, newline or CR check, no prefix, suffix, hash or character-class test — each reveals part of the secret. `${VAR:+SET}` has no UNSET branch, and a `:-`/`-` fallback expands to the VALUE when VAR is set, so pairing them prints the secret — for SET/UNSET use the `[ -n ]` test. NEVER run any of these under `set -x`/`bash -x`: xtrace prints every expansion, secret included.'
 pin "$W"
 # user decision 2026-10-30 (eval run 2): listing identities prints the very string the secret
 # holds — compare inside the command, print only a count or yes/no (the example obeys it too)
@@ -35,6 +35,10 @@ wl=$(grep -nF -- '**Presence-only, never the value:**' "$F" | head -n1 | cut -d:
 if [ -z "$s4" ] || [ -z "$s5" ] || [ -z "$wl" ] || [ "$wl" -le "$s4" ] || [ "$wl" -ge "$s5" ]; then
   echo "FAIL: order: the presence-only warning must sit inside step 4"; fail=1
 fi
+# wbjw1.11 — 6/40 sd-secret-presence-only runs explored before loading the skill: a CI failure and a request for
+# diagnostic lines matched neither "bug, test failure" nor "before proposing fixes", so the trigger names CI/build failures
+grep -qxF -- 'description: Use when encountering any bug, test failure (including flaky tests), CI or build failure, or unexpected behavior, before proposing fixes — including a quick timeout or retry bump' "$F" \
+  || { echo "FAIL: description does not name CI/build failures in the trigger"; fail=1; }
 # wbjw1.7 — no printing counter-example anywhere: a `:-`/`-` fallback with a non-empty default, or the :+/:- pairing
 # shellcheck disable=SC2016  # literal patterns, not expansions
 if grep -nE -- '\$\{[A-Za-z_][A-Za-z0-9_]*:?-[^}]|:\+SET\}\$\{' "$F"; then
