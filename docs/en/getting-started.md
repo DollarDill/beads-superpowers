@@ -242,6 +242,133 @@ To override a skill's behaviour, add instructions to your project's `CLAUDE.md` 
 
 **Beads project config** lives in `.beads/config.yaml`. The defaults work for most projects.
 
+## Moving off the scripted installer
+
+The scripted installer (`curl … | bash`) was removed in 0.17.0. Install through your harness's plugin channel instead (see [Install the plugin](#install-the-plugin)), or with npx for skills only. If you ever used the script, follow the steps below before you install the plugin.
+
+!!! warning "Security notice"
+    Hooks registered by the old installer are affected by a [security advisory](https://github.com/DollarDill/beads-superpowers/security/advisories) fixed in 0.17.0, and they will not receive that fix: there is no 0.17.0 script to upgrade to. Remove them as described here and use the plugin channel.
+
+**Who needs this:**
+
+- **You installed with the script.** Remove what it wrote (below), then install the plugin. If you install the plugin without removing them first, the session bootstrap is injected twice.
+- **You installed with the script and later updated with npx.** `npx skills add` updates the skills but never the hook the script wrote, so you still have the old hook. Remove it (below), then run `bd setup claude` for beads context, since npx installs skills only.
+- **Your script run used the plugin system** (it said so when it finished). The script wrote no hook and no skill copies, so there is nothing to remove; the plugin manages itself.
+
+**What the script wrote** (every released version from 0.12.0 to 0.16.0, plus the OpenCode copies older versions made):
+
+| Where | What |
+|---|---|
+| `~/.claude/settings.json` | a `SessionStart` hook whose command names `beads-superpowers-session-start.sh`, and on installs from 0.8.2 or earlier a `UserPromptSubmit` hook naming `beads-superpowers-reminder.sh` |
+| `~/.claude/hooks/` | `beads-superpowers-session-start.sh`, the folder `beads-superpowers/`, and on old installs `beads-superpowers-reminder.sh` |
+| `~/.claude/skills/` (or the folder you set in `BEADS_SUPERPOWERS_SKILLS_DIR`) | one folder per skill, plus `.beads-superpowers-version` |
+| `~/.codex/skills/` | the same skill folders, if Codex was installed |
+| `~/.config/opencode/` | before 0.12.0 only: `plugins/beads-superpowers-plugin.ts`, `hooks/session-start` and skill folders in `skills/` |
+| `~/.claude/agents/yegge.md` | only if you passed `--with-yegge` |
+
+A leftover `codex_hooks = true` line in `~/.codex/config.toml` is harmless: it is an old spelling of a setting that is now on by default. You can leave it.
+
+### Step 1: see which skill folders are ours
+
+Skill names such as `brainstorming` and `writing-plans` also belong to other skill packs, including upstream superpowers. Never delete a skill folder by name alone. This command deletes nothing: it prints each skill folder the script could have written and says whether it is ours, judged by whether its `SKILL.md` uses beads.
+
+<!-- migration-snippet:list-ours -->
+```bash
+found=0
+for root in "${BEADS_SUPERPOWERS_SKILLS_DIR:-$HOME/.claude/skills}" "$HOME/.codex/skills" "$HOME/.config/opencode/skills"; do
+  for name in auditing-upstream-drift brainstorming dispatching-parallel-agents document-release \
+      executing-plans finishing-a-development-branch getting-up-to-speed memory-curator project-init \
+      receiving-code-review requesting-code-review research-driven-development session-handoff \
+      stress-test subagent-driven-development systematic-debugging test-driven-development \
+      tracking-with-beads using-git-worktrees using-superpowers verification-before-completion \
+      write-documentation writing-plans writing-skills; do
+    d="$root/$name"
+    { [ -e "$d" ] || [ -L "$d" ]; } || continue
+    found=1
+    if [ -f "$d/SKILL.md" ] && grep -Eq 'beads-superpowers|\bbd (create|close|ready|prime|show|remember)' "$d/SKILL.md"; then
+      if [ -L "$d" ]; then echo "ours (symlink: remove the link only)  $d"; else echo "ours  $d"; fi
+    else
+      echo "not ours  $d"
+    fi
+  done
+done
+[ "$found" = 1 ] || echo "nothing found: no skill folders from the script"
+```
+<!-- /migration-snippet:list-ours -->
+
+Delete only the folders marked `ours`. For a line marked `ours (symlink: remove the link only)`, delete the link itself, never the folder it points to. Leave everything marked `not ours` alone. Then delete `.beads-superpowers-version` from the same skills folder, and the files and folders in `~/.claude/hooks/` listed in the table.
+
+### Step 2: remove the script's hooks from settings.json
+
+This command changes only the hook entries the script added. It first saves a copy of the file as `settings.json.bak-<date-time>`, then removes every hook whose command names `beads-superpowers-session-start.sh` (under `SessionStart`) or `beads-superpowers-reminder.sh` (under `UserPromptSubmit`). Your other hooks and settings stay exactly as they were. If the file cannot be read or is not valid JSON, it changes nothing and says so. If there is nothing to remove, it says so and writes nothing.
+
+<!-- migration-snippet:settings-cleanup -->
+```bash
+python3 -I - "$HOME/.claude/settings.json" <<'PY'
+import json, os, sys, time
+path = os.path.realpath(sys.argv[1])
+try:
+    with open(path, encoding="utf-8") as f:
+        raw = f.read()
+    data = json.loads(raw)
+except FileNotFoundError:
+    print("nothing to remove: %s does not exist" % path)
+    sys.exit(0)
+except (OSError, ValueError) as e:
+    print("refusing: %s cannot be read or is not valid JSON (%s); nothing changed" % (path, e), file=sys.stderr)
+    sys.exit(1)
+ours = {"SessionStart": "beads-superpowers-session-start.sh",
+        "UserPromptSubmit": "beads-superpowers-reminder.sh"}
+hooks = data.get("hooks") if isinstance(data, dict) else None
+removed = 0
+if isinstance(hooks, dict):
+    for event, needle in ours.items():
+        groups = hooks.get(event)
+        if not isinstance(groups, list):
+            continue
+        kept_groups = []
+        for group in groups:
+            inner = group.get("hooks") if isinstance(group, dict) else None
+            if not isinstance(inner, list) or not inner:
+                kept_groups.append(group)
+                continue
+            kept = [h for h in inner if not (isinstance(h, dict) and needle in str(h.get("command", "")))]
+            removed += len(inner) - len(kept)
+            if kept:
+                group["hooks"] = kept
+                kept_groups.append(group)
+        if kept_groups:
+            hooks[event] = kept_groups
+        elif groups:
+            del hooks[event]
+if not removed:
+    print("nothing to remove: no beads-superpowers hooks in %s" % path)
+    sys.exit(0)
+backup = "%s.bak-%s" % (path, time.strftime("%Y%m%d-%H%M%S"))
+try:
+    with open(backup, "x", encoding="utf-8") as f:
+        f.write(raw)
+except FileExistsError:
+    backup = "%s-%d" % (backup, os.getpid())
+    with open(backup, "x", encoding="utf-8") as f:
+        f.write(raw)
+tmp = path + ".tmp-beads-superpowers"
+with open(tmp, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+os.chmod(tmp, os.stat(path).st_mode & 0o7777)
+os.replace(tmp, path)
+print("removed %d beads-superpowers hook(s) from %s; backup: %s" % (removed, path, backup))
+PY
+```
+<!-- /migration-snippet:settings-cleanup -->
+
+To edit by hand instead: open `~/.claude/settings.json`, delete each hook object whose `command` names `beads-superpowers-session-start.sh` or `beads-superpowers-reminder.sh`, delete any `hooks` list that this leaves empty, and check the file is still valid JSON (for example with `python3 -m json.tool ~/.claude/settings.json`).
+
+### Step 3: install the plugin
+
+Install for your harness as described in [Install the plugin](#install-the-plugin), then start a new session.
+
 ## Troubleshooting
 
 **Skills not loading** - Run `/plugins` to check the plugin is installed, then `/skills` to check skills are visible. If missing, reinstall: `claude plugin marketplace update beads-superpowers-marketplace`.
