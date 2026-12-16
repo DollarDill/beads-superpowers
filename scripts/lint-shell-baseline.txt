@@ -1,10 +1,5 @@
 # lint-shell baseline — findings present at adoption (burn-down bead tracks removal)
 # generated with: version: 0.12.0
-install.sh:1799:SC2337
-install.sh:461:SC2336
-install.sh:532:SC2336
-install.sh:533:SC2336
-install.sh:534:SC2336
 scripts/bump-version.sh:218:SC2337
 scripts/check-convention-sync.sh:253:SC2337
 scripts/check-convention-sync.sh:268:SC2337
@@ -79,9 +74,6 @@ tests/hooks/test-session-start-warnings.sh:31:SC2337
 tests/hooks/test-session-start-warnings.sh:37:SC2337
 tests/hooks/test-session-start-warnings.sh:49:SC2337
 tests/hooks/test-session-start-warnings.sh:50:SC2337
-tests/install-shape/test-uninstall-settings.sh:331:SC2337
-tests/installer/test-installer.sh:134:SC2337
-tests/installer/test-installer.sh:259:SC2337
 tests/selftest.sh:132:SC2337
 tests/selftest.sh:390:SC2336
 tests/selftest.sh:394:SC2336

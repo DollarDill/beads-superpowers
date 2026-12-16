@@ -1,11 +1,11 @@
 # beads-superpowers check-suite — tool, not gate. Run when touching harness plumbing
-# (hooks/, install.sh, manifests, .opencode/). Skill QUALITY testing lives in
+# (hooks/, manifests, .opencode/). Skill QUALITY testing lives in
 # skills/<skill>/evals/ (`claude plugin eval` cases; release gate: `just evalgate`).
 
 default: check
 
 # Fast deterministic set (fresh-clone deps: bash + python3 + just)
-check: guards hooks manifests contracts shape
+check: guards hooks manifests contracts
 
 guards:
     bash scripts/run-guards.sh
@@ -18,10 +18,6 @@ manifests:
 
 contracts:
     bash scripts/run-contracts.sh
-
-# Install-shape suite: 12 harnesses (Tier A ×3 full artifacts, Tier B ×9 hint+manifest)
-shape HARNESS="all":
-    bash tests/install-shape/run.sh {{HARNESS}}
 
 # Guard-the-guards: mutations that must FAIL (added in Task 7)
 selftest:
@@ -54,9 +50,6 @@ lint:
 # Opt-in (extra deps)
 server:
     cd tests/brainstorm-server && npm install --no-audit --no-fund && npm test && bash windows-lifecycle.test.sh && bash teardown.test.sh
-
-docker:
-    bash tests/installer/run-tests.sh
 
 # Launcher containment rows under busybox ash, mksh, dash, bash (pinned Alpine container)
 shells:
