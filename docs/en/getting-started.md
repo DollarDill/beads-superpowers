@@ -244,7 +244,7 @@ found=0
 for root in "${BEADS_SUPERPOWERS_SKILLS_DIR:-$HOME/.claude/skills}" "$HOME/.codex/skills" "$HOME/.config/opencode/skills"; do
   for name in auditing-upstream-drift brainstorming dispatching-parallel-agents document-release \
       executing-plans finishing-a-development-branch getting-up-to-speed memory-curator project-init \
-      receiving-code-review requesting-code-review research-driven-development session-handoff \
+      receiving-code-review requesting-code-review research-driven-development session-handoff setup \
       stress-test subagent-driven-development systematic-debugging test-driven-development \
       tracking-with-beads using-git-worktrees using-superpowers verification-before-completion \
       write-documentation writing-plans writing-skills; do
@@ -310,20 +310,29 @@ if isinstance(hooks, dict):
 if not removed:
     print("nothing to remove: no beads-superpowers hooks in %s" % path)
     sys.exit(0)
+mode = os.stat(path).st_mode & 0o777   # the backup and the new file are never more open than the original
+def create_new(name):   # O_EXCL: never reuse or follow an existing file or link
+    fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    os.fchmod(fd, mode)   # exactly the original's mode, whatever the umask
+    return os.fdopen(fd, "w", encoding="utf-8")
 backup = "%s.bak-%s" % (path, time.strftime("%Y%m%d-%H%M%S"))
 try:
-    with open(backup, "x", encoding="utf-8") as f:
-        f.write(raw)
+    f = create_new(backup)
 except FileExistsError:
     backup = "%s-%d" % (backup, os.getpid())
-    with open(backup, "x", encoding="utf-8") as f:
-        f.write(raw)
-tmp = path + ".tmp-beads-superpowers"
-with open(tmp, "w", encoding="utf-8") as f:
-    json.dump(data, f, indent=2)
-    f.write("\n")
-os.chmod(tmp, os.stat(path).st_mode & 0o7777)
-os.replace(tmp, path)
+    f = create_new(backup)
+with f:
+    f.write(raw)
+tmp = "%s.tmp-beads-superpowers-%d" % (path, os.getpid())
+try:
+    with create_new(tmp) as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    os.replace(tmp, path)
+except BaseException:
+    if os.path.lexists(tmp):
+        os.unlink(tmp)
+    raise
 print("removed %d beads-superpowers hook(s) from %s; backup: %s" % (removed, path, backup))
 PY
 ```

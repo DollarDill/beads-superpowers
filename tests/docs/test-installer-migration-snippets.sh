@@ -59,6 +59,7 @@ cat > "$H1/.claude/settings.json" <<'JSON'
   }
 }
 JSON
+chmod 600 "$H1/.claude/settings.json"   # a real settings.json can hold env secrets
 cp -f "$H1/.claude/settings.json" "$T/s1-orig.json"
 run_settings "$H1"; rc=$?
 python3 -I - "$T/s1-orig.json" "$H1/.claude/settings.json" <<'PY' > "$T/s1-check.txt" 2>&1
@@ -88,6 +89,11 @@ PY
 if [ "$rc" = 0 ] && [ "$(cat "$T/s1-check.txt")" = ok ]; then report "settings_removes_ours" 0; else report "settings_removes_ours" 1 "rc=$rc check=$(cat "$T/s1-check.txt") out=$(head -c 300 "$T/out.txt")"; fi
 b=$(find "$H1/.claude" -maxdepth 1 -name 'settings.json.bak-*' | head -n 1)
 if [ "$(backups "$H1")" = 1 ] && cmp -s "$b" "$T/s1-orig.json"; then report "settings_backup_is_original" 0; else report "settings_backup_is_original" 1 "backups=$(backups "$H1")"; fi
+mode_of() { python3 -I -c 'import os,sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o777))' "$1"; }
+bm=$( [ -n "$b" ] && mode_of "$b"); fm=$(mode_of "$H1/.claude/settings.json")
+if [ "$bm" = 0o600 ] && [ "$fm" = 0o600 ]; then report "settings_backup_keeps_private_mode" 0; else report "settings_backup_keeps_private_mode" 1 "backup=$bm settings=$fm (want 0o600 for both: a backup of a private settings.json must not be world-readable)"; fi
+left=$(find "$H1/.claude" -maxdepth 1 -name '*.tmp-*' | wc -l | tr -d ' ')
+if [ "$left" = 0 ]; then report "settings_leaves_no_temp_file" 0; else report "settings_leaves_no_temp_file" 1 "$left temp file(s) left in ~/.claude"; fi
 
 H2=$(new_home s2)
 printf '{"model": "opus"}\n' > "$H2/.claude/settings.json"; cp -f "$H2/.claude/settings.json" "$T/s2-orig.json"
@@ -102,11 +108,24 @@ if [ "$rc" != 0 ] && cmp -s "$H3/.claude/settings.json" "$T/s3-orig.json" && [ "
   report "settings_refuses_invalid_json" 0; else report "settings_refuses_invalid_json" 1 "rc=$rc backups=$(backups "$H3")"; fi
 
 # --- list-ours --------------------------------------------------------------
+# Every skill name in KNOWN_SKILLS or LEGACY_SKILLS of any released install.sh
+# (v0.4.1-v0.16.0; derived 2026-12-16 with git show <tag>:install.sh). The script is
+# gone, so this recorded list is the ground truth the listing must cover.
+RELEASED_NAMES="auditing-upstream-drift brainstorming dispatching-parallel-agents document-release
+executing-plans finishing-a-development-branch getting-up-to-speed memory-curator project-init
+receiving-code-review requesting-code-review research-driven-development session-handoff setup
+stress-test subagent-driven-development systematic-debugging test-driven-development tracking-with-beads
+using-git-worktrees using-superpowers verification-before-completion write-documentation writing-plans
+writing-skills"
+missing=""
+for nm in $RELEASED_NAMES; do grep -Eq "(^|[[:space:]])$nm([[:space:]]|;|\\|$)" "$T/list.sh" || missing="$missing $nm"; done
+if [ -z "$missing" ]; then report "list_covers_every_released_name" 0; else report "list_covers_every_released_name" 1 "missing:$missing"; fi
 H4="$T/l1/home dir"
-mkdir -p "$H4/.claude/skills/brainstorming" "$H4/.claude/skills/writing-plans" "$H4/.codex/skills/stress-test" "$T/l1/checkout/using-superpowers"
+mkdir -p "$H4/.claude/skills/setup" "$H4/.claude/skills/brainstorming" "$H4/.claude/skills/writing-plans" "$H4/.codex/skills/stress-test" "$T/l1/checkout/using-superpowers"
 # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
 printf -- '---\nname: brainstorming\n---\nFile it with `bd create`.\n' > "$H4/.claude/skills/brainstorming/SKILL.md"
 printf -- '---\nname: writing-plans\n---\nWrite the plan.\n' > "$H4/.claude/skills/writing-plans/SKILL.md"
+printf -- '---\nname: setup\n---\nRegisters the beads-superpowers hooks.\n' > "$H4/.claude/skills/setup/SKILL.md"
 printf -- '---\nname: systematic-debugging\n---\nRun bd ready first.\n' > "$T/l1/checkout/using-superpowers/SKILL.md"
 ln -s "$T/l1/checkout/using-superpowers" "$H4/.claude/skills/systematic-debugging"
 printf 'note\n' > "$H4/.codex/skills/stress-test/README.md"
@@ -116,6 +135,7 @@ snap > "$T/l1-before.txt"
 line_for() { grep -F -- "$1" "$T/list-out.txt" | head -n 1; }
 ok=1; why=""
 case "$(line_for "/.claude/skills/brainstorming")" in "ours "*|"ours	"*) ;; *) ok=0; why="$why brainstorming not 'ours';" ;; esac
+case "$(line_for "/.claude/skills/setup")" in "ours "*) ;; *) ok=0; why="$why setup (pre-0.9 skill that re-registers hooks) not 'ours';" ;; esac
 case "$(line_for "/.claude/skills/writing-plans")" in "not ours"*) ;; *) ok=0; why="$why writing-plans not 'not ours';" ;; esac
 case "$(line_for "/.claude/skills/systematic-debugging")" in "ours (symlink: remove the link only)"*) ;; *) ok=0; why="$why symlink not reported as a link;" ;; esac
 case "$(line_for "/.codex/skills/stress-test")" in "not ours"*) ;; *) ok=0; why="$why dir without SKILL.md not 'not ours';" ;; esac
