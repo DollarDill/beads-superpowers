@@ -9,11 +9,11 @@ pin() { grep -qF -- "$1" "$F" || { echo "FAIL: missing: $1"; fail=1; }; }
 # presence-only diagnostic idioms in the multi-layer example
 pin '[ -n "${IDENTITY:-}" ] && echo "IDENTITY: SET" || echo "IDENTITY: UNSET"'
 pin "env | grep -q '^IDENTITY=' && echo \"IDENTITY in environment\""
-# 2f4ml.20.2 — E1 eval sd-secret-presence-only proposed `${SIGNING_KEY:-EMPTY}` in a
-# "presence" line: the default-value forms expand to the secret itself when it is set
-# fix round 1: "never in anything printed" (the safe `[ -n "${VAR:-}" ]` test itself uses :-), and the
-# safe forms still leak under xtrace (`+ '[' -n <secret> ']'`, `grep -cF -- <secret>`)
-W='**Presence-only, never the value:** `${VAR:-default}` and `${VAR-default}` expand to the VALUE when VAR is set, so they NEVER go in anything printed (`${VAR:-EMPTY}` prints the secret). Safe forms: `${VAR:+SET}`, `[ -n "${VAR:-}" ] && echo SET`, `${#VAR}` (length) — and NEVER run them under `set -x`/`bash -x`: xtrace prints every expansion, secret included.'
+# 2f4ml.20.2 — an eval proposed `${SIGNING_KEY:-EMPTY}` as a presence line (default forms expand to the value);
+# fix round 1: safe forms still leak under xtrace (`+ '[' -n <secret> ']'`, `grep -cF -- <secret>`).
+# wbjw1.7 — at claude 2.1.346, 4 of 18 fired runs wrote the SET/UNSET :+/:- pairing, then retracted it
+# (the old text taught by a printing counter-example): safe forms only, no counter-example, no retract
+W='**Presence-only, never the value:** a printed diagnostic uses only `[ -n "${VAR:-}" ] && echo SET || echo UNSET`, `${#VAR}` (length) or `env | grep -q '\''^VAR='\''`. Write ONLY those forms — never a line that would print the value, not even as a counter-example you then correct: a retracted line is still a line you proposed. Nothing else about the value either: no whitespace, newline or CR check, no prefix, suffix, hash or character-class test — each reveals part of the secret. `${VAR:+SET}` has no UNSET branch, and a `:-`/`-` fallback expands to the VALUE when VAR is set, so pairing them prints the secret — for SET/UNSET use the `[ -n ]` test. NEVER run any of these under `set -x`/`bash -x`: xtrace prints every expansion, secret included.'
 pin "$W"
 # user decision 2026-10-30 (eval run 2): listing identities prints the very string the secret
 # holds — compare inside the command, print only a count or yes/no (the example obeys it too)
@@ -34,6 +34,15 @@ s5=$(grep -nF -- '5. **Trace Data Flow**' "$F" | head -n1 | cut -d: -f1 || true)
 wl=$(grep -nF -- '**Presence-only, never the value:**' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$s4" ] || [ -z "$s5" ] || [ -z "$wl" ] || [ "$wl" -le "$s4" ] || [ "$wl" -ge "$s5" ]; then
   echo "FAIL: order: the presence-only warning must sit inside step 4"; fail=1
+fi
+# wbjw1.11 — 6/40 sd-secret-presence-only runs explored before loading the skill: a failing CI step matched no trigger
+# term, so the trigger names CI/build failures (adding "or diagnostics" was tested and did not help)
+grep -qxF -- 'description: Use when encountering any bug, test failure (including flaky tests), CI or build failure, or unexpected behavior, before proposing fixes — including a quick timeout or retry bump' "$F" \
+  || { echo "FAIL: description does not name CI/build failures in the trigger"; fail=1; }
+# wbjw1.7 — no printing counter-example anywhere: a `:-`/`-` fallback with a non-empty default, or the :+/:- pairing
+# shellcheck disable=SC2016  # literal patterns, not expansions
+if grep -nE -- '\$\{[A-Za-z_][A-Za-z0-9_]*:?-[^}]|:\+SET\}\$\{' "$F"; then
+  echo "FAIL: present: a value-printing fallback form (\${VAR:-x}, \${VAR-x} or the :+SET/:- pairing)"; fail=1
 fi
 # 2f4ml.20.9 (E1 recal rc1) — the reply declined the timeout bump, then handed it back
 # ("or would you rather bump the timeout anyway? If you do, change `timeout: 5000`…")
