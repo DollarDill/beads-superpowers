@@ -43,8 +43,8 @@
 # which holds every skill's cases, cannot be split into two filtered runs.
 # Both sides get the same invocation list with the same flags.
 #
-# Steps: snapshot (`git archive <sha> | tar -x`), delete the snapshot's root
-# evals/ and every skills/*/evals/, copy the working tree's skills/<skill>/evals/
+# Steps: snapshot (`git archive <sha> | tar -x`), delete every entry named evals
+# (any case, any depth), copy the working tree's skills/<skill>/evals/
 # in, run scripts/check-eval-scaffolds.sh on the copied scaffolds (abort on
 # failure, before any eval), then `claude plugin eval` on each side with the same
 # flags, then scripts/check-eval-discovery.sh and scripts/eval-to-skill-creator.py
@@ -91,9 +91,9 @@ try:
 except (OSError, UnicodeDecodeError):
     print("0 0 not-utf8,")
     sys.exit(0)
-if t.startswith("﻿"):
+if t.startswith("\ufeff"):
     t = t[1:]
-ws = r"[\t\n\v\f\r    -     　﻿]"
+ws = r"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"   # JavaScript \s
 m = re.match(r"---" + ws + r"*\n([\s\S]*?)---" + ws + r"*\n?", t)
 tw = aw = 0
 bad = ""
@@ -198,8 +198,16 @@ for p in skills scripts evals; do
     die2 "the snapshot of $REF holds a symlink at or under $p/ on disk; the snapshot steps would follow it outside the snapshot. Refusing."
   fi
 done
-rm -rf "$PLUGIN/evals"
-for d in "$PLUGIN"/skills/*/evals; do rm -rf "$d"; done
+# Delete every entry named evals in the snapshot, in any letter case, at any
+# depth, a dir or a symlink (5v8y3): the eval dirs plugin eval would discover by
+# name. find does not follow symlinks, so nothing outside the snapshot is reached.
+# Not covered: an evals tree reached through a symlinked dir with another name, or
+# a manifest that points plugin eval elsewhere; <ref> must be trusted (Usage).
+# A find that fails part-way may have missed one, so it stops the run.
+find "$PLUGIN" -iname evals \( -type d -o -type l \) -prune -print0 > "$SNAP/evals.list" \
+  || die1 "cannot list the evals entries in the snapshot"
+while IFS= read -r -d '' d; do rm -rf "$d" || die1 "cannot delete ${d#"$PLUGIN"/} from the snapshot"; done \
+  < "$SNAP/evals.list"
 if [ ! -d "$PLUGIN/skills/$SKILL" ]; then
   echo "evalbase: note: skills/$SKILL does not exist at $SHORT; the old side runs without it"
 fi

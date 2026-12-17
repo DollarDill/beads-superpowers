@@ -114,14 +114,17 @@ else
     echo "EVAL-SCAFFOLD: .claude-plugin/plugin.json:0: manifest missing (the eval would fall back to a root plugin.json)"; rc=1
   fi
   if [ -e "$REPO_ROOT/plugin.json" ]; then check_manifest "$REPO_ROOT/plugin.json" plugin.json; fi
-  declare -A tracked_scaffold=()
+  # No associative arrays or mapfile: the guard runs under macOS /bin/bash 3.2
+  # (xyk01). Tracked scaffold paths are printable ASCII (checked below), so a
+  # newline-delimited list is an exact set.
+  tracked_scaffold=$'\n'
   case_dirs=()
   if ! git -C "$REPO_ROOT" ls-files -s -- . >/dev/null; then
     echo "FAIL: git ls-files failed under $REPO_ROOT"; exit 1
   fi
   entries=()
-  mapfile -d '' entries < <(git -C "$REPO_ROOT" ls-files -s -z -- .)
-  for e in "${entries[@]}"; do
+  while IFS= read -r -d '' e; do entries+=("$e"); done < <(git -C "$REPO_ROOT" ls-files -s -z -- .)
+  for e in ${entries[@]+"${entries[@]}"}; do
     mode="${e%% *}"; p="${e#*$'\t'}"
     # Delete every printable ASCII byte (0x20-0x7E); anything left is bad. The
     # 'x' sentinel is appended AFTER tr, so a leftover trailing newline is not
@@ -145,7 +148,7 @@ else
     base="${p##*/}"; lower="$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]')"
     case "$base" in
       case.yaml) check_case_yaml "$REPO_ROOT/$p" "$p"; case_dirs+=("${p%/*}") ;;
-      scaffold.sh) files+=("$REPO_ROOT/$p"); tracked_scaffold["$p"]=1 ;;
+      scaffold.sh) files+=("$REPO_ROOT/$p"); tracked_scaffold+="$p"$'\n' ;;
       *) if [ "$lower" = case.yaml ] || [ "$lower" = scaffold.sh ]; then
            echo "EVAL-SCAFFOLD: $p:0: case-variant of case.yaml or scaffold.sh"; rc=1
          elif [ "$lower" = skill.md ]; then
@@ -157,8 +160,8 @@ else
   done
   # A canonical case.yaml runs the scaffold.sh beside it: that file must be
   # tracked, or the guard never read what would run.
-  for d in "${case_dirs[@]}"; do
-    if [ -z "${tracked_scaffold["$d/scaffold.sh"]:-}" ]; then
+  for d in ${case_dirs[@]+"${case_dirs[@]}"}; do
+    if [[ "$tracked_scaffold" != *$'\n'"$d/scaffold.sh"$'\n'* ]]; then
       echo "EVAL-SCAFFOLD: $d/case.yaml:0: its scaffold.sh is not tracked"; rc=1
     fi
   done

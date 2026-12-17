@@ -477,4 +477,64 @@ else
 fi
 rm -rf "$SB18"
 
+# Mutation 12c (phnsv): trailing-slash controls for the Mutation 12b guards.
+# A root given as skills/ or skills// behaves as skills — the eval fixture
+# stays exempt (GREEN) and a skill file next to it still fails (RED), so
+# normalising the root cannot widen the exemption.
+for g in model askuser; do
+  if [ "$g" = model ]; then guard=check-model-genericization.sh; text='dispatch with model: "haiku"'
+  else guard=check-askuser-genericization.sh; text='ask with the AskUserQuestion tool'; fi
+  for slash in / //; do
+    SBT=$(mktemp -d)
+    if ! mkdir -p "$SBT/skills/x/evals/c" || ! echo "$text" > "$SBT/skills/x/evals/c/prompt.md"; then
+      echo "SELFTEST FAIL: '$g genericization: root skills$slash' setup failed (rig broken, not a caught mutation)"; rc=1
+    else
+      expect_green "$g genericization: eval fixture exempt with root skills$slash (control)" \
+        bash "$REPO_ROOT/scripts/$guard" "$SBT/skills$slash"
+      if echo "$text" > "$SBT/skills/x/SKILL.md"; then
+        expect_red "$g genericization: skill file with root skills$slash" \
+          bash "$REPO_ROOT/scripts/$guard" "$SBT/skills$slash"
+      else
+        echo "SELFTEST FAIL: '$g genericization: root skills$slash' skill-file setup failed (rig broken)"; rc=1
+      fi
+    fi
+    rm -rf "$SBT"
+  done
+done
+
+# Mutation 19 (5v8y3): test-diagnosing-superpowers-contract.sh exempts eval
+# fixtures only in the skill's own top-level evals/, the scope its Python walker
+# uses, so skill text in a nested dir named evals still fails it. Controls: the
+# unmutated copy passes, and the same text in the top-level evals/ passes.
+SB19=$(mktemp -d)
+DG19="$SB19/a\\b/skills/diagnosing-superpowers"   # a \ in the path: awk -v would mangle it
+# shellcheck disable=SC2317,SC2329  # invoked indirectly, as a command word of expect_*
+dg_contract() { bash "$SB19/a\\b/tests/skills/test-diagnosing-superpowers-contract.sh"; }
+if ! mkdir -p "$SB19/a\\b/skills" "$SB19/a\\b/tests/skills" \
+   || ! cp -Rf "$REPO_ROOT/skills/diagnosing-superpowers" "$SB19/a\\b/skills/" \
+   || ! cp -f "$REPO_ROOT/tests/skills/test-diagnosing-superpowers-contract.sh" \
+        "$REPO_ROOT/tests/skills/diagnosing-superpowers-approved-commands.txt" "$SB19/a\\b/tests/skills/"; then
+  echo "SELFTEST FAIL: mutation-19 setup copy failed (rig broken, not a caught mutation)"; rc=1
+else
+  expect_green "diagnosing contract: unmutated copy (control)" dg_contract
+  if echo 'Ask the user first.' > "$DG19/evals/zz-note.md"; then
+    expect_green "diagnosing contract: skill text in the top-level evals/ is exempt (control)" dg_contract
+  else echo "SELFTEST FAIL: mutation-19 top-level plant failed (rig broken)"; rc=1; fi
+  rm -f "$DG19/evals/zz-note.md"
+  # grep reports a match in a binary file as "Binary file <path> matches", which
+  # the evals/ filter must drop too (as --exclude-dir=evals once did).
+  if printf 'Ask the user first.\0\n' > "$DG19/evals/zz-note.bin"; then
+    expect_green "diagnosing contract: a binary fixture in the top-level evals/ is exempt (control)" dg_contract
+  else echo "SELFTEST FAIL: mutation-19 binary plant failed (rig broken)"; rc=1; fi
+  rm -f "$DG19/evals/zz-note.bin"
+  if mkdir -p "$DG19/references/evals" && printf 'Ask the user first.\0\n' > "$DG19/references/evals/zz-note.bin"; then
+    expect_red "diagnosing contract: a binary file in a nested evals/ dir" dg_contract
+  else echo "SELFTEST FAIL: mutation-19 nested binary plant failed (rig broken)"; rc=1; fi
+  rm -f "$DG19/references/evals/zz-note.bin"
+  if mkdir -p "$DG19/references/evals" && echo 'Ask the user first.' > "$DG19/references/evals/zz-note.md"; then
+    expect_red "diagnosing contract: skill text in a nested evals/ dir" dg_contract
+  else echo "SELFTEST FAIL: mutation-19 nested plant failed (rig broken)"; rc=1; fi
+fi
+rm -rf "$SB19"
+
 exit "$rc"
