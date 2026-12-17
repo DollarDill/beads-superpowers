@@ -19,7 +19,7 @@ FILES=(
   .hermes-plugin/plugin.yaml
   gemini-extension.json GEMINI.md
   .agents/plugins/marketplace.json
-  hooks/hooks-cursor.json hooks/run-hook.cmd
+  hooks/hooks.json hooks/hooks-cursor.json hooks/run-hook.cmd
   skills/using-superpowers/SKILL.md
   .pi/extensions/superpowers.ts
 )
@@ -84,8 +84,23 @@ expect_fail "M7 antigravity logo is not a square PNG"
 stage; jq_set "$FIX/.antigravity-plugin/plugin.json" '.description=("x" * 161)'
 expect_fail "M8 antigravity description over 160 chars"
 
-# M9 — stray root plugin.json -> agy would read it instead of the manifest.
+# M9 — stray root plugin.json -> agy would read it instead of the manifest, and
+# Codex would prefer it over .codex-plugin/plugin.json (bypassing the hooks {} pin).
 stage; printf '{}' > "$FIX/plugin.json"
-expect_fail "M9 stray root plugin.json"
+expect_fail "M9 stray root plugin.json (Antigravity and Codex would read it)"
+
+# M10-M13 — the Codex hook kill switch: .codex-plugin/plugin.json "hooks" must be
+# exactly {}. Absent, [] or a path makes Codex auto-discover hooks/hooks.json.
+stage; jq_set "$FIX/.codex-plugin/plugin.json" 'del(.hooks)'
+expect_fail "M10 codex hooks field removed (auto-discovery fallback)"
+
+stage; jq_set "$FIX/.codex-plugin/plugin.json" '.hooks=[]'
+expect_fail "M11 codex hooks []"
+
+stage; jq_set "$FIX/.codex-plugin/plugin.json" '.hooks="./hooks/hooks.json"'
+expect_fail "M12 codex hooks pointed at the Claude hooks file"
+
+stage; rm -f "$FIX/hooks/hooks.json"
+expect_fail "M13 hooks/hooks.json missing"
 
 exit $fails

@@ -4,9 +4,7 @@
 # (hooks/run-hook.cmd), hooks/session-start's PATH clean-up (bd, sed and every
 # other tool it calls; run directly and in the harness's launcher shape), and
 # the PATH each plugin hands its own `bd memories` fallback (Hermes and
-# OpenCode), install.sh's hook_bash, the bash it registers as the hook's
-# interpreter, and the npx-tier fallback hook install.sh writes. All must
-# apply one containment rule, so they share the rows.
+# OpenCode). All must apply one containment rule, so they share the rows.
 #
 # The rule (hooks/run-hook.cmd's bsp_outside): an absolute entry is dropped when
 # it has a . or .. component, literally starts with the cwd (logical, physical
@@ -208,40 +206,6 @@ const out = { messages: [{ info: { role: "user" }, parts: [{ type: "text", text:
 await hooks["experimental.chat.messages.transform"]({}, out);
 console.log(out.messages[0].parts[0].text);'
 
-# install.sh's hook_bash with the shim's rule it evals, as a host without
-# /bin/bash runs it (NixOS, FreeBSD): /bin/bash, when there, is taken first.
-{
-  awk '/^IFS= read -r -d .. BSP_USABLE_SH <</,/^BSPEOF$/' "$ROOT/install.sh"
-  awk '/^hook_bash\(\) \{$/,/^}$/' "$ROOT/install.sh" | sed 's#^  if \[ -x /bin/bash \]; then$#  if [ -x /nonexistent/bin/bash ]; then#'
-} >"$TMP/hb.sh"
-if grep -q -x '  if \[ -x /nonexistent/bin/bash \]; then' "$TMP/hb.sh"; then hb_ok=1; else hb_ok=0; report "extract hook_bash from install.sh" 1 "function body or its /bin/bash line not found"; fi
-
-# install.sh's npx-tier fallback hook (no checkout: skill injection plus a
-# bd memories line), written as write_hook_script writes it. It finds the
-# skill under $HOME/.claude/skills.
-{
-  awk '/^IFS= read -r -d .. BSP_USABLE_SH <</,/^BSPEOF$/' "$ROOT/install.sh"
-  awk '/^write_hook_script\(\) \{$/ { on = 1 }
-       on { print }
-       on && /^}$/ && prev ~ /chmod \+x "\$HOOK_SCRIPT"$/ { exit }
-       { prev = $0 }' "$ROOT/install.sh"
-} >"$TMP/whs.sh"
-fb_ok=0
-if [ "$(tail -n 1 "$TMP/whs.sh")" = "}" ]; then
-  mkdir -p "$TMP/fbhooks"
-  # shellcheck source=/dev/null
-  if (. "$TMP/whs.sh" && HOOKS_DIR="$TMP/fbhooks" HOOK_SCRIPT="$TMP/fbhooks/fallback.sh" SKILLS_DIR="$TMP/skills" write_hook_script ""); then fb_ok=1; fi
-fi
-if [ "$fb_ok" = 0 ]; then report "write the npx fallback hook from install.sh" 1 "write_hook_script not found or failed"; fi
-# Its PATH clean-up is hooks/session-start's, byte for byte.
-pc_block() { awk '/^# Keep only absolute PATH entries/ { on = 1 } on { print } on && /^PATH="\$\{bsp_safe_path:-\/usr\/bin:\/bin\}"; export PATH$/ { exit }' "$1"; }
-pc_ss=$(pc_block "$ROOT/hooks/session-start")
-if [ "$fb_ok" = 1 ] && [ -n "$pc_ss" ] && [ "$(pc_block "$TMP/fbhooks/fallback.sh")" = "$pc_ss" ]; then report "npx fallback hook's PATH clean-up is session-start's" 0 ""; else report "npx fallback hook's PATH clean-up is session-start's" 1 "the blocks differ (or one is missing)"; fi
-for hh in "$H" "$FH" "$HH"; do
-  mkdir -p "$hh/.claude/skills"
-  ln -s "$ROOT/skills/using-superpowers" "$hh/.claude/skills/using-superpowers"
-done
-
 n=0
 # row_run <cwd> <PWD> <entry> <extras> <command...>: sets rc, out, got.
 row_run() {
@@ -297,41 +261,8 @@ while IFS='|' read -r name dir pw e exp x; do
     row_run "$dir" "$pw" "$e" "$x" "$node_bin" --input-type=module -e "$OC_JS" "$TMP/ocfx/.opencode/plugins/beads-superpowers.js"
     verdict "OpenCode bd fallback [$name]" "$(want "$exp" bd)" "$(has 'session composer unavailable')"
   fi
-  # The npx fallback hook: the entry's bd never runs when dropped. It needs
-  # the row's HOME to hold the skill it injects.
-  rh=$H
-  for kv in $x; do case "$kv" in HOME=*) rh=${kv#HOME=} ;; esac; done
-  if [ "$fb_ok" = 1 ] && ! (cd "$dir" && [ -e "$rh/.claude/skills/using-superpowers" ]); then
-    echo "SKIP: install.sh npx fallback hook [$name] (the row's HOME holds no skill to inject)"
-  elif [ "$fb_ok" = 1 ]; then
-    row_run "$dir" "$pw" "$e" "$x" "$bash_bin" "$TMP/fbhooks/fallback.sh"
-    verdict "install.sh npx fallback hook [$name]" "$(want "$exp" bd)" "$(has 'Production-Grade Doctrine')"
-  fi
-  # hook_bash prints the bash it would register: the outside bin's when the
-  # entry is dropped, the entry's when kept, and none (rc 1) when every
-  # candidate, $BASH included, is refused.
-  if [ "$hb_ok" = 1 ]; then
-    # shellcheck disable=SC2016 # $1 is expanded by the inner bash
-    row_run "$dir" "$pw" "$e" "$x" "$bash_bin" -c '. "$1" && hook_bash' _ "$TMP/hb.sh"
-    case "$exp" in
-      drop) hb_want="$OUT/bash"; hb_rc=0 ;;
-      keep) hb_want="${e/#\~/$rh}/bash"; hb_rc=0 ;;
-      all) hb_want=""; hb_rc=1 ;;
-    esac
-    if [ "$rc" = "$hb_rc" ] && [ "$out" = "$hb_want" ] && [ -z "$got" ]; then report "install.sh hook_bash [$name]" 0 ""; else report "install.sh hook_bash [$name]" 1 "rc=$rc out=[$out] want=[$hb_want] rc want $hb_rc markers=[$got]"; fi
-  fi
 done < <(all_rows)
 if [ "$ci" = 0 ]; then echo "SKIP: case-swapped rows (the filesystem at $TMP is case-sensitive: $SW names nothing)"; fi
-# hook_bash with no PATH bash passing: $BASH when it passes, else none (rc 1,
-# and setup_hooks registers no hook).
-if [ "$hb_ok" = 1 ]; then
-  # shellcheck disable=SC2016 # $1 is expanded by the inner bash
-  out=$(cd "$AB" && env -i HOME="$H" PWD="$AB" PATH="$AB/sub" "$bash_bin" -c '. "$1" && hook_bash' _ "$TMP/hb.sh" 2>/dev/null); rc=$?
-  if [ "$rc" = 0 ] && [ "$out" = "$bash_bin" ]; then report "install.sh hook_bash: only an in-project bash on PATH, outside \$BASH used" 0 ""; else report "install.sh hook_bash: only an in-project bash on PATH, outside \$BASH used" 1 "rc=$rc out=[$out]"; fi
-  # shellcheck disable=SC2016 # $1/$2 are expanded by the inner bash
-  out=$(cd "$AB" && env -i HOME="$H" PWD="$AB" PATH="$AB/sub" "$bash_bin" -c 'BASH=$2; . "$1" && hook_bash' _ "$TMP/hb.sh" "$AB/sub/bash" 2>/dev/null); rc=$?
-  if [ "$rc" = 1 ] && [ -z "$out" ]; then report "install.sh hook_bash: in-project PATH bash and \$BASH both refused (rc 1)" 0 ""; else report "install.sh hook_bash: in-project PATH bash and \$BASH both refused (rc 1)" 1 "rc=$rc out=[$out]"; fi
-fi
 if [ -z "$py_bin" ]; then echo "SKIP: Hermes rows (python3 not found)"; fi
 if [ -z "$node_bin" ]; then echo "SKIP: OpenCode rows (node not found)"; fi
 

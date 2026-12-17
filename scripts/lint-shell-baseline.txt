@@ -1,10 +1,5 @@
 # lint-shell baseline — findings present at adoption (burn-down bead tracks removal)
 # generated with: version: 0.12.0
-install.sh:1799:SC2337
-install.sh:461:SC2336
-install.sh:532:SC2336
-install.sh:533:SC2336
-install.sh:534:SC2336
 scripts/bump-version.sh:218:SC2337
 scripts/check-convention-sync.sh:253:SC2337
 scripts/check-convention-sync.sh:268:SC2337
@@ -72,24 +67,19 @@ tests/hooks/test-kb-retrieval-contract.sh:41:SC2337
 tests/hooks/test-kb-retrieval-contract.sh:47:SC2337
 tests/hooks/test-matcher-validity.sh:10:SC2337
 tests/hooks/test-path-case-e2e.sh:67:SC2115
-tests/hooks/test-path-containment.sh:64:SC2115
+tests/hooks/test-path-containment.sh:62:SC2115
 tests/hooks/test-session-start-warnings.sh:16:SC2337
 tests/hooks/test-session-start-warnings.sh:24:SC2337
 tests/hooks/test-session-start-warnings.sh:31:SC2337
 tests/hooks/test-session-start-warnings.sh:37:SC2337
 tests/hooks/test-session-start-warnings.sh:49:SC2337
 tests/hooks/test-session-start-warnings.sh:50:SC2337
-tests/install-shape/selftest.sh:100:SC2337
-tests/install-shape/selftest.sh:181:SC2337
-tests/install-shape/selftest.sh:32:SC2336
-tests/install-shape/selftest.sh:35:SC2336
-tests/install-shape/selftest.sh:439:SC2336
-tests/install-shape/selftest.sh:443:SC2336
-tests/install-shape/selftest.sh:463:SC2336
-tests/install-shape/selftest.sh:467:SC2336
-tests/install-shape/test-uninstall-settings.sh:331:SC2337
-tests/installer/test-installer.sh:134:SC2337
-tests/installer/test-installer.sh:259:SC2337
+tests/selftest.sh:132:SC2337
+tests/selftest.sh:390:SC2336
+tests/selftest.sh:394:SC2336
+tests/selftest.sh:414:SC2336
+tests/selftest.sh:418:SC2336
+tests/selftest.sh:51:SC2337
 tests/skills/selftest-eval-discovery.sh:29:SC2337
 tests/skills/selftest-eval-gate.sh:103:SC2337
 tests/skills/selftest-eval-gate.sh:43:SC2337

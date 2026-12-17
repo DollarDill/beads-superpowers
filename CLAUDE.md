@@ -77,7 +77,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Project Overview
 
-A plugin for Claude Code, Codex, and OpenCode (verified) plus 9 best-effort harnesses — Cursor, Gemini CLI, GitHub Copilot CLI, Kimi Code, Antigravity, Factory Droid, Pi, Devin CLI, and Hermes Agent — that merges [Superpowers](https://github.com/obra/superpowers) skills (v7.0.1) with [Beads](https://github.com/gastownhall/beads) issue tracking (v1.3.4). It gives AI coding agents composable process-discipline skills (TDD, brainstorming, systematic debugging, code review, verification) plus persistent task memory via a Dolt-backed database.
+A plugin for Claude Code, Codex, and OpenCode (verified; Codex: skills, no SessionStart hook by design) plus 9 best-effort harnesses — Cursor, Gemini CLI, GitHub Copilot CLI, Kimi Code, Antigravity, Factory Droid, Pi, Devin CLI, and Hermes Agent — that merges [Superpowers](https://github.com/obra/superpowers) skills (v7.0.1) with [Beads](https://github.com/gastownhall/beads) issue tracking (v1.3.4). It gives AI coding agents composable process-discipline skills (TDD, brainstorming, systematic debugging, code review, verification) plus persistent task memory via a Dolt-backed database.
 
 **Repository:** <https://github.com/DollarDill/beads-superpowers>
 **Version:** 0.17.0
@@ -89,17 +89,16 @@ A plugin for Claude Code, Codex, and OpenCode (verified) plus 9 best-effort harn
 - `.codex-plugin/` — Codex CLI plugin manifest (`plugin.json`) and marketplace config (`marketplace.json`). Mirrors `.claude-plugin/` for Codex compatibility. The repo-root `.agents/plugins/marketplace.json` (version-less) is the Codex marketplace source manifest — without it, Codex marketplace sources find zero installable plugins.
 - `skills/` — one skill per `skills/<name>/SKILL.md` directory. Some include prompt templates (`implementer-prompt.md`, `researcher-prompt.md`), `references/` files (step detail loaded on demand, keeping `SKILL.md` under the size cap) or helper scripts. Auto-discovered by Claude Code — do NOT declare in `plugin.json`.
 - `agents/` — Removed in v0.6.0. Code-reviewer is now dispatched via `skills/requesting-code-review/code-reviewer.md` prompt template. Subagents (implementer, researcher) use prompt templates inside their skills, not standalone agent files.
-- `hooks/` — `session-start` (SessionStart: injects `using-superpowers` + composed beads context — curated memories + a `bd prime` pointer), the single recurring hook. Multi-format output supports Claude Code, Codex, Cursor, and generic CLIs. Registered in `hooks/hooks.json` (Claude Code), `hooks/codex-hooks.json` (Codex) and `hooks/hooks-cursor.json` (Cursor). Auto-discovered.
-- `.opencode/` — OpenCode plugin (`plugins/beads-superpowers.js`, upstream-parity base + beads graft) + `INSTALL.md`. Git-install only via the opencode.json plugin spec; `install.sh` no longer copies OpenCode artifacts (its `--uninstall` still cleans pre-0.12 copies).
+- `hooks/` — `session-start` (SessionStart: injects `using-superpowers` + composed beads context — curated memories + a `bd prime` pointer), the single recurring hook. Multi-format output supports Claude Code, Cursor, Copilot CLI and generic CLIs. Registered in `hooks/hooks.json` (Claude Code) and `hooks/hooks-cursor.json` (Cursor). Auto-discovered. Codex runs no hook by design (see Common Gotchas).
+- `.opencode/` — OpenCode plugin (`plugins/beads-superpowers.js`, upstream-parity base + beads graft) + `INSTALL.md`. Git-install only via the opencode.json plugin spec; copies made by pre-0.12 releases are removed by hand (`.opencode/INSTALL.md`).
 - `.hermes-plugin/` — Hermes Agent plugin: `plugin.yaml` (the only **YAML** manifest — registered in `.version-bump.json`'s `prose[]`, not `files[]`, which is jq-only) + `__init__.py` (upstream-parity base + beads graft). The only best-effort harness with a **runtime component**: its `pre_llm_call` hook execs `hooks/session-start --emit-plain` (through the `hooks/run-hook.cmd` launcher; on native Windows it starts no child and injects a static fallback pointer) and injects the result, the same delta the OpenCode plugin carries in JS. All selection/degradation policy stays in the composer — never reimplemented here. Anti-fork guard: `tests/hooks/test-hermes-injection.sh`.
-- `example-workflow/` — Ready-to-use project template: `agents/yegge.md` (lean router — triages requests and routes to skills). `install.sh --with-yegge` installs `yegge.md` globally (opt-in; not installed by default).
+- `example-workflow/` — Ready-to-use project template: `agents/yegge.md` (lean router — triages requests and routes to skills). `yegge.md` is copied manually into `~/.claude/agents/` (opt-in; not installed by default).
 - `docs/` — Docs content only: `docs/en/` (English pages) + shared `docs/assets/`. Source of truth for the site's prose. The site itself is built and published from the private the-factory-website repo (`tenants/beads-superpowers/`), not from this repo (ADR-0050).
 - `docs/decisions/` — Architecture Decision Records (ADRs). Local working docs (gitignored).
 - `.internal/` — Working docs (gitignored): specs from brainstorming, plans from writing-plans, research output, audits, reference docs, `.internal/sdd/` (SDD scratch), and `.internal/brainstorm/` (brainstorm server sessions).
-- `tests/` — deterministic suites (hooks, manifests, skills contracts, install-shape, installer docker/podman E2E, brainstorm-server Node tests) run via the `just` surface. (The 4 LLM-driven suites were removed in the 2026-07 fat audit — successor: the per-skill `evals/` cases below.)
+- `tests/` — deterministic suites (hooks, manifests, skills contracts, docs snippet contracts, launcher containment under several shells, brainstorm-server Node tests) run via the `just` surface. Checks no suite can prove (auth-gated or interactive) are listed in `tests/MANUAL-VERIFICATION.md`. (The 4 LLM-driven suites were removed in the 2026-07 fat audit — successor: the per-skill `evals/` cases below.)
 - `skills/<skill>/evals/` — skill behaviour evals beside their skill: one directory per case, `skills/<skill>/evals/<case>/` (`prompt.md`, `case.yaml`, `graders/`, `scaffold.sh`), run with `claude plugin eval` (see Build & Test). Root `evals/` holds only `results/` (gitignored). `just evalgate` (release-time) requires core-fire, core-nofire and core-behaviour cases for every skill changed since `origin/main` (override the base with `EVAL_GATE_BASE`); a change confined to `skills/<x>/evals/` does not gate skill x.
 - `scripts/` — `bump-version.sh` (sync version across all surfaces declared in `.version-bump.json` — JSON manifests + prose), `check-skill-count.sh` (guard: forbid hardcoded skill counts + structural self-consistency), `check-agent-bead-stamp.sh`, `check-convention-sync.sh` (verify shared convention blocks are byte-identical across skills), `lint-shell.sh` (shellcheck gate over tracked `.sh` with committed baseline; visible SKIP when shellcheck absent), `check-askuser-genericization.sh` (guard: skills use generic question-tool phrasing — ADR-0041), `check-model-genericization.sh` (guard: no hardcoded Claude model names in harness-neutral content — capability tiers only), `check-guardrail-floor.sh` (guard: ADR-0049's "never remove to zero" made mechanical — counts guardrail lines per skill against the committed `guardrail-floor-baseline.txt` and fails on a drop to zero or an unjustified decrease; a recorded `0` is a legitimate, disclosed zero for capability skills with no bright lines), `check-doctrine-floor.sh` (guard: the skills that implement keep their own Production-Grade Doctrine floor), `check-secret-echo.sh` (guard: no example in `skills/` or `hooks/` prints a secret's value — presence-only idioms), `check-skill-size.sh` (guard: no `SKILL.md` at or over 20,000 bytes, the compaction re-attach cut — committed `skill-size-baseline.txt` ratchet, WARN at 19,000), `check-eval-scaffolds.sh` (guard: an eval `scaffold.sh` may only write fixture files — it runs as the user, outside the eval sandbox), `check-eval-gate.sh` (the `just evalgate` release gate — not part of `just check`), `check-eval-discovery.sh` (checks a `claude plugin eval --json` result found exactly the tracked cases, or at least one on a filtered run; no result file is a failure; `--union` checks the results of a suite split across runs together), `eval-to-skill-creator.py` (run with `python3 -I`: converts a plugin eval result into skill-creator's workspace layout for its viewer, plus a `contamination.json` trace scan), `eval-baseline.sh` (`just evalbase`: one skill's cases against a `<ref>` snapshot and the working tree, per-case pass-rate table). `run-guards.sh`, `run-hook-tests.sh` and `run-contracts.sh` are the `just` entrypoints; `run-guards.sh` holds the full guard list.
-- `install.sh` — curl installer with 3-tier fallback chain (plugin system → npx → tarball/git clone). SHA-256 checksum validation, atomic rollback via staging directory, lazy prerequisites. Auto-detects Claude Code, Codex, OpenCode, and 9 more CLIs (Cursor, Copilot, Droid, Antigravity, Kimi, Pi, Gemini, Devin, Hermes).
 
 ## Key Design Decisions
 
@@ -107,7 +106,7 @@ A plugin for Claude Code, Codex, and OpenCode (verified) plus 9 best-effort harn
 - **Prompt templates over standalone agent files** — Subagent prompts (`implementer-prompt.md`, `researcher-prompt.md`) live inside their skills. Only the orchestrator (`yegge.md`) is a standalone agent file. Prevents drift between skill and dispatch instructions. (See: ADR-0003)
 - **`bd` replaces TodoWrite everywhere** — Every `TodoWrite` reference in upstream superpowers replaced with `bd` commands. Beads provides persistent cross-session memory that TodoWrite lacks.
 - **Three-layer architecture for example workflow** — `CLAUDE.md` (behavioral principles + project context) + `agents/yegge.md` (orchestration — triage + skill routing) + prompt templates (subagent dispatch). Each layer has a distinct responsibility. (See: ADR-0003, ADR-0032)
-- **`yegge.md` is opt-in and never load-bearing** — it installs only via `install.sh --with-yegge` (Claude Code only, absent from a default install). It MUST NOT be counted when reasoning about, auditing, or claiming whole-product behaviour, and MUST NOT be cited as evidence that the product enforces something. Any behaviour that matters has to hold on a default install — the session-start hook plus `skills/` — where `yegge.md` may reinforce a rule but never supply it. **If a rule exists only in `yegge.md`, the product does not have that rule.** Same test for any other opt-in surface.
+- **`yegge.md` is opt-in and never load-bearing** — it is copied manually (Claude Code only, absent from a default install). It MUST NOT be counted when reasoning about, auditing, or claiming whole-product behaviour, and MUST NOT be cited as evidence that the product enforces something. Any behaviour that matters has to hold on a default install — the session-start hook plus `skills/` — where `yegge.md` may reinforce a rule but never supply it. **If a rule exists only in `yegge.md`, the product does not have that rule.** Same test for any other opt-in surface.
 - **MkDocs Material for docs site** — HashiCorp/Terraform-style sidebar, dark theme, Mermaid diagrams. Template variables via macros plugin avoid hardcoded counts; the config and macros now live in the-factory-website repo, not here. (See: ADR-0001, ADR-0050)
 - **Per-task worktree isolation for parallel SDD** — Independent plan tasks execute in parallel (max 5), each in its own `bd worktree`. Prevents merge conflicts between concurrent subagents. (See: ADR-0002)
 - **Dev-branch integration model** — All work lands on `dev`; `main` is released-only and advances exclusively via `git merge --ff-only dev` at release cut (hotfixes ride dev as patch releases — drift is self-detecting). `main` carries force-push/deletion protection (`gh-pages` did too until its 2026-07-22 retirement). (See: ADR-0060)
@@ -130,7 +129,7 @@ A plugin for Claude Code, Codex, and OpenCode (verified) plus 9 best-effort harn
 - **Worktree detection** — Use `git rev-parse --is-inside-work-tree`, NOT `[ -d .git ]`. In a worktree, `.git` is a file, not a directory.
 - **Plugin cache goes stale** — After modifying skills, the installed plugin cache is outdated. Symlink the cache to this repo. `claude plugin update` has a [cache bug](https://github.com/anthropics/claude-code/issues/14061).
 - **Skill `description` field trap** — Putting workflow descriptions in skill `description` frontmatter causes Claude to follow the description instead of reading the full skill body (SDO problem). Descriptions should state trigger conditions only.
-- **Codex plugin channel doesn't register hooks** — codex-cli (verified 0.142.5) rejects a populated `hooks` object in the plugin manifest ("ignoring hooks: … found object") and auto-discovers nothing usable, so plugin/marketplace installs get skills but NO SessionStart hook. `install.sh` wires the hook explicitly — it is the supported Codex hook path.
+- **Codex runs no SessionStart hook — by design** — `.codex-plugin/plugin.json` `"hooks": {}` is upstream superpowers' kill switch, adopted deliberately in 0.17.0 (supersedes ADR-0039 item 4; upstream removed its Codex hook for an install-time trust prompt and Windows failures). An absent field, `[]`, or a path makes Codex auto-discover the Claude-format `hooks/hooks.json`, and Codex would also prefer a root `plugin.json` (forbidden). `tests/manifests/test-manifest-validation.sh` pins both. The agent loads beads context with `bd prime`. The scripted installer (removed in 0.17.0) never wired a Codex hook either: it registered only in `~/.claude/settings.json`.
 - **`gh-pages` is retired — do not recreate it (ADR-0050, 2nd amendment)** — the SEO redirect bridge was sunset early on 2026-07-22 (maintainer call: algocents.com had begun ranking for the target terms). GitHub Pages is unpublished, the branch and its protection are deleted, and `scripts/verify-ghpages-stubs.sh` is gone. The full pre-deletion history — stub tree plus the original MkDocs site at `2c2ebc5` — is preserved on the tag `archive/gh-pages-final`. `https://dollardill.github.io/beads-superpowers/*` now 404s permanently; the live site is algocents.com.
 
 ## Non-Interactive Shell Commands
@@ -224,25 +223,23 @@ Skills are plain Markdown. Docs content lives in `docs/`; the site is built and 
 
 ### Validation — the `just` surface (tool, not gate)
 
-Run `just check` after touching harness plumbing (hooks/, install.sh, manifests, .opencode/).
+Run `just check` after touching harness plumbing (hooks/, manifests, .opencode/).
 Pre-commit covers commit-time hygiene; nothing here is CI-enforced by design.
 
 ```bash
-just            # = just check: guards + hooks + manifests + contracts + shape
+just            # = just check: guards + hooks + manifests + contracts
 just guards     # all guard scripts (todowrite, bead-stamp, convention-sync,
-                #   skill-count + KNOWN_SKILLS drift, version sync, frontmatter, shell lint,
+                #   skill-count, version sync, frontmatter, shell lint,
                 #   askuser-genericization, model-genericization, guardrail floor,
                 #   doctrine floor, secret echo, skill size, eval scaffolds, skill-ref namespacing,
-                #   install-hook fork, ADR gitignored, AGENTS symlink, kb labels + doc reconciliation)
+                #   ADR gitignored, AGENTS symlink, kb labels + doc reconciliation)
 just lint       # shellcheck gate alone (tracked .sh, baseline'd; SKIPs if shellcheck absent)
 just hooks      # tests/hooks/* (node tests SKIP visibly if node absent)
-just shape      # install-shape: 12 harnesses (Tier A full artifacts; Tier B hint+manifest)
-just shape codex  # one harness
 just selftest   # guard-the-guards: mutations that must fail
 just evalgate   # release eval gate: core-fire/core-nofire/core-behaviour cases per changed skill (release-time only)
 just evalbase <ref> <skill> [case-glob]  # one skill's cases at <ref> vs the working tree (opt-in, spends API budget)
 just server     # brainstorm-server Node tests (opt-in)
-just docker     # installer E2E under docker or podman (opt-in, slow)
+just shells     # launcher containment rows under busybox ash, mksh, dash, bash (docker/podman, opt-in)
 ```
 
 docs preview: from the-factory-website repo (tenants/beads-superpowers)
@@ -251,9 +248,6 @@ docs preview: from the-factory-website repo (tenants/beads-superpowers)
 # Verify beads integration (should be 30+)
 grep -r "bd create\|bd close\|bd ready" skills/ | wc -l
 ```
-
-For a quick, no-Docker installer smoke test outside the `just` surface: `bash install.sh --test`
-(installs to `/tmp`, verifies, cleans up).
 
 Skill *behaviour* evals live in `skills/<skill>/evals/` (`claude plugin eval` native cases; `evals/results/` is gitignored).
 Run: `claude plugin eval . --tag <tag> --scaffold --judge-model opus --no-publish` from a worktree with no other checkout
@@ -278,13 +272,10 @@ predate the 0.17.0 launcher fix (GHSA-4qx7-gc7f-vq99).
 
 **Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `just evalgate` (must pass — it blocks the cut) → the pre-cut scored run over the whole suite (the Build & Test run line, from a worktree with no other checkout inside), split into a Write/Edit run and a run of the rest, each with its own `--json <path>`, then `bash scripts/check-eval-discovery.sh --union <path>...` → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
 `git switch main && git merge --ff-only dev` (fails loudly if anything ever landed on main directly — that's the invariant working) → tag `v<ver>` on main → `git push --tags` → **publish the GitHub Release**:
-`gh release create v<ver> --title "v<ver>" --latest --notes-file <changelog-section> checksums.txt` → `git switch dev`.
-Publishing the GitHub Release is NOT optional — `install.sh` resolves its default version from `releases/latest`,
-so a pushed tag without a published Release leaves installers on the previous version. Attach
-`checksums.txt` (`sha256sum` of the tag tarball `archive/refs/tags/v<ver>.tar.gz`) or
-`verify_checksum` silently skips. Docs deploy is no longer part of this repo's release process — the site publishes from the private the-factory-website repo (ADR-0050).
+`gh release create v<ver> --title "v<ver>" --latest --notes-file <changelog-section>` → `git switch dev`.
+Publishing the GitHub Release is NOT optional — the README's release badge and "latest release" link read it. Docs deploy is no longer part of this repo's release process — the site publishes from the private the-factory-website repo (ADR-0050).
 
-Fixes on dev reach installers only at release — cut patch releases promptly. main receives nothing except ff-only merges from dev; hotfixes ride dev as patch releases.
+Fixes on dev reach users only at release — cut patch releases promptly. main receives nothing except ff-only merges from dev; hotfixes ride dev as patch releases.
 
 ## Version Management
 
@@ -318,7 +309,7 @@ The `example-workflow/` directory provides a ready-to-use development workflow:
 
 | File              | Purpose                                                                                                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `agents/yegge.md` | Orchestrator agent — lean router: triage table, full-flow routing, always-true rules, session protocol. Named after Steve Yegge (beads creator). Optional add-on — installed globally only via `install.sh --with-yegge`. |
+| `agents/yegge.md` | Orchestrator agent — lean router: triage table, full-flow routing, always-true rules, session protocol. Named after Steve Yegge (beads creator). Optional add-on — copied manually into `~/.claude/agents/`. |
 
 ## Upstream Sources
 

@@ -169,14 +169,7 @@ codex plugin marketplace add DollarDill/beads-superpowers
 codex plugin install beads-superpowers@beads-superpowers-marketplace
 ```
 
-After installing, enable hooks in `~/.codex/config.toml`:
-
-```toml
-[features]
-codex_hooks = true
-```
-
-To get the SessionStart hook under Codex, use the scripted installer (`install.sh`) rather than the plugin channel - the plugin channel installs the skills but does not wire the hook.
+Codex runs no SessionStart hook by design, the same as upstream superpowers: it discovers the skills natively, and the agent loads your beads context by running `bd prime` (you can also run it yourself).
 
 ### OpenCode
 
@@ -274,23 +267,9 @@ Installs the skills only - no hooks. Skill activation relies on your harness's n
 npx skills add DollarDill/beads-superpowers -g --copy -y
 ```
 
-### Alternative: scripted install (`curl | bash`)
+Updates: rerun your install command - plugin channels update via their marketplace, npx by rerunning.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/DollarDill/beads-superpowers/main/install.sh | bash
-```
-
-The script's role is broader than just copying files. Use it when you need any of:
-
-- **Beads/Dolt bootstrap** - auto-detects whether `bd` is installed and guides setup
-- **Hook registration** - writes the SessionStart entry to settings.json (required when using the install-script path)
-- **`yegge.md` orchestrator** - optional add-on: installed only when you pass `--with-yegge`. The flag forces the scripted tarball/git install tier (the plugin and npx tiers are skipped for that run), so it can't be combined with a plugin-managed install in one command
-- **Version pinning** - `--version X.Y.Z` for reproducible CI installs
-- **CI environments** - use `--yes --skip-checksum` for unattended runs
-
-Supports: `--yes` (skip prompts), `--version X.Y.Z`, `--with-yegge`, `--dry-run`, `--skip-checksum`, `--uninstall`.
-
-Updates: rerun your install command - plugin channels update via their marketplace, npx and the script by rerunning.
+Used the old `curl | bash` installer? It was removed in 0.17.0. Follow [Moving off the scripted installer](https://algocents.com/beads-superpowers/getting-started/#moving-off-the-scripted-installer) to remove what it wrote, starting with its security notice.
 
 ## Contributing
 

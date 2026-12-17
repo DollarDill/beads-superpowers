@@ -45,6 +45,19 @@ for f in .claude-plugin/plugin.json .codex-plugin/plugin.json .cursor-plugin/plu
     echo "MISSING: $f"; fail=1
   fi
 done
+# Codex hook kill switch: Codex runs no SessionStart hook by design (matches
+# upstream superpowers). "hooks": {} stops Codex auto-discovering the
+# Claude-format hooks/hooks.json; absent, [] or a path re-enables it.
+codex_ok=1
+if ! jq -e '.hooks == {}' .codex-plugin/plugin.json >/dev/null 2>&1; then
+  echo 'CODEX KILL SWITCH: .codex-plugin/plugin.json "hooks" must be exactly {} — absent, [] or a path makes Codex auto-discover the Claude-format hooks/hooks.json (see CLAUDE.md, "Codex runs no SessionStart hook")'
+  codex_ok=0; fail=1
+fi
+if [ ! -f hooks/hooks.json ]; then
+  echo 'CODEX KILL SWITCH: hooks/hooks.json missing — the {} pin exists because this file is auto-discoverable (see CLAUDE.md, "Codex runs no SessionStart hook")'
+  codex_ok=0; fail=1
+fi
+[ "$codex_ok" = 1 ] && echo "codex kill switch OK"
 ver_match .cursor-plugin/plugin.json '.version'
 ver_match .kimi-plugin/plugin.json '.version'
 ver_match .devin-plugin/plugin.json '.version'
@@ -101,7 +114,10 @@ if not d or "Use when starting any conversation" not in d.group(1):
     fail("using-superpowers description lost 'Use when starting any conversation'")
 for stray in ["plugin.json", "hooks.json", "rules"]:
     if (root / stray).exists():
-        fail(f"root {stray} must not exist")
+        if stray == "plugin.json":
+            fail("root plugin.json must not exist — Antigravity reads it, and Codex would prefer it over .codex-plugin/plugin.json and bypass the hooks {} kill switch")
+        else:
+            fail(f"root {stray} must not exist")
 PY
   then
     echo "antigravity manifest OK"

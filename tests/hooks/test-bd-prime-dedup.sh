@@ -175,12 +175,6 @@ claude_settings "bd prime --hook-json" >"$(P c2)/.claude/settings.json"
 run c2 "$(P c2)" CURSOR_PLUGIN_ROOT=x
 no_notice c2 "c2 — Claude settings under Cursor -> no notice"
 
-# codex: Codex env (also carries CLAUDE_PLUGIN_ROOT) with Claude settings -> no notice
-setup codex; mkdir -p "$(P codex)/.claude"
-claude_settings "bd prime --hook-json" >"$(P codex)/.claude/settings.json"
-run codex "$(P codex)" CODEX_PLUGIN_ROOT=x CLAUDE_PLUGIN_ROOT=x
-no_notice codex "codex — Claude settings under Codex -> no notice"
-
 # plain: --emit-plain with Claude settings -> no notice
 setup plain; mkdir -p "$(P plain)/.claude"
 claude_settings "bd prime --hook-json" >"$(P plain)/.claude/settings.json"
