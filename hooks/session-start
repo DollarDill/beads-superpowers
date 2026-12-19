@@ -289,6 +289,22 @@ Commands: `bd human` · syntax: `bd <cmd> --help` on first use — the binary is
 PTR
 }
 
+# bd 1.4.0 refuses a database still at an older schema until the operator runs
+# the one-way `bd migrate schema`. Pure bash pattern match on captured text
+# (no pipes under pipefail); the text itself is never emitted.
+bsp_is_schema_refusal() {
+    # refusal signature (verified shape, bd v1.4.0)
+    case "$1" in
+        *"bd migrate schema"*)
+            case "$1" in
+                *human_decision_required*|*"this bd release uses schema v"*) return 0 ;;
+            esac ;;
+    esac
+    return 1
+}
+bsp_refusal_notice='bd is installed but refuses this project'"'"'s beads database until bd'"'"'s one-way schema migration (v74) runs. That is the user'"'"'s decision: do NOT run `bd migrate schema` or `bd migrate --force`, and do NOT set `BD_ALLOW_MIGRATE` / `BD_ALLOW_REMOTE_MIGRATE`. Tell the user, and use the project-init skill for the backup-first upgrade steps.'
+bsp_refusal_person='beads: bd refuses this project'"'"'s database until its one-way schema migration runs. Back up first, then run `bd migrate schema` yourself if you choose to upgrade (project-init has the steps).'
+
 # Test seam: when sourced with BSP_SOURCED=1, expose functions and stop.
 if [ "${BSP_SOURCED:-0}" = "1" ]; then
     # shellcheck disable=SC2317  # exit 0 is the non-sourced fallback; unreachable when `.`-sourced
@@ -364,8 +380,20 @@ if [ "$bsp_suppress" = "1" ]; then
     printf '{}\n'; exit 0
 fi
 
+# --- single bd probe (after the dedup exit: a suppressed run makes no bd call) ---
+# Its stderr is only matched against the refusal signature, never emitted.
+bsp_bd_probe_ok=0
+bsp_schema_refusal=0
+if command -v bd >/dev/null 2>&1; then
+    if bsp_probe_err=$(bd memories --json 2>&1 >/dev/null); then
+        bsp_bd_probe_ok=1
+    elif bsp_is_schema_refusal "$bsp_probe_err"; then
+        bsp_schema_refusal=1
+    fi
+fi
+
 # --- bd prime safety net: lean override where the composer owns injection ---
-if command -v bd >/dev/null 2>&1 && [ -d .beads ]; then
+if command -v bd >/dev/null 2>&1 && [ -d .beads ] && [ "$bsp_schema_refusal" = 0 ]; then
     # Same class as the salience probe: `<output> | grep -q` under pipefail is
     # SIGPIPE-prone — capture then match in bash (same ERE, no pipe).
     bsp_cfg=$(bd config show 2>/dev/null) || bsp_cfg=""
@@ -500,7 +528,9 @@ ${warning_message_raw}
 # exactly the remainder of the total envelope budget (ADR-0052). min() lives HERE,
 # in the caller; bsp_compose_memories keeps its plain <ceiling> signature.
 beads_context=""
-if command -v bd &>/dev/null && bd memories --json >/dev/null 2>&1; then
+if [ "$bsp_schema_refusal" = 1 ]; then
+    beads_context="$bsp_refusal_notice"
+elif [ "$bsp_bd_probe_ok" = 1 ]; then
     bsp_pointer="$(bsp_bd_pointer)"
     bsp_allowance=$(( BSP_ENVELOPE_BUDGET - $(printf '%s' "$session_context_raw" | wc -c) \
                       - $(printf '%s' "$bsp_pointer" | wc -c) - BSP_WRAP_OVERHEAD ))
@@ -555,9 +585,16 @@ elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   emit_json "$bsp_json"
 elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ]; } && [ -z "${COPILOT_CLI:-}" ]; then
   printf -v bsp_json '{\n'
+  bsp_sysmsg=""
+  [ "$bsp_schema_refusal" = 1 ] && bsp_sysmsg="$bsp_refusal_person"
   if [ "$bd_own_hook" = "claude" ]; then
-    printf -v bsp_msg '  "systemMessage": "%s",\n' "$(escape_for_json "notice: bd's own SessionStart hook (bd prime) is also registered, so beads context is injected twice. To keep only the plugin's curated context, run: bd setup claude --remove (add --global if it is in ~/.claude)")"
+    bsp_dup="notice: bd's own SessionStart hook (bd prime) is also registered, so beads context is injected twice. To keep only the plugin's curated context, run: bd setup claude --remove (add --global if it is in ~/.claude)"
+    if [ -n "$bsp_sysmsg" ]; then bsp_sysmsg="${bsp_sysmsg}"$'\n'"${bsp_dup}"; else bsp_sysmsg="$bsp_dup"; fi
+  fi
+  if [ -n "$bsp_sysmsg" ]; then
+    printf -v bsp_msg '  "systemMessage": "%s",\n' "$(escape_for_json "$bsp_sysmsg")"
     bsp_json="${bsp_json}${bsp_msg}"
+    bsp_person_shown=1
   fi
   printf -v bsp_hso '  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$(escape_for_json "$session_context_raw")"
   bsp_json="${bsp_json}${bsp_hso}"
@@ -565,6 +602,11 @@ elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ]; } &
 else
   printf -v bsp_json '{\n  "additionalContext": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
   emit_json "$bsp_json"
+fi
+
+# schema-refusal person line: Claude carries it in systemMessage; others on stderr
+if [ "$bsp_schema_refusal" = 1 ] && [ "${bsp_person_shown:-0}" != 1 ]; then
+  printf '%s\n' "$bsp_refusal_person" >&2
 fi
 
 # bd-absent hint (non-fatal, one line to stderr)
