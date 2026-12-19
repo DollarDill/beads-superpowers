@@ -40,7 +40,7 @@ gate() { GIT_CONFIG_GLOBAL=/dev/null EVAL_GATE_BASE="${GATE_BASE:-$BASE}" bash "
 
 expect_pass() {  # label output-regex
   local out
-  if out="$(gate 2>&1)" && printf '%s\n' "$out" | grep -Eq -- "$2"; then
+  if out="$(gate 2>&1)" && grep -Eq -- "$2" < <(printf '%s\n' "$out"); then
     echo "OK   clean fixture passes: $1"
   else
     echo "SELFTEST FAIL: should pass with /$2/: $1"; printf '%s\n' "$out" | sed 's/^/     /'; fails=1
@@ -53,7 +53,7 @@ expect_fail() {  # label output-regex [exit-code]
     echo "SELFTEST FAIL: mutation NOT caught: $1"; fails=1
   elif [ -n "${3:-}" ] && [ "$rc" -ne "$3" ]; then
     echo "SELFTEST FAIL: caught with exit $rc, want $3: $1"; fails=1
-  elif ! printf '%s\n' "$out" | grep -Eq -- "$2"; then
+  elif ! grep -Eq -- "$2" < <(printf '%s\n' "$out"); then
     echo "SELFTEST FAIL: caught, but output lacks /$2/: $1"; printf '%s\n' "$out" | sed 's/^/     /'; fails=1
   else
     echo "OK   mutation caught: $1"
@@ -100,7 +100,7 @@ gitc checkout -q -b side "$BASE"
 mkdir -p "$FIX/skills/y"; printf '# y\n' > "$FIX/skills/y/SKILL.md"
 gitc add skills/y; gitc commit -qm side
 SIDE="$(gitc rev-parse HEAD)"; gitc checkout -q main
-if out="$(GATE_BASE="$SIDE" gate 2>&1)" && ! printf '%s\n' "$out" | grep -q ' y'; then
+if out="$(GATE_BASE="$SIDE" gate 2>&1)" && ! grep -q ' y' < <(printf '%s\n' "$out"); then
   echo "OK   main-moved: base-only skill not gated"
 else
   echo "SELFTEST FAIL: main-moved: base-only skill gated or run failed"; printf '%s\n' "$out" | sed 's/^/     /'; fails=1

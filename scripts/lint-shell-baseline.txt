@@ -1,18 +1,10 @@
 # lint-shell baseline — findings present at adoption (burn-down bead tracks removal)
 # generated with: version: 0.12.0
-tests/selftest.sh:132:SC2337
-tests/selftest.sh:390:SC2336
-tests/selftest.sh:394:SC2336
-tests/selftest.sh:414:SC2336
-tests/selftest.sh:418:SC2336
-tests/selftest.sh:51:SC2337
-tests/skills/selftest-eval-discovery.sh:29:SC2337
-tests/skills/selftest-eval-gate.sh:103:SC2337
-tests/skills/selftest-eval-gate.sh:43:SC2337
-tests/skills/selftest-eval-gate.sh:56:SC2337
-tests/skills/selftest-eval-scaffolds.sh:48:SC2337
+tests/selftest.sh:393:SC2336
+tests/selftest.sh:397:SC2336
+tests/selftest.sh:417:SC2336
+tests/selftest.sh:421:SC2336
 tests/skills/selftest-skill-references.sh:22:SC2336
 tests/skills/selftest-skill-references.sh:24:SC2336
 tests/skills/selftest-skill-references.sh:26:SC2336
 tests/skills/test-sdd-scripts.sh:108:SC2336
-tests/skills/test-systematic-debugging-contract.sh:27:SC2337

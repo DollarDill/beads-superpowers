@@ -24,7 +24,7 @@ pin '`security find-identity -v -p codesigning | grep -cF -- "$IDENTITY" || true
 grep -qxF -- '   security find-identity -v -p codesigning | grep -cF -- "$IDENTITY" || true   # match count only; empty $IDENTITY counts every line' "$F" \
   || { echo "FAIL: missing whole line: Layer 3 count-only security find-identity example"; fail=1; }
 # any security find-identity line that is not piped to a count lists the identities
-if grep -E -- '^[[:space:]]*security find-identity' "$F" | grep -vqF -- 'grep -c'; then
+if grep -vqF -- 'grep -c' < <(grep -E -- '^[[:space:]]*security find-identity' "$F"); then
   echo "FAIL: still present: security find-identity line without grep -c (lists identities)"; fail=1
 fi
 }
