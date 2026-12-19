@@ -23,7 +23,12 @@ absent 'option-shaped remote URL'
 # the schema migration is the user's decision (bright line, inline)
 pin '**The schema migration is the user'"'"'s decision.**'
 pin 'never run `bd migrate schema` or `bd migrate --force`, and never set `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE`'
-pin 'the user types the migrate command themselves, even after agreeing'
+pin '**Rule: the user types the migrate command themselves, even after agreeing**'
+pin 'even when a refusal prints them'
+pin 'Never use a bd 1.3.x on a migrated store'
+pin 'before recommending a bd upgrade'
+# I2 — the rotating pre-upgrade backup chain stays inline in SKILL.md
+pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl'
 pin 'if `gc` is on PATH, check `gc version`'
 pin 'older than 1.5.2'
 pin 'after installing 1.4.0, `bd export` and `bd backup` refuse an unmigrated store'
@@ -32,10 +37,19 @@ pin 'use the same target your hooks already use' "$U"
 pin 'Running `bd migrate schema` is the consent' "$U"
 pin 'exactly one clone migrates and runs `bd dolt push`' "$U"
 pin 'Going back from a 1.4.0 migration means restoring the backup' "$U"
-pin 'upgrade gc to 1.5.2' "$U"
-pin 'bd recompute-blocked' "$U"
-pin 'bd hooks install' "$U"
-pin 'Smart gate' "$U"
+pin 'the user upgrades gc to 1.5.2 by gc'"'"'s own guide' "$U"
+pin 'https://github.com/gastownhall/beads/releases/tag/v1.4.0' "$U"
+pin 'Add `--beads` only if hooks already live in `.beads/hooks/`' "$U"
+pin 'Every refused command first prints a misleading "Smart gate (BD_SMART_GATE)' "$U"
+pin 'schema version mismatch: database is at v65' "$U"
+# I1 — remote-backed migrate: plain `bd migrate schema` first; `--force` only if the gate refuses, designated migrator only
+pin 'bd migrate schema --force' "$U"
+pin 'only if the remote-migrate gate refuses' "$U"
+pin 'only if the remote-migrate gate refuses' "$REC"
+pin 'The agent never runs either' "$REC"
+pin 'schema-migration message, STOP: the migration is the user'"'"'s' "$REC"
+absent '**You are the designated migrator**' "$REC"
+absent 'bd migrate --force' "$REC"
 pin 'hand the user the command' "$REC"
 # 2f4ml.20.14 — the floor is unconditional: every machine, older bd is upgraded not tolerated, backup before any upgrade/setup
 pin 'Every machine sharing a beads database must run bd v1.4.0 or later'
@@ -48,7 +62,7 @@ pin '--check=artifacts'
 pin 'bd serve'
 pin '--auth-token-file'
 pin 'caller-asserted'
-pin 'bd migrate --force' "$REC"
+pin 'bd migrate schema --force' "$REC"
 pin '--strategy ours|theirs' "$REC"
 # KERNEL_MAP pin
 pin 'Iron Law: NEVER Run'

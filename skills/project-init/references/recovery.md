@@ -38,11 +38,13 @@ else stops). When the gate blocks you, pick ONE:
 - **The user is the designated migrator** (one machine per team, by agreement): explain, confirm the
   backup exists (`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-migrate.jsonl ]; then mv -f ~/.beads-recovery/pre-migrate.jsonl ~/.beads-recovery/pre-migrate-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl`;
   `--all` includes memories, so the backup goes in a private dir, never the repo root), then
-  hand the user the command: `bd migrate --force` (the CLI twin of `BD_ALLOW_REMOTE_MIGRATE=1`), then
-  `bd dolt push`. The agent never runs either. The backups stay until the user confirms they can go.
+  hand the user the command: `bd migrate schema`; only if the remote-migrate gate refuses, `bd migrate schema --force`
+  (the CLI twin of `BD_ALLOW_REMOTE_MIGRATE=1`), then `bd dolt push`. The agent never runs either.
+  The backups stay until the user confirms they can go.
 - **Any other machine:** do NOT migrate. Adopt the already-migrated database: `bd bootstrap`.
 
-Never set `BD_ALLOW_REMOTE_MIGRATE=1` or run `bd migrate --force` yourself, and the user only in the designated-migrator role — independently migrated
+The agent never sets `BD_ALLOW_REMOTE_MIGRATE=1` or runs a forced migration; the user does so only as the
+designated migrator. Independently migrated
 clones fork the schema and break `bd dolt pull`. `BD_SMART_GATE=0` disables the smart gate entirely;
 discouraged for the same reason.
 
