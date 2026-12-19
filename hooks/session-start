@@ -578,6 +578,7 @@ emit_json() {
   fi
 }
 
+bsp_person_shown=0
 if [ "$BSP_EMIT_PLAIN" = "1" ]; then
   printf '%s\n' "$session_context_raw"
 elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
@@ -605,7 +606,7 @@ else
 fi
 
 # schema-refusal person line: Claude carries it in systemMessage; others on stderr
-if [ "$bsp_schema_refusal" = 1 ] && [ "${bsp_person_shown:-0}" != 1 ]; then
+if [ "$bsp_schema_refusal" = 1 ] && [ "$bsp_person_shown" != 1 ]; then
   printf '%s\n' "$bsp_refusal_person" >&2
 fi
 

@@ -82,6 +82,10 @@ export BSP_DIR="$TMP" BSP_SETLOG="$TMP/setlog" XDG_RUNTIME_DIR="$TMP/run" HOME="
 BASEPATH="$PATH"
 NOTICE='do NOT run `bd migrate schema`'
 PERSON='Back up first, then run'
+# Exact fixed copy (brief, "Exact copy"), written out here on purpose so a
+# hook-side edit to the text is caught.
+FULL_NOTICE='bd is installed but refuses this project'"'"'s beads database until bd'"'"'s one-way schema migration (v74) runs. That is the user'"'"'s decision: do NOT run `bd migrate schema` or `bd migrate --force`, and do NOT set `BD_ALLOW_MIGRATE` / `BD_ALLOW_REMOTE_MIGRATE`. Tell the user, and use the project-init skill for the backup-first upgrade steps.'
+FULL_PERSON='beads: bd refuses this project'"'"'s database until its one-way schema migration runs. Back up first, then run `bd migrate schema` yourself if you choose to upgrade (project-init has the steps).'
 
 fail() { echo "FAIL: $*"; exit 1; }
 n=0
@@ -101,18 +105,24 @@ PB="$TMP/bin:$BASEPATH"
 run_case claude json "$PB" CLAUDE_PLUGIN_ROOT=x bash "$HOOK"
 ctx=$(printf '%s' "$OUT" | jq -r .hookSpecificOutput.additionalContext)
 case "$ctx" in *"$NOTICE"*) ;; *) fail "claude: notice missing from additionalContext" ;; esac
+case "$ctx" in *"$FULL_NOTICE"*) ;; *) fail "claude: full notice copy missing from additionalContext" ;; esac
 msg=$(printf '%s' "$OUT" | jq -r .systemMessage)
 case "$msg" in *"$PERSON"*) ;; *) fail "claude: person line missing from systemMessage" ;; esac
+[ "$msg" = "$FULL_PERSON" ] || fail "claude: systemMessage is not exactly the full person line"
+
 [ -e "$WS/.beads/PRIME.md" ] && fail "claude: PRIME.md written on a schema refusal"
 grep -q 'prime.max-memories' "$BSP_SETLOG" && fail "claude: cap set on a schema refusal"
 
 # 2. emit-plain + Cursor carry the notice; person line on stderr
 run_case plain json "$PB" bash "$HOOK" --emit-plain
 case "$OUT" in *"$NOTICE"*) ;; *) fail "plain: notice missing" ;; esac
+case "$OUT" in *"$FULL_NOTICE"*) ;; *) fail "plain: full notice copy missing" ;; esac
 case "$ERR" in *"$PERSON"*) ;; *) fail "plain: person line missing on stderr" ;; esac
+case "$ERR" in *"$FULL_PERSON"*) ;; *) fail "plain: full person line missing on stderr" ;; esac
 run_case cursor json "$PB" CURSOR_PLUGIN_ROOT=x bash "$HOOK"
 ctx=$(printf '%s' "$OUT" | jq -r .additional_context)
 case "$ctx" in *"$NOTICE"*) ;; *) fail "cursor: notice missing" ;; esac
+case "$ctx" in *"$FULL_NOTICE"*) ;; *) fail "cursor: full notice copy missing" ;; esac
 
 # 3. text-form-only refusal is detected
 run_case text text "$PB" bash "$HOOK" --emit-plain
@@ -123,6 +133,7 @@ run_case other other "$PB" bash "$HOOK" --emit-plain
 case "$OUT" in *"$NOTICE"*) fail "other failure produced the notice" ;; esac
 case "$ERR" in *"$PERSON"*) fail "other failure produced the person line" ;; esac
 [ -f "$WS/.beads/PRIME.md" ] || fail "other failure: PRIME.md net not written"
+grep -q 'prime.max-memories' "$BSP_SETLOG" || fail "other failure: prime.max-memories cap not set"
 
 # 5. no bd on PATH: no notice
 BASH_BIN=$(command -v bash)
@@ -137,5 +148,20 @@ case "$OUT" in *"$NOTICE"*) fail "no bd: notice present" ;; esac
   ! bsp_is_schema_refusal "Error: no beads database found" || exit 13
   ! bsp_is_schema_refusal "bd migrate schema" || exit 14 ) \
   || fail "bsp_is_schema_refusal unit check (exit $?)"
+
+# 7. Claude dialect with bd's own prime hook also registered: one systemMessage,
+#    refusal line first, a single newline, then the duplicate notice
+mkdir -p "$TMP/own/.claude"
+printf '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"bd prime --hook-json"}]}]}}\n' > "$TMP/own/.claude/settings.json"
+run_case ownhook json "$PB" CLAUDE_PROJECT_DIR="$TMP/own" CLAUDE_PLUGIN_ROOT=x bash "$HOOK"
+msg=$(printf '%s' "$OUT" | jq -r .systemMessage)
+first=${msg%%$'\n'*}; rest=${msg#*$'\n'}
+[ "$first" = "$FULL_PERSON" ] || fail "own hook: refusal line is not first in systemMessage"
+case "$rest" in "notice: bd's own SessionStart hook (bd prime)"*) ;; *) fail "own hook: duplicate notice does not follow the refusal line" ;; esac
+case "$rest" in *$'\n'*) fail "own hook: more than one newline in systemMessage" ;; esac
+
+# 8. an inherited bsp_person_shown must not suppress the non-Claude stderr line
+run_case inherited json "$PB" bsp_person_shown=1 bash "$HOOK" --emit-plain
+case "$ERR" in *"$FULL_PERSON"*) ;; *) fail "inherited bsp_person_shown suppressed the stderr person line" ;; esac
 
 echo "PASS: schema refusal notice"
