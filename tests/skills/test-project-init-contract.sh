@@ -12,7 +12,8 @@ pin '## Version floor: bd v1.4.0 minimum. NEVER install v1.2.0 or v1.2.1'
 pin '**Minimum supported: bd v1.4.0.**'
 pin '[1.4.0-rc.1] Security'
 pin 'clone to 1.4.0 *first*' "$U"
-pin 'run `bd recompute-blocked` once per workspace' "$U"
+pin '1. Run `bd recompute-blocked` once per workspace' "$U"
+absent '1. Then run' "$U"
 absent '**Minimum supported: bd v1.3.1.**'
 absent '**Minimum supported: bd v1.3.2.**'
 absent '**Minimum supported: bd v1.3.4.**'
@@ -30,7 +31,22 @@ pin 'Upgrading every machine to bd 1.4.0 is not optional'
 pin 'before recommending a bd upgrade'
 # I2 — the rotating pre-upgrade backup chain stays inline in SKILL.md
 pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl'
-pin 'if `gc` is on PATH, check `gc version`'
+# final-fix1 I1/I2 (k115b) — Gas City gate covers the migrate handover too; `command gc version` bypasses aliases
+pin 'before recommending a bd upgrade or handing over `bd migrate schema`'
+pin 'run `command gc version`'
+pin 'output does not name Gas City, ask the user'
+absent 'check `gc version`'
+pin 'run `command gc version`' "$U"
+pin 'output does not name Gas City, ask the user whether they use Gas City' "$U"
+absent 'and older than 1.5.2, stop' "$U"
+pin '**Gas City 1.5.1 or older:** migrate nothing' "$U"
+pin 'the user stops the city (`gc stop`)' "$U"
+pin 'goes back to bd 1.3.4 on the still-unmigrated store' "$U"
+# final-fix1 I3 — Path C backup has the raw-copy fallback bd 1.4.0 needs
+pin 'on 1.4.0 `bd export` refuses an unmigrated store, so copy `.beads/` into `~/.beads-recovery/`' "$REC"
+# final-fix1 M4 — re-bootstrap moves the local store aside first (export refuses)
+pin 'moves its local `.beads/` aside first (a raw copy' "$U"
+absent 'or re-bootstraps from the remote' "$U"
 pin 'older than 1.5.2'
 pin 'after installing 1.4.0, `bd export` and `bd backup` refuse an unmigrated store'
 pin 'references/upgrading-bd.md'

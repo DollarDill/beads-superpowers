@@ -34,9 +34,9 @@ Every machine sharing a beads database must run bd v1.4.0 or later: an older bd 
   testing and retracted in `go.mod`; running either **once** migrates the local Dolt schema so
   every other bd binary refuses to start. If it happened, back up, upgrade **every** machine to
   1.4.0 first, then follow `references/upgrading-bd.md`.
-- **Gas City stop:** before recommending a bd upgrade, if `gc` is on PATH, check `gc version`;
-  older than 1.5.2 → stop the upgrade recommendation. gc is upgraded first, by its own guide, as
-  the user's call.
+- **Gas City:** before recommending a bd upgrade or handing over `bd migrate schema`,
+  run `command gc version` if gc is on PATH (output does not name Gas City, ask the user);
+  older than 1.5.2 → stop: the user upgrades gc.
 
 **The schema migration is the user's decision.** Upgrading every machine to bd 1.4.0 is not optional; only the migrate step on an existing store is the user's to type. bd 1.4.0 refuses every command on a pre-v74 store
 until `bd migrate schema`, and the migration is one-way, so:
