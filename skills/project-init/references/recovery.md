@@ -19,9 +19,10 @@ rm -rf ".beads/embeddeddolt/${DB_NAME:?DB_NAME unset — run the previous line i
 cd .beads/embeddeddolt
 dolt clone git@github.com:<owner>/<repo>-beads.git "${DB_NAME:?DB_NAME unset — run the DB_NAME line in the same shell}"  # dedicated beads remote
 cd ../..
-bd migrate --yes                           # Apply pending migrations — do NOT silence stderr: on a
-                                           # remote-backed clone the v1.1.0 gate may refuse; if it does,
-                                           # STOP and read "The v1.1.0 remote-migrate gate" (Path C)
+bd migrate --yes                           # Version marker only — do NOT silence stderr. If bd refuses with the
+                                           # schema-migration message, STOP: the migration is the user's
+                                           # decision (references/upgrading-bd.md). On a remote-backed clone the
+                                           # remote-migrate gate may also refuse: read Path C
 bd dolt remote add origin git+ssh://git@github.com/<owner>/<repo>-beads.git  # "already exists" is fine; any other refusal is not
 bd list                                    # Verify
 ```
@@ -34,14 +35,14 @@ Since beads v1.1.0, `bd` refuses to silently apply pending schema migrations to 
 database (per upstream changelog v1.1.0: the provably-safe same-version case auto-migrates; anything
 else stops). When the gate blocks you, pick ONE:
 
-- **You are the designated migrator** (one machine per team, by agreement): back up first —
-  `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-migrate.jsonl ]; then mv -f ~/.beads-recovery/pre-migrate.jsonl ~/.beads-recovery/pre-migrate-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl`
-  (`--all` includes memories, so the backup goes in a private dir, never the repo root) — then
-  `bd migrate --force` (the CLI twin of `BD_ALLOW_REMOTE_MIGRATE=1`; single designated migrator
-  only), then `bd dolt push`. The backups stay until the user confirms they can go.
+- **The user is the designated migrator** (one machine per team, by agreement): explain, confirm the
+  backup exists (`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-migrate.jsonl ]; then mv -f ~/.beads-recovery/pre-migrate.jsonl ~/.beads-recovery/pre-migrate-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl`;
+  `--all` includes memories, so the backup goes in a private dir, never the repo root), then
+  hand the user the command: `bd migrate --force` (the CLI twin of `BD_ALLOW_REMOTE_MIGRATE=1`), then
+  `bd dolt push`. The agent never runs either. The backups stay until the user confirms they can go.
 - **Any other machine:** do NOT migrate. Adopt the already-migrated database: `bd bootstrap`.
 
-Never set `BD_ALLOW_REMOTE_MIGRATE=1` or run `bd migrate --force` outside the designated-migrator role — independently migrated
+Never set `BD_ALLOW_REMOTE_MIGRATE=1` or run `bd migrate --force` yourself, and the user only in the designated-migrator role — independently migrated
 clones fork the schema and break `bd dolt pull`. `BD_SMART_GATE=0` disables the smart gate entirely;
 discouraged for the same reason.
 

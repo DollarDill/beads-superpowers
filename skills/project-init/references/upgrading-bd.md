@@ -1,0 +1,57 @@
+# project-init: Upgrading bd to 1.4.0
+
+Procedure moved out of `skills/project-init/SKILL.md`, which keeps the bright lines inline: the
+schema migration is the user's decision, the user types the migrate command themselves, and
+v1.2.0/v1.2.1 are never installed. Upstream notes: <https://github.com/gastownhall/beads/releases/tag/v1.4.0>.
+
+## Before installing
+
+- **Gas City first:** if `gc` is on PATH and older than 1.5.2, stop and upgrade gc to 1.5.2
+  before bd 1.4.0 (gc 1.5.1 and older cannot use a store bd 1.4.0 migrated; some gc builds migrate
+  on `gc start`). That is the user's call, made by gc's own guide.
+- **Back up** with the bd you have now:
+  `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl`
+  (plain `bd export` drops memories). After 1.4.0 is installed, `bd export` and `bd backup` refuse
+  an unmigrated store; the fallback is a raw copy of `.beads/` into `~/.beads-recovery/` while
+  nothing writes to it. Keep backups until the user confirms they can go.
+- Unset `BD_ALLOW_MIGRATE` and `BD_ALLOW_REMOTE_MIGRATE`; finish `bd dolt push` / `bd dolt pull`.
+- **Remote-backed stores:** exactly one clone migrates and runs `bd dolt push`. Every other clone
+  runs `bd dolt pull` with its old bd before installing 1.4.0, or re-bootstraps from the remote
+  afterwards. Upgrade every bd that uses the store together (`which -a bd` finds strays).
+
+## The migration (the user's command)
+
+Until the store is migrated, 1.4.0 refuses every command, reads included, with "This database is at
+schema v66; this bd release uses schema v74" and the command `bd migrate schema`. The text also
+offers `BD_ALLOW_MIGRATE=1 bd <command>` for scripted use: an agent never follows it.
+
+- Every refused command first prints a misleading "Smart gate (BD_SMART_GATE): auto-applying ...
+  migrations" line. Nothing is applied; repeat runs still refuse.
+- Plain `bd migrate --yes` is refused on an unmigrated store (it only updates the version marker on
+  a migrated one). `bd migrate --dry-run` reports the version marker only.
+- Running `bd migrate schema` is the consent; it does not prompt, and it is one-way. The user types
+  it themselves, even after agreeing. The run that migrates can print `Schema already at v74`
+  (upstream known issue).
+
+## After (once the user says they have migrated)
+
+Safe and idempotent; propose them and run them with the user's go:
+
+1. Then run `bd recompute-blocked` once per workspace (`--json` reports `rows_corrected`): a stale
+   `is_blocked` flag can silently hide ready beads from `bd ready`.
+2. `bd hooks install`: marker-delimited sections, content outside the markers is preserved. Add
+   `--beads` only if hooks already live in `.beads/hooks/` (e.g. `core.hooksPath` points there):
+   use the same target your hooks already use.
+3. Bare `bd migrate` updates the version marker only; it never migrates an unmigrated store.
+4. Re-run any `bd setup` used before and `chmod 600` the settings files it left at 0644.
+
+## Going back
+
+Going back from a 1.4.0 migration means restoring the backup; there is no schema-cursor rollback
+for it. Never run a bd 1.3.x against a migrated store.
+
+## Poisoned v1.2.0 / v1.2.1
+
+Running either binary once migrated the local Dolt schema. Recover in this order: back up; upgrade
+**every** machine and clone to 1.4.0 *first* (a leftover 1.2.1 binary silently re-migrates); then
+follow the [upstream runbook](https://beads.gascity.com/recovery/accidental-1-2-1-release).

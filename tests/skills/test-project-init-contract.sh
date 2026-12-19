@@ -6,20 +6,39 @@ F="$R/SKILL.md"; REC="$R/references/recovery.md"
 fail=0
 pin() { grep -qF -- "$1" "${2:-$F}" || { echo "FAIL: missing: $1"; fail=1; }; }
 absent() { if grep -qF -- "$1" "${2:-$F}"; then echo "FAIL: still present: $1"; fail=1; fi; }
-# CHANGE-DETECTOR — bd v1.3.4 minimum (0.17.0; raised from v1.3.2 for v1.3.3's security fixes, USER DECISION 2026-11-08, 2f4ml.39)
-pin '## Version floor: bd v1.3.4 minimum. NEVER install v1.2.0 or v1.2.1'
-pin '**Minimum supported: bd v1.3.4.**'
-pin '**v1.3.1 to v1.3.3 — upgrade.**'
-pin 'could make bd run a command'
-pin 'clone to v1.3.4 *first*'
-pin '[1.3.3-rc.1] Security'
-pin 'option-shaped remote URL'
-pin 'run `bd recompute-blocked` once per workspace'
+# CHANGE-DETECTOR — bd v1.4.0 minimum (0.17.0; raised from v1.3.4 for 1.4.0's credential-redirect security fixes, 2f4ml.39 / k115b)
+U="$R/references/upgrading-bd.md"
+pin '## Version floor: bd v1.4.0 minimum. NEVER install v1.2.0 or v1.2.1'
+pin '**Minimum supported: bd v1.4.0.**'
+pin '[1.4.0-rc.1] Security'
+pin 'clone to 1.4.0 *first*' "$U"
+pin 'run `bd recompute-blocked` once per workspace' "$U"
 absent '**Minimum supported: bd v1.3.1.**'
 absent '**Minimum supported: bd v1.3.2.**'
-pin 'The first bd command after upgrading runs the in-place v53→v66 schema migration — run any bd command once in a terminal before starting an agent session.'
+absent '**Minimum supported: bd v1.3.4.**'
+absent '**v1.3.1 to v1.3.3 — upgrade.**'
+absent 'The first bd command after upgrading runs the in-place v53→v66 schema migration'
+absent '[1.3.3-rc.1] Security'
+absent 'option-shaped remote URL'
+# the schema migration is the user's decision (bright line, inline)
+pin '**The schema migration is the user'"'"'s decision.**'
+pin 'never run `bd migrate schema` or `bd migrate --force`, and never set `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE`'
+pin 'the user types the migrate command themselves, even after agreeing'
+pin 'if `gc` is on PATH, check `gc version`'
+pin 'older than 1.5.2'
+pin 'after installing 1.4.0, `bd export` and `bd backup` refuse an unmigrated store'
+pin 'references/upgrading-bd.md'
+pin 'use the same target your hooks already use' "$U"
+pin 'Running `bd migrate schema` is the consent' "$U"
+pin 'exactly one clone migrates and runs `bd dolt push`' "$U"
+pin 'Going back from a 1.4.0 migration means restoring the backup' "$U"
+pin 'upgrade gc to 1.5.2' "$U"
+pin 'bd recompute-blocked' "$U"
+pin 'bd hooks install' "$U"
+pin 'Smart gate' "$U"
+pin 'hand the user the command' "$REC"
 # 2f4ml.20.14 — the floor is unconditional: every machine, older bd is upgraded not tolerated, backup before any upgrade/setup
-pin 'Every machine sharing a beads database must run bd v1.3.4 or later'
+pin 'Every machine sharing a beads database must run bd v1.4.0 or later'
 pin 'never "nothing to fix"'
 pin 'never install v1.2.0 or v1.2.1, even to match another machine'
 pin '**Back up before any upgrade or setup**'
