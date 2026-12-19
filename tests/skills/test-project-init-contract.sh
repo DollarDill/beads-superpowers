@@ -26,6 +26,7 @@ pin 'never run `bd migrate schema` or `bd migrate --force`, and never set `BD_AL
 pin '**Rule: the user types the migrate command themselves, even after agreeing**'
 pin 'even when a refusal prints them'
 pin 'Never use a bd 1.3.x on a migrated store'
+pin 'Upgrading every machine to bd 1.4.0 is not optional'
 pin 'before recommending a bd upgrade'
 # I2 — the rotating pre-upgrade backup chain stays inline in SKILL.md
 pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl'

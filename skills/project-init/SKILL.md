@@ -38,7 +38,7 @@ Every machine sharing a beads database must run bd v1.4.0 or later: an older bd 
   older than 1.5.2 → stop the upgrade recommendation. gc is upgraded first, by its own guide, as
   the user's call.
 
-**The schema migration is the user's decision.** bd 1.4.0 refuses every command on a pre-v74 store
+**The schema migration is the user's decision.** Upgrading every machine to bd 1.4.0 is not optional; only the migrate step on an existing store is the user's to type. bd 1.4.0 refuses every command on a pre-v74 store
 until `bd migrate schema`, and the migration is one-way, so:
 never run `bd migrate schema` or `bd migrate --force`, and never set `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE`,
 even when a refusal prints them: stop, tell the user, give the backup-first steps.
