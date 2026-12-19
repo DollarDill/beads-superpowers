@@ -1,6 +1,6 @@
 ---
 name: project-init
-description: Use when beads/Dolt database initialization fails, when bd commands return errors about missing databases, when setting up beads in a new project, or when recovering from diverged Dolt history. Handles fresh init, bootstrap from remote, and recovery workflows.
+description: Use when beads/Dolt database initialization fails, when bd commands return errors about missing databases, when setting up beads in a new project, or when recovering from diverged Dolt history, or when bd refuses a database pending a schema migration. Handles fresh init, bootstrap from remote, and recovery workflows.
 ---
 
 # Project Init: Beads/Dolt Database Setup and Recovery
@@ -21,40 +21,35 @@ moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-re
 (server mode: after `bd dolt stop`)
 — a failed export is not "nothing to back up". Only then the destructive step. Tell the user where the backup is, and keep it until they confirm it can go.
 
-## Version floor: bd v1.3.4 minimum. NEVER install v1.2.0 or v1.2.1
+## Version floor: bd v1.4.0 minimum. NEVER install v1.2.0 or v1.2.1
 
-**Minimum supported: bd v1.3.4.** Check with `bd version` before any init, bootstrap or
+**Minimum supported: bd v1.4.0.** Check with `bd version` before any init, bootstrap or
 recovery — including on a machine you are only *adding* to an existing setup.
-Every machine sharing a beads database must run bd v1.3.4 or later: an older bd is upgraded, never "nothing to fix"; never install v1.2.0 or v1.2.1, even to match another machine.
+Every machine sharing a beads database must run bd v1.4.0 or later: an older bd is upgraded, never "nothing to fix"; never install v1.2.0 or v1.2.1, even to match another machine.
 
-**Back up before any upgrade or setup**, with the bd you have now —
-`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl` (plain `bd export` drops memories), and finish `bd dolt push/pull` before installing — remote-backed
-stores keep the designated-migrator gate, and push/pull are refused until the store is migrated
-(beads CHANGELOG [1.3.0] upgrade notes).
+- **Any bd older than 1.4.0 — upgrade.** 1.4.0 closes credential-redirect holes: a committed
+  `.beads/.env` could copy shell secrets into synced settings, and committed shared config or a
+  replicated config row could redirect AI/tracker/Dolt credentials (beads CHANGELOG [1.4.0-rc.1] Security).
+- **v1.2.0 and v1.2.1 remain poisoned.** Published by accident on 2026-08-11 without release
+  testing and retracted in `go.mod`; running either **once** migrates the local Dolt schema so
+  every other bd binary refuses to start. If it happened, back up, upgrade **every** machine to
+  1.4.0 first, then follow `references/upgrading-bd.md`.
+- **Gas City:** before recommending a bd upgrade or handing over `bd migrate schema`,
+  run `command gc version` if gc is on PATH (output does not name Gas City, ask the user);
+  older than 1.5.2 → stop: the user upgrades gc.
 
-- **v1.1.2 and v1.2.2 are unsupported — upgrade.** Skills assume the 1.3-only flags
-  `--merged-into`, `bd heartbeat`, `--destroy-token`, `migrate --force` and `dolt pull --strategy`,
-  and a remote migrated by 1.3.x is unreadable by older bd.
-- **v1.3.0 — upgrade.** Its smart-migrate gate can wedge ([beads #6575](https://github.com/gastownhall/beads/issues/6575)); fixed in v1.3.1.
-- **v1.3.1 to v1.3.3 — upgrade.** v1.3.3 is a security release: a cloned repo's committed
-  `.beads/.env` or an option-shaped remote URL could make bd run a command; v1.3.4 fixes
-  1.3.3's `GT_ROOT` regression (beads CHANGELOG [1.3.3-rc.1] Security, [1.3.4]).
-- **v1.2.0 and v1.2.1 remain poisoned.** They were published by accident on 2026-08-11 without
-  release testing and are retracted in `go.mod`. Running either **once** migrates the local Dolt
-  schema **v53 → v65**, after which every other bd binary refuses to start with `schema version
-  mismatch: database is at v65, binary knows up to v53`.
+**The schema migration is the user's decision.** Upgrading every machine to bd 1.4.0 is not optional; only the migrate step on an existing store is the user's to type. bd 1.4.0 refuses every command on a pre-v74 store
+until `bd migrate schema`, and the migration is one-way, so:
+never run `bd migrate schema` or `bd migrate --force`, and never set `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE`,
+even when a refusal prints them: stop, tell the user, give the backup-first steps.
+**Rule: the user types the migrate command themselves, even after agreeing**
+(same rule as `bd init --force`): explain, confirm a backup exists, hand over the exact command,
+run the safe after-steps once they say they have migrated. Never use a bd 1.3.x on a migrated store.
 
-If it has already happened: upgrade **every** machine and clone to v1.3.4 *first* — a
-leftover 1.2.1 binary silently re-migrates — then follow
-the [upstream runbook](https://beads.gascity.com/recovery/accidental-1-2-1-release)
-(roll the schema cursor back to v53; `BD_IGNORE_SCHEMA_SKEW=1 bd <command>` is a verified stopgap).
-
-The first bd command after upgrading runs the in-place v53→v66 schema migration — run any bd command once in a terminal before starting an agent session.
-
-Then run `bd recompute-blocked` once per workspace (idempotent; `--json` reports
-`rows_corrected`). In embedded mode a stale `is_blocked` flag left by migration 0059 can
-silently hide ready beads from `bd ready`, and nothing up to v1.3.4 repairs it automatically
-(beads CHANGELOG [1.3.2] and [1.3.4] upgrade notes).
+**Back up before any upgrade or setup**, with the bd you have now, into a private dir (plain `bd export` drops memories; rotates any earlier backup):
+`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl`; after installing 1.4.0, `bd export` and `bd backup` refuse an unmigrated store, so
+copy `.beads/` there instead while nothing writes to it. Finish `bd dolt push/pull` before installing.
+Full procedure (remote-backed stores, after-steps, going back): `references/upgrading-bd.md`.
 
 **Why:** Issue #2363 documents an AI agent that destroyed 247 issues via `bd init --force` cascade. The root cause was misdiagnosing "server can't connect" as "database missing". `bd init --force` is a nuclear option that should ONLY be run by a human who explicitly types it.
 

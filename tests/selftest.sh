@@ -491,4 +491,26 @@ else
 fi
 rm -rf "$SB19"
 
+# Mutation 20 (k115b): the session-start hook detects bd 1.4.0's schema refusal by
+# its signature tokens. Control: the unmutated copy passes the notice test; with
+# the tokens mutated away the detection misses and the test goes RED.
+SB20=$(mktemp -d)
+# shellcheck disable=SC2317,SC2329  # invoked indirectly, as a command word of expect_*
+sr_notice() { bash "$SB20/tests/hooks/test-schema-refusal-notice.sh"; }
+if ! mkdir -p "$SB20/skills/using-superpowers" "$SB20/tests/hooks" \
+   || ! cp -Rf "$REPO_ROOT/hooks" "$SB20/" \
+   || ! cp -f "$REPO_ROOT/skills/using-superpowers/SKILL.md" "$SB20/skills/using-superpowers/" \
+   || ! cp -f "$REPO_ROOT/tests/hooks/test-schema-refusal-notice.sh" "$SB20/tests/hooks/"; then
+  echo "SELFTEST FAIL: mutation-20 setup copy failed (rig broken, not a caught mutation)"; rc=1
+else
+  expect_green "schema-refusal notice: unmutated copy (control)" sr_notice
+  if sed 's/human_decision_required/xx-mutated-xx/g; s/this bd release uses schema v/xx-mutated-xx/g' \
+       "$SB20/hooks/session-start" > "$SB20/hooks/session-start.new" \
+     && mv -f "$SB20/hooks/session-start.new" "$SB20/hooks/session-start" \
+     && grep -q xx-mutated-xx "$SB20/hooks/session-start"; then
+    expect_red "schema-refusal notice: signature tokens mutated" sr_notice
+  else echo "SELFTEST FAIL: mutation-20 plant failed (rig broken)"; rc=1; fi
+fi
+rm -rf "$SB20"
+
 exit "$rc"

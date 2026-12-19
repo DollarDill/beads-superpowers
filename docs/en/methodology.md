@@ -153,4 +153,4 @@ Why the plugin is built this way, not just how it runs, lives on [Philosophy](ph
 ## Sources
 
 - [obra/superpowers](https://github.com/obra/superpowers) v7.0.1 — composable skills for AI agents (MIT)
-- [gastownhall/beads](https://github.com/gastownhall/beads) v1.3.4 — Persistent issue tracker for AI agents (MIT)
+- [gastownhall/beads](https://github.com/gastownhall/beads) v1.4.0 — Persistent issue tracker for AI agents (MIT)

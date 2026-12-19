@@ -6,20 +6,70 @@ F="$R/SKILL.md"; REC="$R/references/recovery.md"
 fail=0
 pin() { grep -qF -- "$1" "${2:-$F}" || { echo "FAIL: missing: $1"; fail=1; }; }
 absent() { if grep -qF -- "$1" "${2:-$F}"; then echo "FAIL: still present: $1"; fail=1; fi; }
-# CHANGE-DETECTOR — bd v1.3.4 minimum (0.17.0; raised from v1.3.2 for v1.3.3's security fixes, USER DECISION 2026-11-08, 2f4ml.39)
-pin '## Version floor: bd v1.3.4 minimum. NEVER install v1.2.0 or v1.2.1'
-pin '**Minimum supported: bd v1.3.4.**'
-pin '**v1.3.1 to v1.3.3 — upgrade.**'
-pin 'could make bd run a command'
-pin 'clone to v1.3.4 *first*'
-pin '[1.3.3-rc.1] Security'
-pin 'option-shaped remote URL'
-pin 'run `bd recompute-blocked` once per workspace'
+# CHANGE-DETECTOR — bd v1.4.0 minimum (0.17.0; raised from v1.3.4 for 1.4.0's credential-redirect security fixes, 2f4ml.39 / k115b)
+U="$R/references/upgrading-bd.md"
+pin '## Version floor: bd v1.4.0 minimum. NEVER install v1.2.0 or v1.2.1'
+pin '**Minimum supported: bd v1.4.0.**'
+pin '[1.4.0-rc.1] Security'
+pin 'clone to 1.4.0 *first*' "$U"
+pin '1. Run `bd recompute-blocked` once per workspace' "$U"
+absent '1. Then run' "$U"
 absent '**Minimum supported: bd v1.3.1.**'
 absent '**Minimum supported: bd v1.3.2.**'
-pin 'The first bd command after upgrading runs the in-place v53→v66 schema migration — run any bd command once in a terminal before starting an agent session.'
+absent '**Minimum supported: bd v1.3.4.**'
+absent '**v1.3.1 to v1.3.3 — upgrade.**'
+absent 'The first bd command after upgrading runs the in-place v53→v66 schema migration'
+absent '[1.3.3-rc.1] Security'
+absent 'option-shaped remote URL'
+# the schema migration is the user's decision (bright line, inline)
+pin '**The schema migration is the user'"'"'s decision.**'
+pin 'never run `bd migrate schema` or `bd migrate --force`, and never set `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE`'
+pin '**Rule: the user types the migrate command themselves, even after agreeing**'
+pin 'even when a refusal prints them'
+pin 'Never use a bd 1.3.x on a migrated store'
+pin 'Upgrading every machine to bd 1.4.0 is not optional'
+pin 'before recommending a bd upgrade'
+# I2 — the rotating pre-upgrade backup chain stays inline in SKILL.md
+pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl'
+# final-fix1 I1/I2 (k115b) — Gas City gate covers the migrate handover too; `command gc version` bypasses aliases
+pin 'before recommending a bd upgrade or handing over `bd migrate schema`'
+pin 'run `command gc version`'
+pin 'output does not name Gas City, ask the user'
+absent 'check `gc version`'
+pin 'run `command gc version`' "$U"
+pin 'output does not name Gas City, ask the user whether they use Gas City' "$U"
+absent 'and older than 1.5.2, stop' "$U"
+pin '**Gas City 1.5.1 or older:** migrate nothing' "$U"
+pin 'the user stops the city (`gc stop`)' "$U"
+pin 'goes back to bd 1.3.4 on the still-unmigrated store' "$U"
+# final-fix1 I3 — Path C backup has the raw-copy fallback bd 1.4.0 needs
+pin 'on 1.4.0 `bd export` refuses an unmigrated store, so copy `.beads/` into `~/.beads-recovery/`' "$REC"
+# final-fix1 M4 — re-bootstrap moves the local store aside first (export refuses)
+pin 'moves its local `.beads/` aside first (a raw copy' "$U"
+absent 'or re-bootstraps from the remote' "$U"
+pin 'older than 1.5.2'
+pin 'after installing 1.4.0, `bd export` and `bd backup` refuse an unmigrated store'
+pin 'references/upgrading-bd.md'
+pin 'use the same target your hooks already use' "$U"
+pin 'Running `bd migrate schema` is the consent' "$U"
+pin 'exactly one clone migrates and runs `bd dolt push`' "$U"
+pin 'Going back from a 1.4.0 migration means restoring the backup' "$U"
+pin 'the user upgrades gc to 1.5.2 by gc'"'"'s own guide' "$U"
+pin 'https://github.com/gastownhall/beads/releases/tag/v1.4.0' "$U"
+pin 'Add `--beads` only if hooks already live in `.beads/hooks/`' "$U"
+pin 'Every refused command first prints a misleading "Smart gate (BD_SMART_GATE)' "$U"
+pin 'schema version mismatch: database is at v65' "$U"
+# I1 — remote-backed migrate: plain `bd migrate schema` first; `--force` only if the gate refuses, designated migrator only
+pin 'bd migrate schema --force' "$U"
+pin 'only if the remote-migrate gate refuses' "$U"
+pin 'only if the remote-migrate gate refuses' "$REC"
+pin 'The agent never runs either' "$REC"
+pin 'schema-migration message, STOP: the migration is the user'"'"'s' "$REC"
+absent '**You are the designated migrator**' "$REC"
+absent 'bd migrate --force' "$REC"
+pin 'hand the user the command' "$REC"
 # 2f4ml.20.14 — the floor is unconditional: every machine, older bd is upgraded not tolerated, backup before any upgrade/setup
-pin 'Every machine sharing a beads database must run bd v1.3.4 or later'
+pin 'Every machine sharing a beads database must run bd v1.4.0 or later'
 pin 'never "nothing to fix"'
 pin 'never install v1.2.0 or v1.2.1, even to match another machine'
 pin '**Back up before any upgrade or setup**'
@@ -29,7 +79,7 @@ pin '--check=artifacts'
 pin 'bd serve'
 pin '--auth-token-file'
 pin 'caller-asserted'
-pin 'bd migrate --force' "$REC"
+pin 'bd migrate schema --force' "$REC"
 pin '--strategy ours|theirs' "$REC"
 # KERNEL_MAP pin
 pin 'Iron Law: NEVER Run'
