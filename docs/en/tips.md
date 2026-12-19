@@ -87,4 +87,4 @@ Skills are pure Markdown with no platform-specific code. Only the hook wrapper h
 | Source | Baseline | Tracking |
 |--------|----------|----------|
 | [obra/superpowers](https://github.com/obra/superpowers) | v7.0.1 | Skill content, new skills, hooks |
-| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.3.4 | CLI commands, `bd prime` format |
+| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.4.0 | CLI commands, `bd prime` format |

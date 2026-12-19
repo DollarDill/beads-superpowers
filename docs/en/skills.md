@@ -235,7 +235,7 @@ Decomposes the topic into sub-questions, dispatches one researcher per sub-quest
 
 **Trigger:** When `bd` commands fail, setting up beads in a new project, or recovering from diverged Dolt history.
 
-Six paths (A–F): fresh init, bootstrap from remote, diverged history, broken database (including embedded mode), adding a remote, and corrupt local with remote data. Requires bd v1.3.4+.
+Six paths (A–F): fresh init, bootstrap from remote, diverged history, broken database (including embedded mode), adding a remote, and corrupt local with remote data. Requires bd v1.4.0+.
 
 ## Beads commands
 

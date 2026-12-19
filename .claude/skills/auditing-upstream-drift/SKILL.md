@@ -26,7 +26,7 @@ This is the quality gate for the beads-superpowers plugin. It verifies everythin
 | Source | Repository | Our Baseline | What We Track |
 |--------|-----------|-------------|---------------|
 | **Superpowers** | [obra/superpowers](https://github.com/obra/superpowers) | v7.0.1 | Skills content, new skills, hook structure, plugin manifest |
-| **Beads** | [gastownhall/beads](https://github.com/gastownhall/beads) | v1.3.4 | CLI commands, new features, bd prime format, deprecations |
+| **Beads** | [gastownhall/beads](https://github.com/gastownhall/beads) | v1.4.0 | CLI commands, new features, bd prime format, deprecations |
 
 ## Known Deliberate Divergences
 
@@ -392,7 +392,7 @@ Write the report to `.internal/audits/YYYY-MM-DD-upstream-drift.md`:
 
 ## Upstream Drift
 - Superpowers: vX.Y.Z (baseline v7.0.1) — N changes
-- Beads: vX.Y.Z (baseline v1.3.4) — N new features
+- Beads: vX.Y.Z (baseline v1.4.0) — N new features
 - New skills: N (action: copy/skip for each)
 - Changed skills: N (action: merge/conflict/skip for each)
 
