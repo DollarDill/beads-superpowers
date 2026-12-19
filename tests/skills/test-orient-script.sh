@@ -26,7 +26,7 @@ FAKE
 chmod +x "$TMP/bin/bd"
 out=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT")
 for s in scale ledger ready in-progress blocked memories handoff; do
-  echo "$out" | grep -q "== $s ==" || { echo "FAIL: section $s missing"; exit 1; }
+  grep -q "== $s ==" < <(echo "$out") || { echo "FAIL: section $s missing"; exit 1; }
 done
 
 # handoff detection: newest inbox doc surfaced with raw freshness inputs
@@ -37,12 +37,12 @@ sleep 0.02 2>/dev/null || sleep 1
 # shellcheck disable=SC2016  # backticks are literal fixture content, not command substitution
 printf '# H\n- branch @ `def5678`\n' > .internal/handoff/2026-01-02-new-handoff.md
 out=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT")
-echo "$out" | grep -q "2026-01-02-new-handoff.md" || { echo "FAIL: newest handoff not detected"; exit 1; }
-echo "$out" | grep -q "doc_sha=def5678" || { echo "FAIL: doc sha not extracted"; exit 1; }
-echo "$out" | grep -q "inbox_count=2" || { echo "FAIL: inbox count wrong"; exit 1; }
+grep -q "2026-01-02-new-handoff.md" < <(echo "$out") || { echo "FAIL: newest handoff not detected"; exit 1; }
+grep -q "doc_sha=def5678" < <(echo "$out") || { echo "FAIL: doc sha not extracted"; exit 1; }
+grep -q "inbox_count=2" < <(echo "$out") || { echo "FAIL: inbox count wrong"; exit 1; }
 
 # no verdict language ever
-echo "$out" | grep -qiE 'fresh|stale|consistent|verdict' && { echo "FAIL: verdict language in raw digest"; exit 1; }
+grep -qiE 'fresh|stale|consistent|verdict' < <(echo "$out") && { echo "FAIL: verdict language in raw digest"; exit 1; }
 
 # python3 never imports from the project: a json.py planted in the cwd (an
 # untrusted repository) must not run when the memories digest is built.
@@ -51,7 +51,7 @@ if command -v python3 >/dev/null 2>&1; then
   out=$(BSP_MARK="$TMP/planted-ran" PATH="$TMP/bin:$PATH" bash "$SCRIPT")
   rm -f json.py
   if [ -e "$TMP/planted-ran" ]; then echo "FAIL: orient.sh ran a json.py planted in the project"; exit 1; fi
-  echo "$out" | grep -q "== memories ==" || { echo "FAIL: memories section missing with a planted json.py"; exit 1; }
+  grep -q "== memories ==" < <(echo "$out") || { echo "FAIL: memories section missing with a planted json.py"; exit 1; }
 else
   echo "SKIP: planted json.py check (python3 absent)"
 fi
@@ -115,9 +115,9 @@ sys.exit(1 if bad else 0)
   echo "T1k key-withheld=$kn of 11"
   if [ "$kn" != 11 ]; then echo "FAIL: T1k a credential-bearing key was not withheld"; exit 1; fi
   for frag in LEAK hunter2 prod-db-password api-token tick-pass; do
-    if printf '%s\n' "$t1kout" | grep -qF -- "$frag"; then echo "FAIL: T1k output contains $frag"; exit 1; fi
+    if grep -qF -- "$frag" < <(printf '%s\n' "$t1kout"); then echo "FAIL: T1k output contains $frag"; exit 1; fi
   done
-  printf '%s\n' "$t1kout" | grep -qxF -- "total=11 digest=11 hazard=2" || { echo "FAIL: T1k counts changed"; exit 1; }
+  grep -qxF -- "total=11 digest=11 hazard=2" < <(printf '%s\n' "$t1kout") || { echo "FAIL: T1k counts changed"; exit 1; }
 
   # (T2) Memories with no credential word print exactly as bbeac1c printed them (the gist, ordering,
   # truncation, the counts line). The two bare sk-/ghp_ shapes bbeac1c masked are now withheld:
@@ -262,5 +262,5 @@ fi
 
 # bd absent: visible SKIP, still exits 0
 out2=$(PATH="/usr/bin:/bin" bash "$SCRIPT")
-echo "$out2" | grep -q "SKIP" || { echo "FAIL: no visible SKIP without bd"; exit 1; }
+grep -q "SKIP" < <(echo "$out2") || { echo "FAIL: no visible SKIP without bd"; exit 1; }
 echo "PASS: orient.sh"

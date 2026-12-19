@@ -45,7 +45,7 @@ expect_fail() {  # label output-regex [cmd...]
   local label="$1" re="$2" out; shift 2
   [ $# -gt 0 ] || set -- bash "$GUARD" "$FIX/$S"
   if out="$("$@" 2>&1)"; then echo "SELFTEST FAIL: mutation NOT caught: $label"; fails=1
-  elif ! printf '%s\n' "$out" | grep -Eq -- "$re"; then
+  elif ! grep -Eq -- "$re" < <(printf '%s\n' "$out"); then
     echo "SELFTEST FAIL: caught, but output lacks /$re/: $label"; printf '%s\n' "$out" | sed 's/^/     /'; fails=1
   else echo "OK   mutation caught: $label"; fi
 }

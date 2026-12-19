@@ -39,7 +39,7 @@ if grep -Fq "is refused, never repaired" "$SKILL"; then pass "refuse-never-repai
 
 # --- ABSENCE OF DEFECT — never prescribe raw git worktree add (bd worktree Iron Law,
 # ADR-0014). The Red Flags row quotes it as a rationalization; any other line is a defect. ---
-if grep -n "git worktree add" "$SKILL" | grep -v '^[0-9]*:| "`git worktree add` is quicker"' | grep -q .; then
+if grep -q . < <(grep -n "git worktree add" "$SKILL" | grep -v '^[0-9]*:| "`git worktree add` is quicker"'); then
   bad "git worktree add appears outside the Red Flags row"
 else
   pass "no git worktree add prescription"

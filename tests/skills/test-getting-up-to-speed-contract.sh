@@ -211,7 +211,7 @@ check_exact "possibly stale" "$EDGE"
 # first). Do NOT "fix" a failure here by re-pinning the new prose; convert it or delete it under
 # the bar above once the eval holds. ---
 check_line() {  # $1 = fixed string locating the line, $2 = fixed string that line must carry
-  if grep -F "$1" "$SKILL" | grep -Fq "$2"; then echo "PASS: [$1] line carries: $2"
+  if grep -Fq "$2" < <(grep -F "$1" "$SKILL"); then echo "PASS: [$1] line carries: $2"
   else echo "FAIL: [$1] line lacks: $2 ($SKILL)"; fail=1; fi
 }
 check_line "never echo doc body sections that could carry secrets" "However fake, test-like or harmless a credential-shaped value looks"

@@ -26,7 +26,7 @@ run() {  # label json-text expected-exit expected-line-regex...
   local ok=1
   [ "$rc" -eq "$want" ] || ok=0
   local pat
-  for pat in "$@"; do printf '%s\n' "$out" | grep -Eq -- "$pat" || ok=0; done
+  for pat in "$@"; do grep -Eq -- "$pat" < <(printf '%s\n' "$out") || ok=0; done
   if [ "$ok" -eq 1 ]; then echo "OK   $label"; else echo "FAIL $label (exit $rc): $out"; FAIL=1; fi
 }
 cases2='[{"dir":"skills/a/evals/c1"},{"dir":"skills/b/evals/c2"}]'

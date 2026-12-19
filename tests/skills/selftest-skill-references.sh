@@ -57,7 +57,7 @@ run_test() {
 
 expect_green() {  # expect_green <label>
   run_test
-  if [ "$RC" -eq 0 ] && printf '%s' "$OUT" | grep -q '^PASS'; then
+  if [ "$RC" -eq 0 ] && grep -q '^PASS' < <(printf '%s' "$OUT"); then
     echo "GREEN ok: $1"
   else
     echo "SELFTEST FAIL: control should be GREEN (rc=$RC): $1"

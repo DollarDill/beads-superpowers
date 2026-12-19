@@ -61,7 +61,7 @@ for name in $DOCTRINE_SKILLS; do
     echo "FAIL: $f has no Production-Grade Doctrine floor — the bootstrap does not reach subagents, compaction, or Tier-B harnesses, so this skill's own steps would run unfloored"
     fail=1; continue
   fi
-  if ! grep -F "$SIG" "$f" | grep -qE "$RULE"; then
+  if ! grep -qE "$RULE" < <(grep -F "$SIG" "$f"); then
     echo "FAIL: $f names the Production-Grade Doctrine but states no rule — a pointer is not a floor; restate the obligation in this skill's own terms (ADR-0040)"
     fail=1; continue
   fi

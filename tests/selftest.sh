@@ -48,7 +48,7 @@ assert_scratch_bead_absent() {  # assert_scratch_bead_absent <mutation-label> <s
     echo "SELFTEST FAIL: '$label' — 'bd list --label kb --status all --limit 0 --json' failed; cannot verify no leak"; rc=1
     return
   fi
-  if printf '%s\n' "$real_ids" | grep -qxF "$bead_id"; then
+  if grep -qxF "$bead_id" < <(printf '%s\n' "$real_ids"); then
     echo "SELFTEST FAIL: '$label' leaked scratch bead '$bead_id' into the real store"; rc=1
   else
     echo "SELFTEST ok: '$label' scratch bead '$bead_id' absent from real store (no leak)"
@@ -129,7 +129,10 @@ else
     if ! (cd "$SB8" && bd create "opaque-ref doc bead" -t task -l kb --defer +1d \
           --metadata '{"doc":"4l5v"}' --silent >/dev/null 2>&1); then
       echo "SELFTEST FAIL: mutation-8 setup 'bd create' (opaque-ref bead) failed (rig broken, not a caught mutation)"; rc=1
-    elif (cd "$SB8" && bash "$REPO_ROOT/scripts/check-kb-doc-reconciliation.sh" 2>&1) | grep -q '^warn:'; then
+    # Capture, then grep (SC2337). `&&` keeps the old pipefail verdict: FAIL only when
+    # the guard exits 0 and prints warn:.
+    elif kbout=$(cd "$SB8" && bash "$REPO_ROOT/scripts/check-kb-doc-reconciliation.sh" 2>&1) \
+         && grep -q '^warn:' < <(printf '%s\n' "$kbout"); then
       echo "SELFTEST FAIL: kb doc-reconciliation warned on an opaque (non-path) metadata.doc"; rc=1
     else
       echo "SELFTEST ok: kb doc-reconciliation: no warn on opaque (non-path) metadata.doc"
