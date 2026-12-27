@@ -1,43 +1,34 @@
-> **This PR MUST target the `dev` branch, not `main`.** `main` is the released branch; active work lands on `dev` first. PRs opened against `main` will be asked to retarget before review.
+<!-- Send this to the `dev` branch. `main` holds releases, and a script writes `dist`. -->
 
-## Summary
+## What changes for a user, and why
 
-<!-- One sentence: what does this PR change and why? -->
+<!-- One to three sentences. Add "Closes #123" if there is an issue. -->
 
-## Who produced this PR? (required)
+## Who wrote it
 
-<!-- We weigh contributions by what produced them. State which coding agent/harness wrote it (and model, if known), or "hand-written". -->
+<!-- Name the coding agent and the model, or write "by hand". -->
 
-## Human review (required)
+- [ ] A person has read the whole diff
 
-- [ ] A human has reviewed the COMPLETE diff before submission
+## Checks
 
-## Type of change
+<!-- Paste the last lines of `just check`. Name each check that said SKIP. -->
 
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New skill or feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would change existing behaviour)
-- [ ] Documentation only (README, CHANGELOG, docs/)
-- [ ] Build / tooling
+- [ ] The base branch is `dev`
+- [ ] `just check` passes
+- [ ] `CHANGELOG.md` says what a user will notice, under `[Unreleased]`
 
-## Checklist
+## If you changed a skill
 
-- [ ] I have read [`CONTRIBUTING.md`](../CONTRIBUTING.md)
-- [ ] Lint passes locally (`npx markdownlint-cli2 "**/*.md"`)
-- [ ] If I added or modified a skill, I did NOT add `TodoWrite` references — only `bd` commands
-- [ ] If I added or modified a skill, I did NOT remove anti-rationalization tables, Iron Laws, or Red Flags
-- [ ] If I changed plugin metadata, I bumped the version via `scripts/bump-version.sh` (never by hand)
-- [ ] I updated `CHANGELOG.md` under `## [Unreleased]`
-- [ ] I updated `README.md` if user-facing behaviour changed
+- [ ] Its Iron Laws, Red Flags and tables of excuses are still there
+- [ ] Its cases in `evals/<skill>/` cover the new behavior, or I say below why not
 
-## Validation (run before submitting)
+<!-- Did you run the evals? Paste the result. You do not have to: they cost money. -->
 
-```bash
-just guards                                                 # all guard scripts
-bash hooks/session-start 2>&1 | python3 -m json.tool        # Should be valid JSON
-./scripts/bump-version.sh --check                           # Should pass
-```
+## If you added a file outside `skills/` that the plugin needs
 
-## Linked issue
+- [ ] It is on the list in `scripts/build-dist.sh`
 
-Closes #
+## If this makes a page in `docs/` wrong
+
+<!-- Name the page. You do not have to fix it. -->

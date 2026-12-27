@@ -1,60 +1,72 @@
-# Contributing
+# Contribute to beads-superpowers
 
-**PRs target the `dev` branch, not `main`.** `main` is the released branch; all work lands on `dev` first and reaches `main` at release cut. PRs opened against `main` will be asked to retarget.
+Fork the repository, work from the `dev` branch, and open your pull request against `dev`.
 
-## Setup
+## Which branch is which
+
+| Branch | What it holds | Do you use it? |
+|---|---|---|
+| `dev` | Work for the next release | **Yes.** Start here, and send your pull request here |
+| `main` | Releases only. It moves when a release ships | No. A pull request against `main` must change to `dev` |
+| `dist` | The files that Claude Code installs. A script writes them from `main` | No. The next release overwrites any edit |
+
+Your change goes to `dev`, then to `main` with the next release, and then to users through `dist`.
+
+## Set up
 
 ```bash
 git clone git@github.com:<your-user>/beads-superpowers.git
 cd beads-superpowers
 git switch dev
-git switch -c feat/my-improvement
+git switch -c fix/<what-you-fix>
 ```
 
-## Conventions
+You do not need `bd` or our task database. To try your change, start a session with `claude --plugin-dir .`.
 
-- **Branches:** `feat/<name>` or `fix/<name>` off `dev`
-- **Commits:** Conventional prefixes (`feat:`, `fix:`, `docs:`, `chore:`), small and focused
-- **Task tracking (maintainer-side):** this repo runs on [`bd` (beads)](https://github.com/gastownhall/beads). The beads database is private — **you don't need `bd` to contribute.** External PRs are judged on code and tests; bead IDs in commit messages are maintainer discipline, not a requirement for you.
-- **Skills:** Markdown only. Don't soften bright-line rules, don't remove anti-rationalization tables or Iron Laws. See "Change a skill" in `AGENTS.md`.
-- **Docs:** Not yours to carry. Write your PR in English against the files you're changing; the maintainer handles the `docs/` site pages. If a change makes a docs page wrong, mentioning it in the PR is plenty.
+## Make your change
 
-## Making changes
+Keep each pull request to one change. [AGENTS.md](AGENTS.md) has the rules for the code, and your coding agent reads it by itself.
 
-**Upstream:** This plugin builds on superpowers and beads. [Upstream Sources](AGENTS.md#upstream-sources) lists the version of each that we follow.
+| You change | Do this |
+|---|---|
+| A skill | Follow [Change a skill](AGENTS.md#change-a-skill). Keep the Iron Laws, the Red Flags and the tables of excuses |
+| How a skill behaves | Add or update its test cases in `evals/<skill>/`, never inside `skills/` |
+| The start hook | Read [the security rule](AGENTS.md#rules-that-always-hold) first. The hook must never run a file from the user's project |
+| A file that the plugin needs, outside `skills/` | Add it to the list in `scripts/build-dist.sh`. Without that, no Claude Code user gets it |
+| A version number | Do not. The maintainer sets it at the release |
+| The pages in `docs/` | You can leave them. If your change makes a page wrong, say so in the pull request |
 
-**Skills:** Read the closest existing skill first and match its tone and structure. Use `bd` commands in skill content for task tracking (never TodoWrite). Update `CHANGELOG.md` when you're done. Skill behaviour evals live in `evals/<skill>/`; AGENTS.md's "Run the evals" says how to run them. Before a release, every skill changed since the last release needs core-fire, core-nofire and core-behaviour cases (`just evalgate`, which compares against `origin/main`), so add or update them, or say in the PR that you couldn't.
+Then add one or two plain sentences to `CHANGELOG.md`, under `[Unreleased]`. Say what a user will notice.
 
-**Hooks and scripts:** The session-start hook is bash on Unix, batch on Windows (polyglot via `run-hook.cmd`).
+## Run the checks
 
-**Plugin manifests:** Version lives in several manifests that must stay in sync — always use `./scripts/bump-version.sh <version>` (or `--check` to detect drift); never hand-edit version fields.
-
-## Tests
-
-Run `just check` before opening a PR that touches harness plumbing (hooks/, manifests, .opencode/). Guards SKIP visibly when an optional tool (shellcheck, node, docker) isn't installed — that's fine.
+There is no CI, so run these yourself. You need bash, Python 3, jq and [just](https://github.com/casey/just).
 
 ```bash
-just check      # deterministic set: guards + hooks + manifests + contracts
-just lint       # shellcheck gate over tracked .sh
-just selftest   # guard-the-guards: mutations that must fail
-just shells     # launcher containment under several shells (requires docker or podman)
+just check                              # always
+npx markdownlint-cli2 "**/*.md"         # if you changed Markdown
+just selftest                           # if you changed a check
+just shells                             # if you changed hooks/run-hook.cmd. Needs Docker or Podman
 ```
 
-## Before you open a PR
+A check says SKIP when a tool is missing. That is fine: say so in the pull request.
 
-- [ ] Targets `dev`
-- [ ] Lint passes: `npx markdownlint-cli2 "**/*.md"`
-- [ ] Guards pass: `just guards`
-- [ ] `CHANGELOG.md` updated under `[Unreleased]`
+Evals start real agents and cost money, so you do not have to run them. If you did, [paste the result](AGENTS.md#run-the-evals). The maintainer runs them before a release.
 
-## Questions
+## Open the pull request
 
-Open a thread in [Discussions](https://github.com/DollarDill/beads-superpowers/discussions) or email <dillon@algocents.com>.
+The template asks for what a reviewer needs:
 
-## Security
+- What changes for a user, and why.
+- Which agent wrote it, or that you wrote it by hand.
+- That a person read the whole diff.
+- What the checks said.
 
-Report vulnerabilities via [`SECURITY.md`](SECURITY.md), not public issues.
+The maintainer reviews it, and merges it into `dev`. It reaches users with the next release.
 
-## License
+## Ask or report
 
-Contributions are licensed under [MIT](LICENSE).
+- Questions: [Discussions](https://github.com/DollarDill/beads-superpowers/discussions), or <dillon@algocents.com>.
+- Security problems: follow [SECURITY.md](SECURITY.md). Never open a public issue for one.
+
+Your contribution is licensed under [MIT](LICENSE).
