@@ -8,8 +8,7 @@
 # prose instructing an LLM to run ad hoc git/bd commands and write a doc), so nothing
 # below can be converted to behavioral in-repo. Two categories survive:
 #   1. SECURITY-FLOOR pins (deliberate divergence SD-1, registered in
-#      .claude/skills/auditing-upstream-drift/SKILL.md's Known Deliberate Divergences
-#      table) — the five credential-prefix pins the handoff skill must redact. These
+#      .claude/skills/auditing-upstream-drift/references/differences.md) — the five credential-prefix pins the handoff skill must redact. These
 #      MUST survive verbatim; deleting them removes a security control.
 #   2. CHANGE-DETECTOR pins — retained, explicitly labelled, until a cc-eval bead
 #      names the behavior. Never "fix" a CHANGE-DETECTOR failure by re-pinning the
