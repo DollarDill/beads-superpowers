@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OpenCode: a prompt that mentions `EXTREMELY_IMPORTANT` no longer stops the first skill from loading.
 - OpenCode: a helper agent no longer gets the instructions for the agent that leads. It could start the design again.
 - Qwen Code: the first skill loaded twice, with a tool guide that was written for Gemini.
+- A helper agent's brief now holds only its own task. It could also hold a task with a similar number, or the plan's closing notes.
+- Each brief now carries the plan's goal and its rules for every task. Helpers that build a task never saw them.
+- A request for a task that is not in the plan no longer empties a brief that exists.
 
 ### Changed
 

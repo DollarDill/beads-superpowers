@@ -137,4 +137,71 @@ for b in /bin/bash /opt/homebrew/bin/bash /usr/local/bin/bash; do
   [ ! -e "$norepo/.internal" ] || { echo "FAIL: sdd-workspace created .internal outside a repo under $b"; exit 1; }
 done
 
+# --- the brief holds one task and the plan's rules, and nothing else ---
+cat > plans/full-plan.md <<'PLAN'
+# Full Implementation Plan
+
+> **For agentic workers:** controller-only text
+
+**Goal:** the goal line
+
+## Global Constraints
+
+- the global rule
+
+---
+
+### Task 6: Six
+six body
+
+### Task 6b: Six b
+six-b body
+
+### Task 7: Last
+last body
+
+## Notes for the plan's author
+author-only text
+PLAN
+brief() { "$TB" "$@" >/dev/null 2>"$TMP/err"; }
+has() { grep -qF -- "$2" "$1" || { echo "FAIL: $3: brief lacks '$2'"; exit 1; }; }
+hasnt() { ! grep -qF -- "$2" "$1" || { echo "FAIL: $3: brief holds '$2'"; exit 1; }; }
+# 16. Task 6 is not Task 6b
+brief plans/full-plan.md 6 "$TMP/b6"; has "$TMP/b6" "six body" 16; hasnt "$TMP/b6" "six-b body" 16
+brief plans/full-plan.md 6b "$TMP/b6b"; has "$TMP/b6b" "six-b body" 16; hasnt "$TMP/b6b" "six body" 16
+# 17. the last brief stops at the plan's closing notes
+brief plans/full-plan.md 7 "$TMP/b7"; has "$TMP/b7" "last body" 17; hasnt "$TMP/b7" "author-only text" 17
+# 18. each brief carries the goal and the plan's rules, without the controller's line
+for f in b6 b6b b7; do
+  has "$TMP/$f" "the goal line" 18; has "$TMP/$f" "the global rule" 18; hasnt "$TMP/$f" "controller-only text" 18
+done
+# 19. a missing task exits 3 and leaves an existing brief alone
+rc=0; brief plans/full-plan.md 99 "$TMP/b6" || rc=$?
+[ "$rc" -eq 3 ] || { echo "FAIL: missing task exit $rc, want 3"; exit 1; }
+has "$TMP/b6" "six body" 19
+# 20. a fence that never closes and hides the next task is refused, not briefed
+printf '### Task 1: A\n```\ncode\n### Task 2: B\nhidden body\n' > plans/fence-plan.md
+rc=0; brief plans/fence-plan.md 1 "$TMP/fence" || rc=$?
+[ "$rc" -eq 4 ] || { echo "FAIL: open fence exit $rc, want 4"; exit 1; }
+[ ! -e "$TMP/fence" ] || { echo "FAIL: open fence still wrote a brief"; exit 1; }
+# 21. a tree is not a commit: exit 2, and the message names BASE
+rc=0; msg=$("$RP" plans/alpha-plan.md "$base_sha^{tree}" "$head_sha" 2>&1) || rc=$?
+if [ "$rc" -ne 2 ] || [ "${msg#*bad BASE}" = "$msg" ]; then echo "FAIL: tree as BASE: exit $rc, $msg"; exit 1; fi
+# 22. -C names the repository: commits and workspace are that one's, the plan stays where it is
+other=$(mktemp -d); trap 'rm -rf "$TMP" "$own" "$norepo" "$other"' EXIT
+git init -q "$other"; other=$(cd "$other" && pwd -P)
+git -C "$other" commit -q --allow-empty -m start; ob=$(git -C "$other" rev-parse HEAD)
+echo x > "$other/x.txt"; git -C "$other" add x.txt; git -C "$other" commit -q -m "other change" -m "why it changed"
+plan_abs="$(pwd -P)/plans/full-plan.md"
+out=$("$RP" -C "$other" "$plan_abs" "$ob" HEAD) || { echo "FAIL: review-package -C"; exit 1; }
+case "$out" in "wrote $other/.internal/sdd/"*) : ;; *) echo "FAIL: -C package not in the named repository: $out"; exit 1 ;; esac
+pkg=${out#wrote }; pkg=${pkg%%: *}
+has "$pkg" "other change" 22; has "$pkg" "why it changed" 22
+out=$("$TB" -C "$other" "$plan_abs" 6) || { echo "FAIL: task-brief -C"; exit 1; }
+case "$out" in "wrote $other/.internal/sdd/"*) : ;; *) echo "FAIL: -C brief not in the named repository: $out"; exit 1 ;; esac
+for c in "$WS" "$TB" "$RP"; do
+  rc=0; "$c" -C "$other/none" "$plan_abs" 1 2 >/dev/null 2>&1 || rc=$?
+  [ "$rc" -eq 2 ] || { echo "FAIL: $c with a bad -C exit $rc, want 2"; exit 1; }
+done
+
 echo "PASS: sdd plan-scoped workspace + callers"
