@@ -7,8 +7,8 @@ latest released version.
 
 | Version | Supported |
 |---------|-----------|
-| 0.17.x  | ✅        |
-| < 0.17  | ❌        |
+| 0.17.x  | Yes       |
+| < 0.17  | No        |
 
 ## Reporting a vulnerability
 
@@ -29,7 +29,7 @@ at <dillon@algocents.com>.
 ## What to include
 
 - A description of the vulnerability and its impact
-- Steps to reproduce — ideally a minimal repro
+- Steps to reproduce, ideally a minimal repro
 - The version of `beads-superpowers` you tested against
 - Whether the vulnerability has been disclosed elsewhere
 
@@ -49,9 +49,9 @@ This policy covers:
 
 This policy does **not** cover:
 
-- Upstream [Superpowers](https://github.com/obra/superpowers) — report there
-- Upstream [Beads](https://github.com/gastownhall/beads) — report there
-- Claude Code itself — report at [anthropics/claude-code](https://github.com/anthropics/claude-code)
+- Upstream [Superpowers](https://github.com/obra/superpowers): report there
+- Upstream [Beads](https://github.com/gastownhall/beads): report there
+- Claude Code itself: report at [anthropics/claude-code](https://github.com/anthropics/claude-code)
 
 ## Recognition
 

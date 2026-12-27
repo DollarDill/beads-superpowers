@@ -28,6 +28,7 @@ The skills are plain text, and they hold the method. The other parts exist to pu
 
 ## Good to know
 
+- Claude Code installs only these parts, from a branch named `dist`. The tests and docs stay in the repository.
 - Not every agent runs session start. Codex, Devin and Antigravity find the skills by themselves. Pi, Kimi Code and Gemini CLI load the first skill directly.
 - On Windows, OpenCode and Hermes start with a short note in place of the opening text.
 - D2 is a security boundary. It refuses a `bash` that sits inside the project you opened.
