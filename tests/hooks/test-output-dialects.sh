@@ -27,6 +27,7 @@ check() { # desc | env-assignment | jq-filter that must be non-empty
 check "Cursor → top-level additional_context"        "CURSOR_PLUGIN_ROOT=/x" '.additional_context'
 check "Claude → nested additionalContext"            "CLAUDE_PLUGIN_ROOT=/x" '.hookSpecificOutput.additionalContext'
 check "Claude settings-channel (PROJECT_DIR only) → nested" "CLAUDE_PROJECT_DIR=/x" '.hookSpecificOutput.additionalContext'
+check "Muse → nested additionalContext"              "MUSE_PLUGIN_ROOT=/x" '.hookSpecificOutput.additionalContext'
 check "Copilot (with CLAUDE root) → top-level"       "CLAUDE_PLUGIN_ROOT=/x COPILOT_CLI=1" '.additionalContext'
 check "Copilot (with PROJECT_DIR) → top-level"       "CLAUDE_PROJECT_DIR=/x COPILOT_CLI=1" '.additionalContext'
 check "Generic fallback → top-level additionalContext" "" '.additionalContext'

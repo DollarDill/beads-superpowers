@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "name": "beads-superpowers",
+  "displayName": "beads-superpowers",
+  "version": "0.17.0",
+  "description": "Superpowers skills + Beads issue tracking for Claude Code, Codex, OpenCode, and 12 more AI coding agents. Composable skills + persistent task memory.",
+  "compat": {
+    "source": "native",
+    "manifestDir": ".muse-plugin"
+  },
+  "capabilities": {
+    "skills": [
+      {
+        "id": "bd-worktree",
+        "path": "skills/bd-worktree/SKILL.md"
+      },
+      {
+        "id": "brainstorming",
+        "path": "skills/brainstorming/SKILL.md"
+      },
+      {
+        "id": "diagnosing-superpowers",
+        "path": "skills/diagnosing-superpowers/SKILL.md"
+      },
+      {
+        "id": "dispatching-parallel-agents",
+        "path": "skills/dispatching-parallel-agents/SKILL.md"
+      },
+      {
+        "id": "document-release",
+        "path": "skills/document-release/SKILL.md"
+      },
+      {
+        "id": "executing-plans",
+        "path": "skills/executing-plans/SKILL.md"
+      },
+      {
+        "id": "finishing-a-development-branch",
+        "path": "skills/finishing-a-development-branch/SKILL.md"
+      },
+      {
+        "id": "getting-up-to-speed",
+        "path": "skills/getting-up-to-speed/SKILL.md"
+      },
+      {
+        "id": "memory-curator",
+        "path": "skills/memory-curator/SKILL.md"
+      },
+      {
+        "id": "project-init",
+        "path": "skills/project-init/SKILL.md"
+      },
+      {
+        "id": "receiving-code-review",
+        "path": "skills/receiving-code-review/SKILL.md"
+      },
+      {
+        "id": "requesting-code-review",
+        "path": "skills/requesting-code-review/SKILL.md"
+      },
+      {
+        "id": "research-driven-development",
+        "path": "skills/research-driven-development/SKILL.md"
+      },
+      {
+        "id": "session-handoff",
+        "path": "skills/session-handoff/SKILL.md"
+      },
+      {
+        "id": "stress-test",
+        "path": "skills/stress-test/SKILL.md"
+      },
+      {
+        "id": "subagent-driven-development",
+        "path": "skills/subagent-driven-development/SKILL.md"
+      },
+      {
+        "id": "systematic-debugging",
+        "path": "skills/systematic-debugging/SKILL.md"
+      },
+      {
+        "id": "test-driven-development",
+        "path": "skills/test-driven-development/SKILL.md"
+      },
+      {
+        "id": "using-git-worktrees",
+        "path": "skills/using-git-worktrees/SKILL.md"
+      },
+      {
+        "id": "using-superpowers",
+        "path": "skills/using-superpowers/SKILL.md"
+      },
+      {
+        "id": "verification-before-completion",
+        "path": "skills/verification-before-completion/SKILL.md"
+      },
+      {
+        "id": "writing-plans",
+        "path": "skills/writing-plans/SKILL.md"
+      }
+    ],
+    "commands": [],
+    "hooks": [
+      {
+        "id": "session-start",
+        "event": "SessionStart",
+        "command": [
+          "/bin/sh",
+          "hooks/run-hook.cmd",
+          "session-start"
+        ],
+        "timeoutMs": 15000
+      }
+    ],
+    "mcpServers": [],
+    "reminders": []
+  }
+}

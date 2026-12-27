@@ -27,6 +27,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 | `hooks/session-start` | The one hook. It opens a session with the first skill and the memories that fit |
 | `hooks/run-hook.cmd` | Starts that hook safely, on Windows too |
 | `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/` and the other dot folders | One manifest for each agent. `.opencode/`, `.hermes-plugin/` and `.pi/` also hold code |
+| `index.js`, `qwen-extension.json` | The way in for OpenCode 2 and for Qwen Code |
 | `.agents/plugins/marketplace.json` | Codex finds the plugin through this file. It has no version |
 | `.claude/skills/auditing-upstream-drift/` | A skill for the maintainer. It does not ship: `internal: true` hides it from npx |
 | `example-workflow/agents/yegge.md` | An optional lead agent that users copy by hand |
@@ -64,17 +65,23 @@ To remove a skill, delete its whole folder, with the files that git ignores.
 
 There is no CI. Run these yourself.
 
-| Command | What it checks | When |
-|---|---|---|
-| `just check` | Guards, hooks, manifests and contracts | Before you ask for a merge |
-| `just guards` | The fast rules. `scripts/run-guards.sh` lists them | After any change |
-| `just contracts` | The lines and rules that each skill must keep | After a change to a skill |
-| `just hooks` | The start hook. It takes minutes, as each `bd` call waits for the database | After a change to `hooks/` or `using-superpowers` |
-| `just selftest` | That the guards can fail | After a change to a guard |
-| `just shells` | The launcher under four shells. Needs Docker or Podman | After a change to `run-hook.cmd` |
-| `just server` | The mockup server in `brainstorming` | After a change to it |
+```bash
+just check       # guards, hooks, manifests and contracts. Before you ask for a merge
+just guards      # the fast rules, listed in scripts/run-guards.sh. After any change
+just contracts   # the lines and rules that each skill must keep. After a change to a skill
+just hooks       # the start hook. After a change to hooks/ or using-superpowers. Takes minutes, as bd waits for its database
+just selftest    # that the guards can fail. After a change to a guard
+just agents      # five real agents, offline, with a fake model. After a change to an adapter or the start hook. Needs Docker
+just shells      # the launcher under four shells. After a change to run-hook.cmd. Needs Docker or Podman
+just server      # the mockup server in brainstorming. After a change to it
+```
 
 A check says SKIP when a tool is missing. What no test can prove is in [tests/MANUAL-VERIFICATION.md](tests/MANUAL-VERIFICATION.md).
+
+## Write the docs
+
+- **Never put a command in a table.** Put it in a code block, where a reader can copy it. `scripts/check-docs-tables.sh` finds them.
+- **Give the parts of a picture letters only if the text uses them.** Then every part gets one. If the text names no letter, the picture has none. `scripts/check-picture-letters.sh` finds both faults.
 
 ## Run the evals
 
@@ -119,6 +126,9 @@ A fix reaches users only through a release.
 
 ## Traps
 
+- **Muse loads only the skills that `.muse-plugin/plugin.json` names.** Add a new skill there too. The manifest check fails if you forget.
+- **Grok gets `"hooks": {}` too.** It runs a start hook, and never shows the output to its model.
+- **Qwen names a file that does not exist, `QWEN.md`, on purpose.** Without it, Qwen gives its model this file.
 - **Codex must have `"hooks": {}` in its manifest.** Without it, Codex loads the hook that was written for Claude Code. A `plugin.json` at the root has the same effect.
 - **Claude Code finds `skills/` and `hooks/` by itself.** Naming them in `plugin.json` makes the plugin invalid.
 - **Never run `npx skills add` inside this repository.** It replaces the real skills with links.
@@ -136,7 +146,7 @@ What we follow, and the version that we last took in. The `auditing-upstream-dri
 | Source | Version | What we take |
 |---|---|---|
 | [obra/superpowers](https://github.com/obra/superpowers) | v7.0.1 | Skills and hooks |
-| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.4.0 | Commands, and the text of `bd prime` |
+| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.4.0 | Commands, and the text that bd gives an agent |
 | [garrytan/gstack](https://github.com/garrytan/gstack), `document-release` | 2026-07-17 | The base of `document-release` |
 | [mattpocock/skills](https://github.com/mattpocock/skills), `productivity/grilling` | 2026-07-17 | The base of `stress-test` |
 | [mattpocock/skills](https://github.com/mattpocock/skills), `productivity/handoff` | 2026-07-17 | The base of `session-handoff` |

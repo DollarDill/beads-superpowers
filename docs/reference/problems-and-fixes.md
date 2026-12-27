@@ -17,27 +17,28 @@ Find what you see, then do what the last column says.
 | No skills in the list | The plugin is missing or out of date | [Update it](../../INSTALL.md#update), then start a new session |
 | An update changes nothing | Your agent kept the old copy | Remove the plugin, then [install it again](../../INSTALL.md#2-add-the-plugin) |
 | Two skills with the same name | [obra/superpowers](https://github.com/obra/superpowers) is installed too | Remove one of the two |
-| "beads context is injected twice" | bd has its own start-up hook | `bd setup claude --remove`. Add `--global` if it stays. On Cursor, delete the `bd cursor-hook` lines from `.cursor/hooks.json`, in your project or your home folder |
+| "beads context is injected twice" | bd has its own start-up hook | [Remove bd's hook](#remove-bds-own-start-hook) |
 | The first skill loads twice | The old `curl` installer left a hook | [Remove it](../guides/leave-the-old-installer.md) |
 | Skills are there, but none starts by itself, on Windows | There is no Git Bash | Install [Git for Windows](https://gitforwindows.org) |
 | "Custom skills in ~/.config/superpowers/skills will not be read" | That folder is from an old Superpowers | Move your skills to `~/.claude/skills`, then delete the folder |
-| OpenCode shows nothing | OpenCode could not fetch the plugin | Follow [the OpenCode steps](https://github.com/DollarDill/beads-superpowers/blob/main/.opencode/INSTALL.md#troubleshooting) |
+| OpenCode shows nothing | OpenCode could not fetch the plugin, or version 2 reads the setting for version 1 | Follow [the OpenCode steps](https://github.com/DollarDill/beads-superpowers/blob/main/.opencode/INSTALL.md#troubleshooting) |
 
 ## C. Tasks or memories are missing
 
 | You see | It means | Do this |
 |---|---|---|
 | `bd: command not found`, or "beads not found" | bd is not installed | [Install bd](../../INSTALL.md#1-install-bd) |
-| "no beads database found" | This project is not set up | `bd init --skip-agents`. On a second machine, [copy the database](../guides/share-one-database.md) instead |
+| "no beads database found" | This project is not set up | [Set it up](#set-up-a-project). On a second machine, [copy the database](../guides/share-one-database.md) instead |
 | "bd refuses this project's database" | The database is older than bd | [Upgrade it](../guides/upgrade.md) |
 | "database is at v74, binary knows up to v66" | bd is older than the database | Install a newer bd |
 | "database is at v65" | bd 1.2.0 or 1.2.1 ran here. Both were released by mistake | Install the newest bd on every machine, then follow [bd's recovery steps](https://beads.gascity.com/recovery/accidental-1-2-1-release) |
 | "bd is installed under your home directory" | Your home folder is a git repository, so bd looks like a part of the project | Set `CLAUDE_PROJECT_DIR` to your project's folder |
 | No memories, and bd is inside the project | The plugin never runs a program from your project | Install bd outside it |
-| No memories, with OpenCode or Hermes on Windows | They cannot load them there | Ask the agent to run `bd prime` |
+| No first skill, with Muse | The start hook waits for your approval, or you have not trusted the project | [Approve it](../../INSTALL.md#muse), and trust the project |
+| No memories, with OpenCode or Hermes on Windows | They cannot load them there | Ask the agent to load your beads context |
 | "none curated yet", or "run the memory-curator sweep" | You have many memories, and none is marked as important | Say "clean up memories" |
-| A task that is ready does not show | Its "blocked" mark is out of date | `bd recompute-blocked` |
-| A new file, `.beads/PRIME.md` | The plugin keeps `bd prime` short | Nothing. You can [switch it off](settings.md#project-settings) |
+| A task that is ready does not show | Its "blocked" mark is out of date | [Work it out again](#work-out-which-tasks-are-blocked) |
+| A new file, `.beads/PRIME.md` | The plugin keeps bd's own text short | Nothing. You can [switch it off](settings.md#project-settings) |
 
 Never fix a database with `bd init --force`. It can delete your tasks.
 
@@ -63,6 +64,31 @@ Never fix a database with `bd init --force`. It can delete your tasks.
 | It will not remove a folder in `.worktrees/` | Files there exist nowhere else | Pick: commit, move or delete them |
 | The mockup page does not open | It stops after four hours without use | Ask the agent to start it again |
 | A session was slow, costly or wrong | Many things can cause this | [Find what went wrong](../guides/find-what-went-wrong.md) |
+
+## The commands
+
+### Remove bd's own start hook
+
+On Claude Code:
+
+```bash
+bd setup claude --remove
+bd setup claude --remove --global   # if the text still comes twice
+```
+
+On Cursor, open `.cursor/hooks.json`, in your project or your home folder. Delete the lines that name `bd cursor-hook`.
+
+### Set up a project
+
+```bash
+bd init --skip-agents
+```
+
+### Work out which tasks are blocked
+
+```bash
+bd recompute-blocked
+```
 
 ## Still stuck
 

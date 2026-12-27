@@ -54,3 +54,8 @@ server:
 # Launcher containment rows under busybox ash, mksh, dash, bash (pinned Alpine container)
 shells:
     bash tests/shells/run-in-container.sh
+
+# Install the plugin in five real agents, offline, and check what a fake model is given.
+# Name one to run it alone: just agents muse. Needs Docker.
+agents *NAMES:
+    bash tests/agents/run.sh {{NAMES}}

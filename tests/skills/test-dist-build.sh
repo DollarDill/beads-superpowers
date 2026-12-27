@@ -33,9 +33,11 @@ is "files outside skills/" "$(grep -v '^skills/' <<< "$files" | LC_ALL=C sort)" 
 .codex-plugin/plugin.json
 .cursor-plugin/plugin.json
 .devin-plugin/plugin.json
+.grok-plugin/plugin.json
 .hermes-plugin/__init__.py
 .hermes-plugin/plugin.yaml
 .kimi-plugin/plugin.json
+.muse-plugin/plugin.json
 .opencode/INSTALL.md
 .opencode/plugins/beads-superpowers.js
 .pi/extensions/superpowers.ts
@@ -47,14 +49,16 @@ hooks/hooks-cursor.json
 hooks/hooks.json
 hooks/run-hook.cmd
 hooks/session-start
+index.js
 package.json
+qwen-extension.json
 L
 )"
 is "every tracked skill file ships" "$(grep '^skills/' <<< "$files")" "$(g ls-tree -r --name-only main skills)"
 is "no eval or test folder inside a skill" "$(grep -Ei '^skills/.*/(evals|tests?|__tests__)/' <<< "$files")" ""
 # The hook must keep its executable bit and its bytes.
 is "hook is the same file, with the same mode" "$(g ls-tree dist hooks/session-start)" "$(g ls-tree main hooks/session-start)"
-for d in hooks .claude-plugin .codex-plugin .cursor-plugin .devin-plugin .kimi-plugin .antigravity-plugin .hermes-plugin .opencode .pi .agents; do
+for d in hooks .claude-plugin .codex-plugin .cursor-plugin .devin-plugin .kimi-plugin .antigravity-plugin .grok-plugin .hermes-plugin .muse-plugin .opencode .pi .agents; do
   is "nothing in $d/ is left out" "$(g ls-tree -r --name-only dist "$d")" "$(g ls-tree -r --name-only main "$d")"
 done
 if grep -q 'https://github.com/DollarDill/beads-superpowers' <<< "$(g show dist:README.md)"; then ok "README names the source"; else bad "README names the source"; fi

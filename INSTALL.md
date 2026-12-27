@@ -19,35 +19,134 @@ If you have an older bd with a database in use, [upgrade it safely](docs/guides/
 
 ## 2. Add the plugin
 
-Find your agent, and run its command.
+Find your agent, and run its commands. We test Claude Code, Codex and OpenCode in full. [What we checked on the others](README.md#supported-agents).
 
-| Agent | Run this | We test it |
-|---|---|---|
-| Claude Code | `claude plugin marketplace add DollarDill/beads-superpowers`<br>`claude plugin install beads-superpowers@beads-superpowers-marketplace` | Yes |
-| Codex | `codex plugin marketplace add DollarDill/beads-superpowers`<br>`codex plugin install beads-superpowers@beads-superpowers-marketplace` | Yes |
-| OpenCode | Add a line to `opencode.json`, [shown below](#opencode) | Yes |
-| Cursor | In Cursor Agent: `/add-plugin beads-superpowers` | No |
-| Gemini CLI | `gemini extensions install https://github.com/DollarDill/beads-superpowers` | No |
-| GitHub Copilot CLI, 1.0.11 or newer | `copilot plugin marketplace add DollarDill/beads-superpowers`<br>`copilot plugin install beads-superpowers@beads-superpowers-marketplace` | No |
-| Kimi Code | `/plugins install https://github.com/DollarDill/beads-superpowers`, then `/new` | No |
-| Devin CLI | `devin plugins install DollarDill/beads-superpowers` | No |
-| Hermes Agent | `hermes plugins install DollarDill/beads-superpowers` | No |
-| Antigravity | `agy plugin install https://github.com/DollarDill/beads-superpowers` | No |
-| Factory Droid | `droid plugin marketplace add https://github.com/DollarDill/beads-superpowers`<br>`droid plugin install beads-superpowers@beads-superpowers-marketplace` | No |
-| Pi | `pi install git:github.com/DollarDill/beads-superpowers` | No |
-| Any other agent | `npx skills add DollarDill/beads-superpowers -g --copy -y`<br>Skills only. For your memories too, run `bd setup claude` on Claude Code | No |
+### Claude Code
 
-"No" means that the setup is checked, but nobody has run a full session on it. [Tell us](https://github.com/DollarDill/beads-superpowers/issues) if it fails.
+```bash
+claude plugin marketplace add DollarDill/beads-superpowers
+claude plugin install beads-superpowers@beads-superpowers-marketplace
+```
+
+### Codex
+
+```bash
+codex plugin marketplace add DollarDill/beads-superpowers
+codex plugin install beads-superpowers@beads-superpowers-marketplace
+```
 
 ### OpenCode
 
-Add this to `opencode.json`, then restart OpenCode:
+Add this to `opencode.json`, then restart OpenCode. On version 1:
 
 ```json
 {
   "plugin": ["beads-superpowers@git+https://github.com/DollarDill/beads-superpowers.git"]
 }
 ```
+
+On version 2.0.4 or newer, the name has an "s":
+
+```json
+{
+  "plugins": ["beads-superpowers@git+https://github.com/DollarDill/beads-superpowers.git"]
+}
+```
+
+### Antigravity
+
+```bash
+agy plugin install https://github.com/DollarDill/beads-superpowers
+```
+
+### Cursor
+
+In Cursor Agent:
+
+```text
+/add-plugin beads-superpowers
+```
+
+### Devin CLI
+
+```bash
+devin plugins install DollarDill/beads-superpowers
+```
+
+### Factory Droid
+
+```bash
+droid plugin marketplace add https://github.com/DollarDill/beads-superpowers
+droid plugin install beads-superpowers@beads-superpowers-marketplace
+```
+
+### Gemini CLI
+
+```bash
+gemini extensions install https://github.com/DollarDill/beads-superpowers
+```
+
+### GitHub Copilot CLI
+
+You need version 1.0.11 or newer.
+
+```bash
+copilot plugin marketplace add DollarDill/beads-superpowers
+copilot plugin install beads-superpowers@beads-superpowers-marketplace
+```
+
+### Grok Build
+
+```bash
+grok plugin install DollarDill/beads-superpowers --trust
+```
+
+Grok does not show its model what a start hook prints. So the agent loads your memories itself.
+
+### Hermes Agent
+
+```bash
+hermes plugins install DollarDill/beads-superpowers
+```
+
+### Kimi Code
+
+```text
+/plugins install https://github.com/DollarDill/beads-superpowers
+/new
+```
+
+### Muse
+
+```bash
+git clone https://github.com/DollarDill/beads-superpowers.git
+muse plugins install ./beads-superpowers
+muse plugins approve beads-superpowers
+```
+
+Keep the folder, as updates come from it. The last command lets the start hook run. Muse uses plugins only in a project that you trust.
+
+### Pi
+
+```bash
+pi install git:github.com/DollarDill/beads-superpowers
+```
+
+### Qwen Code
+
+```bash
+qwen extensions install DollarDill/beads-superpowers:beads-superpowers
+```
+
+### Any other agent
+
+This adds the skills only:
+
+```bash
+npx skills add DollarDill/beads-superpowers -g --copy -y
+```
+
+If an install fails, [tell us](https://github.com/DollarDill/beads-superpowers/issues).
 
 ## 3. Set up each project
 
@@ -74,31 +173,93 @@ Run it at the start of every session.
 
 ## Update
 
-| Agent | Run this |
-|---|---|
-| Claude Code | `claude plugin marketplace update beads-superpowers-marketplace`<br>`claude plugin update beads-superpowers@beads-superpowers-marketplace` |
-| Codex | `codex plugin marketplace update beads-superpowers-marketplace` |
-| GitHub Copilot CLI | `copilot plugin update beads-superpowers` |
-| Cursor | Use its Marketplace page |
-| OpenCode | Restart it. If nothing changes, clear its package cache |
-| npx | Run the install command again |
+Claude Code:
+
+```bash
+claude plugin marketplace update beads-superpowers-marketplace
+claude plugin update beads-superpowers@beads-superpowers-marketplace
+```
+
+Codex:
+
+```bash
+codex plugin marketplace update beads-superpowers-marketplace
+```
+
+GitHub Copilot CLI:
+
+```bash
+copilot plugin update beads-superpowers
+```
+
+Grok Build:
+
+```bash
+grok plugin update beads-superpowers
+```
+
+Muse:
+
+```bash
+git -C beads-superpowers pull
+muse plugins update beads-superpowers
+```
+
+Qwen Code:
+
+```bash
+qwen extensions update beads-superpowers
+```
+
+- Cursor: use its Marketplace page.
+- OpenCode: restart it. If nothing changes, clear its package cache.
+- `npx`: run the install command again.
 
 ## Remove
 
-- Claude Code: `claude plugin uninstall beads-superpowers@beads-superpowers-marketplace`
-- OpenCode: delete the line from `opencode.json`
-- Other agents: use the agent's own plugin command
+Claude Code:
+
+```bash
+claude plugin uninstall beads-superpowers@beads-superpowers-marketplace
+```
+
+Grok Build:
+
+```bash
+grok plugin uninstall beads-superpowers
+```
+
+Muse:
+
+```bash
+muse plugins remove beads-superpowers
+```
+
+Qwen Code:
+
+```bash
+qwen extensions uninstall beads-superpowers
+```
+
+- OpenCode: delete the line from `opencode.json`.
+- Other agents: use the agent's own plugin command.
 
 Your tasks and memories stay in each project's `.beads/` folder.
 
 ## If it fails
 
-| You see | Do this |
-|---|---|
-| `bd: command not found` | Install bd, step 1 |
-| No skills in the list | Update the plugin, then start a new session |
-| "bd refuses this project's database" | [Upgrade the database](docs/guides/upgrade.md) |
-| The same context twice | `bd setup claude --remove` |
-| You once used the `curl` installer | [Remove what it left](docs/guides/leave-the-old-installer.md). It misses the security fix |
+**The terminal says "command not found" for bd.** Install bd, step 1.
+
+**There are no skills in the list.** Update the plugin, then start a new session.
+
+**"bd refuses this project's database".** [Upgrade the database](docs/guides/upgrade.md).
+
+**The same context comes twice.** Remove bd's own start hook:
+
+```bash
+bd setup claude --remove
+```
+
+**You once used the `curl` installer.** [Remove what it left](docs/guides/leave-the-old-installer.md). It misses the security fix.
 
 More in [problems and fixes](docs/reference/problems-and-fixes.md).

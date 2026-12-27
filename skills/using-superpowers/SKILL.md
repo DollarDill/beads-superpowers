@@ -69,7 +69,7 @@ Cross-skill references use the canonical namespaced form `beads-superpowers:<ski
 
 ## Platform Adaptation
 
-If your harness is listed, read `references/<file>`:
+If listed, read `references/<file>`:
 
 - Claude Code: `claude-code-tools.md`
 - Codex: `codex-tools.md`
@@ -79,6 +79,8 @@ If your harness is listed, read `references/<file>`:
 - Antigravity: `antigravity-tools.md`
 - Gemini: `gemini-tools.md`
 - Hermes: `hermes-tools.md`
+- Grok: `grok-tools.md`
+- Muse: `muse-tools.md`
 
 ## Asking the User
 

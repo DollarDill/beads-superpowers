@@ -37,7 +37,7 @@ jq_ok() {  # file, filter, label
 }
 # JSON validity: plugin manifests + all three marketplace manifests
 for f in .claude-plugin/plugin.json .codex-plugin/plugin.json .cursor-plugin/plugin.json \
-         hooks/hooks-cursor.json .kimi-plugin/plugin.json .devin-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json \
+         hooks/hooks-cursor.json qwen-extension.json .grok-plugin/plugin.json .muse-plugin/plugin.json .kimi-plugin/plugin.json .devin-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json \
          .claude-plugin/marketplace.json .codex-plugin/marketplace.json .agents/plugins/marketplace.json; do
   if [ -f "$f" ]; then
     valid_json "$f"
@@ -126,6 +126,24 @@ PY
   fi
 fi
 ver_match gemini-extension.json '.version'
+ver_match qwen-extension.json '.version'
+ver_match .grok-plugin/plugin.json '.version'
+ver_match .muse-plugin/plugin.json '.version'
+# Qwen would else load the Gemini file, with Gemini's tool names. QWEN.md does not
+# exist, on purpose: with no name here, Qwen loads AGENTS.md, our contributor guide.
+[ ! -e QWEN.md ] || { echo "QWEN.md must not exist: the hook already gives Qwen the first skill"; fail=1; }
+jq_ok qwen-extension.json '.contextFileName == "QWEN.md" and .skills == "skills" and .hooks == "hooks/hooks.json"' "Qwen loads the skills and the hook, and no Gemini text"
+# Grok shows no session hook output to its model, so it runs none.
+jq_ok .grok-plugin/plugin.json '.hooks == {} and .skills == "./skills/"' "Grok loads the skills and no hook"
+# Muse looks "bash" up on PATH, which can hold a folder of the user's project.
+# /bin/sh and our launcher do not.
+jq_ok .muse-plugin/plugin.json '.capabilities.hooks | length == 1 and .[0].event == "SessionStart" and .[0].command == ["/bin/sh","hooks/run-hook.cmd","session-start"]' "Muse starts the hook through the safe launcher"
+# Muse loads only the skills that the manifest names.
+muse_want=$(for f in skills/*/SKILL.md; do n=${f%/SKILL.md}; echo "${n#skills/} $f"; done | LC_ALL=C sort)
+muse_have=$(jq -r '.capabilities.skills[] | "\(.id) \(.path)"' .muse-plugin/plugin.json | LC_ALL=C sort)
+if [ "$muse_want" = "$muse_have" ]; then echo "muse skill list OK"; else
+  echo "MUSE SKILLS: .muse-plugin/plugin.json must name each folder in skills/"; diff <(echo "$muse_want") <(echo "$muse_have"); fail=1
+fi
 jq -e '.skills=="./skills/"' .cursor-plugin/plugin.json >/dev/null && echo "cursor skills OK" || fail=1
 jq -e '.sessionStart.skill=="using-superpowers"' .kimi-plugin/plugin.json >/dev/null && echo "kimi sessionStart OK" || fail=1
 

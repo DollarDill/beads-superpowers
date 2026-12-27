@@ -39,6 +39,18 @@
     {
       "path": "gemini-extension.json",
       "key": "version"
+    },
+    {
+      "path": "qwen-extension.json",
+      "key": "version"
+    },
+    {
+      "path": ".grok-plugin/plugin.json",
+      "key": "version"
+    },
+    {
+      "path": ".muse-plugin/plugin.json",
+      "key": "version"
     }
   ],
   "prose": [

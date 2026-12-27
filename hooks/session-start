@@ -477,7 +477,7 @@ if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
             break
         fi
     done
-elif [ "$BSP_EMIT_PLAIN" != "1" ] && [ -z "${COPILOT_CLI:-}" ] \
+elif [ "$BSP_EMIT_PLAIN" != "1" ] && [ -z "${COPILOT_CLI:-}" ] && [ -z "${MUSE_PLUGIN_ROOT:-}" ] \
      && { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ]; }; then
     # CLAUDE_PROJECT_DIR: the hook's CWD is not guaranteed to be the project root.
     for settings_file in \
@@ -560,6 +560,7 @@ fi
 # Claude Code hooks expect hookSpecificOutput.additionalContext (nested).
 # CLAUDE_PROJECT_DIR covers settings.json-registered hooks (Claude Code sets it
 # on every hook invocation; plugin-channel invocations also get CLAUDE_PLUGIN_ROOT).
+# Muse sets MUSE_PLUGIN_ROOT, and reads the nested form too.
 # Copilot CLI (v1.0.11+) and others expect additionalContext (top-level, SDK standard).
 #
 # emit_json pipes its argument through `cat` when cat is on PATH, to absorb
@@ -584,7 +585,7 @@ if [ "$BSP_EMIT_PLAIN" = "1" ]; then
 elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   printf -v bsp_json '{\n  "additional_context": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
   emit_json "$bsp_json"
-elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ]; } && [ -z "${COPILOT_CLI:-}" ]; then
+elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ] || [ -n "${MUSE_PLUGIN_ROOT:-}" ]; } && [ -z "${COPILOT_CLI:-}" ]; then
   printf -v bsp_json '{\n'
   bsp_sysmsg=""
   [ "$bsp_schema_refusal" = 1 ] && bsp_sysmsg="$bsp_refusal_person"

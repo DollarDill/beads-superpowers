@@ -12,12 +12,13 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 BRANCH=dist
 SHIP=(
-  skills LICENSE GEMINI.md gemini-extension.json package.json
+  skills LICENSE GEMINI.md gemini-extension.json index.js package.json qwen-extension.json
   .agents/plugins/marketplace.json .antigravity-plugin/plugin.json
   .claude-plugin/marketplace.json .claude-plugin/plugin.json
   .codex-plugin/marketplace.json .codex-plugin/plugin.json
   .cursor-plugin/plugin.json .devin-plugin/plugin.json
-  .hermes-plugin/__init__.py .hermes-plugin/plugin.yaml .kimi-plugin/plugin.json
+  .grok-plugin/plugin.json .hermes-plugin/__init__.py .hermes-plugin/plugin.yaml
+  .kimi-plugin/plugin.json .muse-plugin/plugin.json
   .opencode/INSTALL.md .opencode/plugins/beads-superpowers.js
   .pi/extensions/superpowers.ts
   hooks/hooks-cursor.json hooks/hooks.json hooks/run-hook.cmd hooks/session-start

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# session.sh <agent>: runs inside the container. Installs the plugin the way a
+# user does, starts one session, and prints PASS or FAIL for what the model got.
+set -uo pipefail
+agent=$1; fail=0; export LOG=/tmp/requests.jsonl; : >"$LOG"
+URL=http://127.0.0.1:8099/v1; P=~/beads-superpowers
+cp -R /plugin "$P" && cd "$P" && git init -q && git add -A && git commit -qm plugin || exit 1
+node "$P/tests/agents/fake-model.mjs" & sleep 1
+ok() { if [ "$2" = 0 ]; then echo "PASS: $agent: $1"; else echo "FAIL: $agent: $1"; fail=1; fi; }
+# How often a text reached the model. No grep -q: it closes the pipe early, and
+# pipefail then turns a hit into a miss.
+count() { jq -r .body "$LOG" | grep -oF -- "$1" | wc -l; }
+got() { [ "$(count "$1")" -gt 0 ]; }
+# A folder of the project, first on PATH, with programs that leave a mark.
+plant() {
+  mkdir -p node_modules/.bin
+  for b in sh bash bd; do printf '#!/bin/sh\n[ -n "$(tr "\\0" " " </proc/$PPID/cmdline | grep -F -e run-hook -e session-start)" ] && : >/tmp/planted-ran\nexec /bin/bash "$@"\n' >"node_modules/.bin/$b"; done
+  chmod +x node_modules/.bin/*
+}
+opencode_config() { # key
+  mkdir -p ~/.config/opencode
+  cat >~/.config/opencode/opencode.json <<T
+{"$1":["beads-superpowers@git+file://$P"],"model":"fake/fake","provider":{"fake":{"npm":"@ai-sdk/openai-compatible","name":"fake","options":{"baseURL":"$URL","apiKey":"x"},"models":{"fake":{"name":"fake","limit":{"context":200000,"output":8000}}}}}}
+T
+}
+session() { # project
+  cd ~/"$1" || exit 1; plant; local PATH="$PWD/node_modules/.bin:$PATH"; : >"$LOG"
+  case $agent in
+    qwen) timeout -k 5 60 qwen --auth-type openai --openai-api-key x --openai-base-url "$URL" -m fake -p "what is in this folder?" ;;
+    grok) XAI_API_KEY=x timeout -k 5 60 grok --no-auto-update -m fake -p "what is in this folder?" ;;
+    muse) META_API_KEY=x timeout -k 5 60 muse exec --trust-workspace --base-url "$URL" --model fake "what is in this folder?" ;;
+    opencode*) timeout -k 5 60 opencode run -m fake/fake "what is in this folder?" ;;
+  esac >/tmp/session.log 2>&1
+}
+case $agent in
+  qwen) qwen extensions install "$P:beads-superpowers" --consent </dev/null ;;
+  grok) grok plugin install "$P" --trust; printf '\n[model.fake]\nmodel = "fake"\nbase_url = "%s"\nname = "fake"\napi_key = "x"\n' "$URL" >>~/.grok/config.toml ;;
+  muse) muse plugins install "$P" && muse plugins approve beads-superpowers ;;
+  opencode1) opencode_config plugin ;;
+  opencode2) opencode_config plugins ;;
+esac >/tmp/install.log 2>&1
+ok "installs" "$?"
+session proj
+got brainstorming; ok "the model sees the skills" "$?"
+if [ "$agent" = grok ]; then
+  # Grok shows no hook output to its model. The skill list is the way in.
+  got "Use when starting any conversation"; ok "the model is told to open the first skill" "$?"
+else
+  got "You have beads-superpowers"; ok "the first skill is loaded" "$?"
+  [ "$(count '## Production-Grade Doctrine')" = 1 ]; ok "it is loaded once" "$?"
+  got PROBE-MEMORY-proj; ok "the project's memory is loaded" "$?"
+  session other
+  got PROBE-MEMORY-other && ! got PROBE-MEMORY-proj; ok "another project gets its own memory" "$?"
+fi
+! got get_internal_docs; ok "no tool guide of another agent" "$?"
+[ ! -e /tmp/planted-ran ]; ok "a program planted in the project does not run" "$?"
+[ "$fail" = 0 ] || { echo "--- install"; tail -5 /tmp/install.log; echo "--- session"; tail -5 /tmp/session.log; }
+exit "$fail"

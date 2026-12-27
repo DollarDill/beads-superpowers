@@ -25,11 +25,13 @@ D2 is [`hooks/run-hook.cmd`](https://github.com/DollarDill/beads-superpowers/blo
 
 | Agent | What opens the session |
 |---|---|
-| Claude Code, GitHub Copilot CLI, Cursor | Its own start hook calls D2 |
+| Claude Code, GitHub Copilot CLI, Cursor, Qwen Code, Muse | Its own start hook calls D2 |
 | OpenCode, Hermes Agent | A small plugin calls D2, and adds the text to your first message. On Windows it adds a short note instead |
 | Pi, Kimi Code, Gemini CLI | They load the first skill directly, without your memories |
-| Codex, Devin CLI, Antigravity | Nothing runs. The agent finds the skills, and loads your memories with `bd prime` |
+| Codex, Devin CLI, Antigravity, Grok Build | Nothing runs. The agent finds the skills, then loads your memories itself |
 | Factory Droid | It uses the Claude Code setup. Nobody has confirmed that the hook runs |
+
+OpenCode 2 runs as a service that can hold several projects. So its plugin calls D2 once for each session, in that session's own project. A helper agent gets no opening text, as that text is for the agent that leads.
 
 On Claude Code, it runs again when you resume, clear or compact a session.
 

@@ -52,6 +52,10 @@ Each row is a decision to differ from superpowers on purpose. Do not undo one wh
 | Scratch files | Under `.internal/` | Under `.superpowers/` | One ignored folder |
 | Mockup server | Our name, no logo and no telemetry. Writes its state before it says that it is ready | Their brand. Says that it is ready first | Whoever waits for the signal reads the file at once |
 | `using-superpowers` | Tool guides for each agent, with Copilot and OpenCode | Neutral words, with a guide for Muse | We support other agents |
+| Muse | The hook starts through `/bin/sh` and our launcher. No marketplace file | Starts `bash` from `PATH`. Has a marketplace file | A project can put its own `bash` on `PATH`. Muse 1.5.5 does not read that file |
+| Grok Build | A manifest with `"hooks": {}`, and a tool guide | Install steps only. An open pull request adds the same | Grok shows no hook output to its model |
+| Qwen Code | `qwen-extension.json` | Install steps only | Qwen else loads the Gemini file, with the wrong tool names, and the first skill twice |
+| OpenCode 2 | New text for each session, made in its own project. Made again after a compaction | One text for the whole service | Our text holds the memories of one project |
 | Codex | `"hooks": {}`, and a marketplace file in `.codex-plugin/` | The same `hooks`, with no such file | Codex would load the Claude Code hook |
 | `AGENTS.md` | `CLAUDE.md` is one line that imports it | No `CLAUDE.md` | Older Claude Code versions do not read `AGENTS.md` |
 | `.github/` templates | Our own | Theirs | Ours send beads faults to beads |
@@ -62,8 +66,5 @@ Each row is a decision to differ from superpowers on purpose. Do not undo one wh
 | What | Superpowers has | Why we do not |
 |---|---|---|
 | `writing-skills` | A skill for people who write skills | Too much to keep up. `AGENTS.md` holds our rules |
-| Muse | A manifest, a hook branch and a guide | Later. Nobody has asked |
-| OpenCode 2 | A second form of the plugin | Later. It is a project of its own |
-| Qwen Code and Grok Build | Install steps | Later. We have not tried them |
 | Test scenarios inside `systematic-debugging` | Moved to its tests in 7.0.2 | They are not part of the skill |
 | Chinese docs | Never had them | Removed in 0.17.0. Do not add them back |

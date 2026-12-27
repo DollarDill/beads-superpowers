@@ -7,13 +7,23 @@
 
 ## Installation
 
-Add beads-superpowers to the `plugin` array in your `opencode.json` (global or project-level):
+Add beads-superpowers to your `opencode.json` (global or project-level). OpenCode 1 reads `plugin`:
 
 ```json
 {
   "plugin": ["beads-superpowers@git+https://github.com/DollarDill/beads-superpowers.git"]
 }
 ```
+
+OpenCode 2.0.4 or newer reads `plugins`, with an "s":
+
+```json
+{
+  "plugins": ["beads-superpowers@git+https://github.com/DollarDill/beads-superpowers.git"]
+}
+```
+
+With the wrong name, OpenCode shows no error and loads nothing. To use a local copy, give OpenCode 2 the full path of the folder that holds `index.js`.
 
 Restart OpenCode. The plugin installs through OpenCode's plugin manager and
 registers all skills.
@@ -58,7 +68,7 @@ cache, so a restart may not pick up the newest beads-superpowers commit. If
 updates do not appear, clear OpenCode's package cache or reinstall the plugin.
 
 To pin a specific version, append a `#vX.Y.Z` ref (substitute a real release
-tag):
+tag). OpenCode 2 needs v0.18.0 or newer:
 
 ```json
 {
@@ -72,7 +82,9 @@ tag):
 
 1. Check logs: `opencode run --print-logs "hello" 2>&1 | grep -i beads-superpowers`
 2. Verify the plugin line in your `opencode.json`
-3. Make sure you're running a recent version of OpenCode
+3. Check the name: `plugin` for OpenCode 1, `plugins` for OpenCode 2
+4. If OpenCode 1 hangs on its first start with a plugin, stop it and start it
+   again. Version 1.19.6 can do this with any plugin
 
 ### Windows install issues
 

@@ -17,10 +17,11 @@ FILES=(
   .devin-plugin/plugin.json
   .antigravity-plugin/plugin.json
   .hermes-plugin/plugin.yaml
-  gemini-extension.json GEMINI.md
+  gemini-extension.json GEMINI.md qwen-extension.json
+  .grok-plugin/plugin.json .muse-plugin/plugin.json
   .agents/plugins/marketplace.json
   hooks/hooks.json hooks/hooks-cursor.json hooks/run-hook.cmd
-  skills/using-superpowers/SKILL.md
+  skills
   .pi/extensions/superpowers.ts
 )
 
@@ -55,6 +56,12 @@ stage; expect_pass "baseline"
 # M1 — bad JSON in a marketplace manifest -> JSON-validation loop.
 stage; printf '\n{bad' >> "$FIX/.agents/plugins/marketplace.json"
 expect_fail "M1 bad JSON in .agents marketplace"
+
+# A new skill that Muse is not told about, an unsafe Muse hook, a Grok hook, and Qwen with Gemini's text.
+stage; mkdir -p "$FIX/skills/brand-new"; echo x > "$FIX/skills/brand-new/SKILL.md"; expect_fail "a skill missing from the Muse list"
+stage; jq_set "$FIX/.muse-plugin/plugin.json" '.capabilities.hooks[0].command=["bash","hooks/session-start"]'; expect_fail "Muse hook without the launcher"
+stage; jq_set "$FIX/.grok-plugin/plugin.json" 'del(.hooks)'; expect_fail "Grok without the empty hooks"
+stage; jq_set "$FIX/qwen-extension.json" '.contextFileName="GEMINI.md"'; expect_fail "Qwen with the Gemini text"
 
 # M2 — .codex marketplace version drift -> ver_match.
 stage; jq_set "$FIX/.codex-plugin/marketplace.json" '.plugins[0].version="9.9.9"'

@@ -1,0 +1,8 @@
+{
+  "name": "beads-superpowers",
+  "version": "0.17.0",
+  "description": "Superpowers skills + Beads issue tracking for Claude Code, Codex, OpenCode, and 12 more AI coding agents. Composable skills + persistent task memory.",
+  "contextFileName": "QWEN.md",
+  "skills": "skills",
+  "hooks": "hooks/hooks.json"
+}

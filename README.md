@@ -10,10 +10,9 @@
   <a href="https://algocents.com/beads-superpowers/"><img alt="Docs" src="https://img.shields.io/badge/docs-algocents.com-0ea5e9.svg"></a>
 </p>
 
+**beads-superpowers makes your coding agent work like a careful engineer: it agrees the design with you, tests first, proves its work, and remembers yesterday.** It works with Claude Code, Codex, OpenCode, and 12 more AI coding agents.
 
-**beads-superpowers makes your coding agent work like a careful engineer: it agrees the design with you, tests first, proves its work, and remembers yesterday.** It works with Claude Code, Codex, OpenCode, and 9 more AI coding agents.
-
-![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads](docs/assets/architecture/context.svg)
+![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads](docs/assets/overview.svg)
 
 ## Install
 
@@ -25,11 +24,21 @@
 
 2. Add the plugin to your agent:
 
-   | Agent | Run this |
-   |---|---|
-   | Claude Code | `claude plugin marketplace add DollarDill/beads-superpowers`<br>`claude plugin install beads-superpowers@beads-superpowers-marketplace` |
-   | Codex | `codex plugin marketplace add DollarDill/beads-superpowers`<br>`codex plugin install beads-superpowers@beads-superpowers-marketplace` |
-   | OpenCode | Add `"beads-superpowers@git+https://github.com/DollarDill/beads-superpowers.git"` to `plugin` in `opencode.json` |
+   Claude Code:
+
+   ```bash
+   claude plugin marketplace add DollarDill/beads-superpowers
+   claude plugin install beads-superpowers@beads-superpowers-marketplace
+   ```
+
+   Codex:
+
+   ```bash
+   codex plugin marketplace add DollarDill/beads-superpowers
+   codex plugin install beads-superpowers@beads-superpowers-marketplace
+   ```
+
+   [Every other agent](INSTALL.md#2-add-the-plugin) has its own command.
 
 3. Set up each project:
 
@@ -45,17 +54,22 @@ Every agent gets all the skills. They differ in how your tasks and lessons reach
 | Agent | Your memories in a new session | We run full tests on it |
 |---|---|---|
 | Claude Code | Loaded for you | Yes |
-| OpenCode | Loaded for you, except on Windows | Yes |
-| Codex | The agent loads them with `bd prime` | Yes |
+| OpenCode 1 and 2 | Loaded for you, except on Windows | Yes |
+| Codex | The agent loads them itself | Yes |
 | Cursor | Loaded for you | No |
 | GitHub Copilot CLI | Loaded for you, from version 1.0.11 | No |
 | Hermes Agent | Loaded for you, except on Windows | No |
+| Muse | Loaded for you, after you approve the hook | Start of a session only |
+| Qwen Code | Loaded for you | Start of a session only |
+| Grok Build | The agent loads them itself | Start of a session only |
 | Factory Droid | Uses the Claude Code setup. Not confirmed | No |
-| Devin CLI | The agent loads them with `bd prime` | No |
-| Gemini CLI | The agent loads them with `bd prime` | No |
-| Kimi Code | The agent loads them with `bd prime` | No |
-| Pi | The agent loads them with `bd prime` | No |
-| Antigravity | The agent loads them with `bd prime` | No |
+| Devin CLI | The agent loads them itself | No |
+| Gemini CLI | The agent loads them itself | No |
+| Kimi Code | The agent loads them itself | No |
+| Pi | The agent loads them itself | No |
+| Antigravity | The agent loads them itself | No |
+
+"Start of a session only" means that we installed it in the real agent and checked what its model is given, on Linux. Nobody has run a full session on it with us yet.
 
 [Install commands for every agent, updates, removal and quick fixes](INSTALL.md)
 

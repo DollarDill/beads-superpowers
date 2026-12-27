@@ -13,7 +13,7 @@ Your coding agent does the work. beads-superpowers gives it a method to follow, 
 | | What it is | What it does here |
 |---|---|---|
 | A. Developer | You | Asks for work, and approves each stage |
-| B. Coding agent | Claude Code, Codex, OpenCode and nine more | Follows the skills, and writes the code |
+| B. Coding agent | Claude Code, Codex, OpenCode and twelve more | Follows the skills, and writes the code |
 | C. Your project | A git repository | Holds the code, and the specs and plans that you approve |
 | D. beads-superpowers | This plugin | Tells the agent how to design, test, debug and review |
 | E. Beads | A task tracker with its own database, used through `bd` | Remembers tasks, decisions and lessons |

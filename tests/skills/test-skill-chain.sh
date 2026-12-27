@@ -25,9 +25,8 @@ for dir in skills/*/; do
   name=$(basename "$dir"); seen=$((seen + 1))
   grep -qF "$name" docs/reference/skills.md || ok "the skills page names $name" 1
 done
-[ "$seen" -gt 0 ]; ok "the skills page was compared with $seen skills" "$?"
+if [ "$seen" -gt 0 ]; then ok "the skills page was compared with $seen skills" 0; else ok "the skills page was compared with no skill" 1; fi
 
 stale=$(grep -rnE 'docs/superpowers/|\.superpowers/' skills)
-[ -z "$stale" ]; ok "no path of the upstream plugin in skills" "$?"
-[ -z "$stale" ] || printf '  %s\n' "$stale"
+if [ -z "$stale" ]; then ok "no path of the upstream plugin in skills" 0; else ok "no path of the upstream plugin in skills" 1; printf '  %s\n' "$stale"; fi
 exit "$fail"

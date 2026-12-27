@@ -1,6 +1,6 @@
 {
   "name": "beads-superpowers",
-  "description": "Superpowers skills + Beads issue tracking for Claude Code, Codex, OpenCode, and 9 more AI coding agents. Composable skills + persistent task memory.",
+  "description": "Superpowers skills + Beads issue tracking for Claude Code, Codex, OpenCode, and 12 more AI coding agents. Composable skills + persistent task memory.",
   "version": "0.17.0",
   "author": {
     "name": "Dillon Frawley",

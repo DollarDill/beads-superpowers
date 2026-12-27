@@ -1,14 +1,17 @@
 # OpenCode Tool Mapping
 
-Skills use Claude Code tool names. When you encounter these in a skill, use your platform equivalent:
+OpenCode 1 and OpenCode 2 name some tools differently. Look at your own tool list to see which you have.
 
-| Skill references | OpenCode equivalent |
-|-----------------|---------------------|
-| `Task` tool (dispatch subagent) | `task` tool + `@mention` syntax |
-| Multiple `Task` calls (parallel) | Multiple `@agent` dispatches |
-| `Skill` tool (invoke a skill) | Native `skill` tool (compatible) |
-| `AskUserQuestion` | Use the built-in `question` tool (default-on in the CLI) |
-| `bd` CLI (task tracking via beads) | Use native shell tools with `bd` commands |
+| Action in a skill | OpenCode 1 | OpenCode 2 |
+|---|---|---|
+| Dispatch a subagent | `task` with `subagent_type: "general"` | `subagent` with `agent: "general"`, `description` and `prompt` |
+| Invoke a skill | `skill` with `name` | `skill` with `id` |
+| Run a shell command, `bd` too | `bash` | `shell` |
+| Ask the user | `question` | `question` |
+
+Skill names have no prefix here: for `beads-superpowers:brainstorming`, load `brainstorming`.
+
+In OpenCode 2 a subagent runs in the background and sends its result by itself. For a fix round, start a new one. Do not continue the old `sessionID`.
 
 ## Subagent dispatch
 
@@ -21,12 +24,12 @@ When a skill says to dispatch an agent via a prompt template:
    `task-reviewer-prompt.md`)
 2. Read the prompt content
 3. Fill any template placeholders (`{BASE_SHA}`, `{WHAT_WAS_IMPLEMENTED}`, etc.)
-4. Use `@agent` mention or `task` tool to dispatch with the filled content
+4. Use `@agent` mention or the tool above to dispatch with the filled content
 
 | Skill instruction | OpenCode equivalent |
 |-------------------|---------------------|
-| `Subagent (general-purpose):` with template from `code-reviewer.md` | Dispatch via `task` tool with template content |
-| `Subagent (general-purpose):` with inline prompt | Dispatch via `task` tool with the same prompt |
+| `Subagent (general-purpose):` with template from `code-reviewer.md` | Dispatch a subagent with template content |
+| `Subagent (general-purpose):` with inline prompt | Dispatch a subagent with the same prompt |
 
 ## Environment detection
 

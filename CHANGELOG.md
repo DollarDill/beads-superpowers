@@ -9,6 +9,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Four more agents: OpenCode 2, Muse, Qwen Code and Grok Build.** [The install page](INSTALL.md#2-add-the-plugin) has the commands. We installed each one in the real agent, and checked what its model is given.
+- OpenCode 2 needs the setting `plugins`, with an "s". Each session gets the memories of its own project, even when one service holds several.
+
+### Fixed
+
+- OpenCode: a prompt that mentions `EXTREMELY_IMPORTANT` no longer stops the first skill from loading.
+- OpenCode: a helper agent no longer gets the instructions for the agent that leads. It could start the design again.
+- Qwen Code: the first skill loaded twice, with a tool guide that was written for Gemini.
+
+### Changed
+
+- The docs show each command in a code block that you can copy, and no longer in a table.
+- The pictures have fewer marks. Parts have letters only on pages that use them.
+
 ## [0.17.0] - 2026-12-27
 
 [What's new in 0.17.0](docs/releases/v0-17-0.md) is the short version, with the steps to upgrade.
