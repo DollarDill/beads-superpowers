@@ -272,7 +272,8 @@ predate the 0.17.0 launcher fix (GHSA-4qx7-gc7f-vq99).
 
 **Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `just evalgate` (must pass — it blocks the cut) → the pre-cut scored run over the whole suite (the Build & Test run line, from a worktree with no other checkout inside), split into a Write/Edit run and a run of the rest, each with its own `--json <path>`, then `bash scripts/check-eval-discovery.sh --union <path>...` → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
 `git switch main && git merge --ff-only dev` (fails loudly if anything ever landed on main directly — that's the invariant working) → tag `v<ver>` on main → `git push --tags` → **publish the GitHub Release**:
-`gh release create v<ver> --title "v<ver>" --latest --notes-file <changelog-section>` → `git switch dev`.
+`gh release create v<ver> --title "v<ver>" --latest --notes-file <customer-page>` → `git switch dev`.
+The customer page is `docs/en/releases/v<X-Y-Z>.md`: at most 300 words and one figure, for a plugin user, not a contributor. Write it for every release. For the notes file, drop its frontmatter and H1. At the cut, point its image at `https://raw.githubusercontent.com/DollarDill/beads-superpowers/v<ver>/docs/assets/releases/v<X-Y-Z>.svg`: a relative image shows neither on the release page nor on the website. The changelog stays the full record.
 Publishing the GitHub Release is NOT optional — the README's release badge and "latest release" link read it. Docs deploy is no longer part of this repo's release process — the site publishes from the private the-factory-website repo (ADR-0050).
 
 Fixes on dev reach users only at release — cut patch releases promptly. main receives nothing except ff-only merges from dev; hotfixes ride dev as patch releases.
