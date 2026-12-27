@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Release eval gate (0.17.0 program spec §5). Every skill directory changed
 # since the base (three-dot: from the merge base, so commits that exist only
-# on the base side never count) must have, under skills/<skill>/evals/, at least
+# on the base side never count) must have, under evals/<skill>/, at least
 # one case tagged core-fire, one core-nofire and one core-behaviour. Tags are read
 # from the flow-style `tags: [...]` line inside each prompt.md's frontmatter.
-# Changes confined to skills/<skill>/evals/ do not gate the skill.
+# Changes confined to evals/<skill>/ do not gate the skill.
 #
 # Release-time only (`just evalgate`): it fails by design until every gated
 # skill has its core cases, so it is not part of `just check`.
@@ -23,7 +23,7 @@ if ! changed="$(git -C "$ROOT" diff --no-renames --name-only "$BASE...HEAD" -- s
   echo "EVAL-GATE ERROR: git diff $BASE...HEAD failed"
   exit 2
 fi
-gated="$(printf '%s\n' "$changed" | awk -F/ '$1 == "skills" && NF >= 3 && !($3 == "evals" && NF >= 4) { print $2 }' | sort -u)"
+gated="$(printf '%s\n' "$changed" | awk -F/ '$1 == "skills" && NF >= 3 { print $2 }' | sort -u)"
 if [ -z "$gated" ]; then
   echo "eval-gate: no skills changed since $BASE"
   exit 0
@@ -60,7 +60,7 @@ while IFS= read -r skill; do
     continue
   fi
   fire=0 nofire=0 behaviour=0
-  for prompt in "$ROOT"/skills/"$skill"/evals/*/prompt.md; do
+  for prompt in "$ROOT"/evals/"$skill"/*/prompt.md; do
     [ -f "$prompt" ] || continue
     rel="${prompt#"$ROOT"/}"
     while IFS= read -r tag; do

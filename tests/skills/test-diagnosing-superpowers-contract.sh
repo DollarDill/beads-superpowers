@@ -17,17 +17,16 @@ pin() {
     echo "FAIL pin: $1: $2"; fail=1
   fi
 }
-# absent <file-or-dir> <ERE> [-i] — the target must exist and match nowhere but skills/<skill>/evals/ (eval fixtures), the walker's scope:
-drop_evals() { P="$ROOT/skills/" awk '{ s = $0; sub(/^Binary file /, "", s); p = ENVIRON["P"] } index(s, p) == 1 && substr(s, length(p) + 1) ~ /^[^\/:]+\/evals\// { next } { print }'; }
+# absent <file-or-dir> <ERE> [-i] — the target must exist and match nowhere.
 absent() {
   local target="$1" re="$2" hits
   if [ ! -e "$target" ]; then
     echo "FAIL absent: target missing: $target"; fail=1; return
   fi
   if [ "${3:-}" = "-i" ]; then
-    hits="$(grep -rnEi -- "$re" "$target" 2>/dev/null | drop_evals)"
+    hits="$(grep -rnEi -- "$re" "$target" 2>/dev/null)"
   else
-    hits="$(grep -rnE -- "$re" "$target" 2>/dev/null | drop_evals)"
+    hits="$(grep -rnE -- "$re" "$target" 2>/dev/null)"
   fi
   if [ -n "$hits" ]; then
     echo "FAIL absent: /$re/ in $target"
@@ -142,9 +141,10 @@ absent "$D" 'references/(claude-code-sessions|codex-sessions|other-harnesses)\.m
 absent "$D" 'the user' -i
 # Leak scan: an account segment after the slash, so bare pattern text `/Users/|/home/|` passes.
 absent "$D" '/Users/[A-Za-z0-9._-]|/home/[A-Za-z0-9._-]|jesse|dillon|frawley' -i
-# Eval fixtures may hold fake home paths (/Users/devuser), never a real name. Not via absent():
-# its drop_evals filter would drop every hit in these evals dirs and make the check vacuous.
-hits="$(grep -rniE 'jesse|dillon|frawley' "$ROOT"/skills/*/evals 2>/dev/null)"
+# Eval fixtures may hold fake home paths (/Users/devuser), never a real name.
+# evals/results holds this machine's own run results, which git ignores.
+[ -d "$ROOT/evals" ] || { echo "FAIL eval tree missing: $ROOT/evals"; fail=1; }
+hits="$(grep -rniE --exclude-dir=results 'jesse|dillon|frawley' "$ROOT/evals" 2>/dev/null)"
 [ -z "$hits" ] || { echo "FAIL eval-tree real-name marker"; printf '%s\n' "$hits" | head -5; fail=1; }
 
 # V files — byte-identical to upstream v7.0.1 (plan Appendix A).
@@ -474,7 +474,7 @@ absent "$D" 'gh auth token|show-token'
 # obra/superpowers: exactly one line in the skill — the PUBLIC_REPOS seed (USER RULING
 # 2026-10-29, plan stress-test branch 9a) — carrying no gh, curl, URL or --repo.
 # Content only (the path prefix is stripped): the checkout path must not influence the check.
-obra="$(grep -rHF 'obra/superpowers' "$D" 2>/dev/null | drop_evals | awk -v p="$D/" '{ r = substr($0, length(p) + 1); print substr(r, index(r, ":") + 1) }')"
+obra="$(grep -rHF 'obra/superpowers' "$D" 2>/dev/null | awk -v p="$D/" '{ r = substr($0, length(p) + 1); print substr(r, index(r, ":") + 1) }')"
 if [ "$(printf '%s' "$obra" | grep -c .)" -ne 1 ]; then
   echo "FAIL t2: obra/superpowers must occur on exactly one line of $D"
   printf '%s\n' "$obra" | head -5 | sed 's/^/    /'; fail=1
@@ -488,7 +488,7 @@ else
   done
 fi
 # Every gh issue/search/api/auth line is host-qualified (GH_HOST cannot redirect it).
-unq="$(grep -rnE '(^|[^[:alnum:]_-])gh (issue|search|api|auth)([^[:alnum:]_]|$)' "$D" 2>/dev/null | drop_evals | grep -vF 'github.com')"
+unq="$(grep -rnE '(^|[^[:alnum:]_-])gh (issue|search|api|auth)([^[:alnum:]_]|$)' "$D" 2>/dev/null | grep -vF 'github.com')"
 if [ -n "$unq" ]; then
   echo "FAIL t2: gh line without github.com host qualification"
   printf '%s\n' "$unq" | head -5 | sed 's/^/    /'; fail=1
@@ -565,8 +565,6 @@ ASSIGN = re.compile(
     % (alt, alt, alt, alt, alt, alt, alt, alt, alt))
 seen = {}
 for dirpath, dirs, files in os.walk(root):
-    if dirpath == root:  # eval fixtures (skills/<skill>/evals/) are test data, not skill text
-        dirs[:] = [d for d in dirs if d != "evals"]
     for d in dirs:
         if os.path.islink(os.path.join(dirpath, d)):
             bad.append("%s: symlinked directory" % os.path.relpath(os.path.join(dirpath, d), root))
@@ -946,7 +944,7 @@ fi
 # L5/L6 (evals): every no-canary file grader has a file_exists partner on the same path, and a
 # case that grants Write or Edit carries dg-agent-write (the bracketed grant run), never dg-core.
 # no-extra-outputs admits the workspace .gitignore the dotfiles rule writes, and nothing else new.
-EV="$ROOT/skills/diagnosing-superpowers/evals"
+EV="$ROOT/evals/diagnosing-superpowers"
 if ! python3 -I - "$EV" <<'PYEOF'
 import glob, os, re, sys
 ev, bad = sys.argv[1], []

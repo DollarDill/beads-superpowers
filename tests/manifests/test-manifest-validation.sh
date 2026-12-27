@@ -140,6 +140,9 @@ jq_ok .agents/plugins/marketplace.json '.plugins[0] | has("version") | not' "age
 jq_ok .agents/plugins/marketplace.json '.interface.displayName=="beads-superpowers"' "agents marketplace has interface.displayName"
 jq_ok .agents/plugins/marketplace.json '.plugins[0].source.source=="url"' "agents marketplace source is url-typed"
 jq_ok .agents/plugins/marketplace.json '.plugins[0].name=="beads-superpowers"' "agents marketplace plugin name"
+#   .claude-plugin/marketplace.json = what Claude Code reads. It installs the dist
+#     branch, which holds only what the plugin needs (scripts/build-dist.sh).
+jq_ok .claude-plugin/marketplace.json '.plugins[0].source=={"source":"url","url":"https://github.com/DollarDill/beads-superpowers.git","ref":"dist"}' "claude marketplace installs the dist branch"
 jq_ok .codex-plugin/marketplace.json '.plugins[0] | has("version")' "codex marketplace is versioned"
 jq_ok .codex-plugin/marketplace.json '.plugins[0].source=="./"' "codex marketplace source is ./"
 jq_ok .codex-plugin/marketplace.json '.owner.name != null' "codex marketplace has owner"

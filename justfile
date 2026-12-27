@@ -1,6 +1,6 @@
 # beads-superpowers check-suite — tool, not gate. Run when touching harness plumbing
 # (hooks/, manifests, .opencode/). Skill QUALITY testing lives in
-# skills/<skill>/evals/ (`claude plugin eval` cases; release gate: `just evalgate`).
+# evals/<skill>/ (`claude plugin eval` cases; release gate: `just evalgate`).
 
 default: check
 

@@ -103,4 +103,8 @@ expect_fail "M12 codex hooks pointed at the Claude hooks file"
 stage; rm -f "$FIX/hooks/hooks.json"
 expect_fail "M13 hooks/hooks.json missing"
 
+# M14: the marketplace goes back to the whole repository.
+stage; jq_set "$FIX/.claude-plugin/marketplace.json" '.plugins[0].source="./"'
+expect_fail "M14 claude marketplace installs the whole repository"
+
 exit $fails

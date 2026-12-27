@@ -15,7 +15,7 @@ for name in sorted(names):
     root = pathlib.Path("skills") / name
     for f in sorted(root.rglob("*.md")):
         rel = f.relative_to(root)
-        if rel.parts[0] == "evals" or (name == "diagnosing-superpowers" and rel.as_posix() in PINNED):
+        if name == "diagnosing-superpowers" and rel.as_posix() in PINNED:
             continue
         seen += 1
         for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):

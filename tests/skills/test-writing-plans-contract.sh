@@ -32,7 +32,7 @@ pin '"add validation"'
 # CHANGE-DETECTOR (convert: plugin-eval plan-quality case, s9xyx) — beads adaptation (stress-test B6)
 pin 'For a prose or Markdown edit, the decisions are the target file and anchor'
 # bright line at the point of decision — urgency never skips the plan or its gate (beads-superpowers-sdeg7;
-# behaviour pinned by skills/writing-plans/evals/fires-on-approved-spec)
+# behaviour pinned by evals/writing-plans/fires-on-approved-spec)
 pin '**Never** skip the plan or its review gate'
 pin 'urgency is pressure, not permission'
 pin 'presenting the plan for review is not a question you may drop'

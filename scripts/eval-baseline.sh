@@ -3,7 +3,7 @@
 # eval cases against the plugin as it was at <ref> and as it is in the working
 # tree, and print a per-case comparison.
 #
-# What is compared: the working tree's cases from skills/<skill>/evals/ (both
+# What is compared: the working tree's cases from evals/<skill>/ (both
 # sides run the SAME case files), against two plugins:
 #   old(<ref>)  a `git archive` snapshot of <ref>, in a temp dir outside the repo
 #   new(HEAD)   this working tree (HEAD plus any uncommitted changes)
@@ -44,7 +44,7 @@
 # Both sides get the same invocation list with the same flags.
 #
 # Steps: snapshot (`git archive <sha> | tar -x`), delete every entry named evals
-# (any case, any depth), copy the working tree's skills/<skill>/evals/
+# (any case, any depth), copy the working tree's evals/<skill>/
 # in, run scripts/check-eval-scaffolds.sh on the copied scaffolds (abort on
 # failure, before any eval), then `claude plugin eval` on each side with the same
 # flags, then scripts/check-eval-discovery.sh and scripts/eval-to-skill-creator.py
@@ -68,8 +68,8 @@ SHORT="$(git -C "$REPO_ROOT" rev-parse --short=7 "$SHA")" || die1 "cannot shorte
 
 re='^[a-z0-9][a-z0-9-]*$'
 [[ $SKILL =~ $re ]] || die2 "invalid skill name: $SKILL (want $re)"
-EVALS="$REPO_ROOT/skills/$SKILL/evals"
-if [ ! -d "$EVALS" ] || [ -L "$EVALS" ]; then die2 "no skills/$SKILL/evals/ in the working tree"; fi
+EVALS="$REPO_ROOT/evals/$SKILL"
+if [ ! -d "$EVALS" ] || [ -L "$EVALS" ]; then die2 "no evals/$SKILL/ in the working tree"; fi
 re='^[A-Za-z0-9_*?][A-Za-z0-9_.*?-]*$'
 if [ -n "$CASE" ] && ! [[ $CASE =~ $re ]]; then die2 "invalid case glob: $CASE (want $re)"; fi
 re='^[1-9][0-9]*$'
@@ -135,7 +135,7 @@ for d in "$EVALS"/*/; do
     n_other=$((n_other + 1))
   fi
 done
-if [ "${#names[@]}" -eq 0 ]; then die2 "no case in skills/$SKILL/evals matches '${CASE:-*}'"; fi
+if [ "${#names[@]}" -eq 0 ]; then die2 "no case in evals/$SKILL matches '${CASE:-*}'"; fi
 if [ -n "$unlisted" ]; then
   die2 "front matter not a one-line [a, b] list in:$unlisted; cannot tell grant-write cases. Refusing."
 fi
@@ -211,8 +211,8 @@ while IFS= read -r -d '' d; do rm -rf "$d" || die1 "cannot delete ${d#"$PLUGIN"/
 if [ ! -d "$PLUGIN/skills/$SKILL" ]; then
   echo "evalbase: note: skills/$SKILL does not exist at $SHORT; the old side runs without it"
 fi
-if ! { mkdir -p "$PLUGIN/skills/$SKILL" && cp -Rf "$EVALS" "$PLUGIN/skills/$SKILL/evals"; }; then
-  die1 "cannot copy skills/$SKILL/evals into the snapshot"
+if ! { mkdir -p "$PLUGIN/evals" && cp -Rf "$EVALS" "$PLUGIN/evals/$SKILL"; }; then
+  die1 "cannot copy evals/$SKILL into the snapshot"
 fi
 
 # The working tree's guard, placed in the snapshot's scripts/ so its exemption
@@ -222,7 +222,7 @@ if ! { mkdir -p "$PLUGIN/scripts" && cp -f "$REPO_ROOT/scripts/check-eval-scaffo
   die1 "cannot copy the scaffold guard"
 fi
 scaffolds=()
-for d in "$PLUGIN/skills/$SKILL/evals"/*/; do
+for d in "$PLUGIN/evals/$SKILL"/*/; do
   if [ -f "$d/case.yaml" ] || [ -f "$d/scaffold.sh" ]; then scaffolds+=("${d%/}/scaffold.sh"); fi
 done
 if [ "${#scaffolds[@]}" -gt 0 ]; then
@@ -274,8 +274,8 @@ for side, root in (("old", old_root), ("new", new_root)):
             d = c["dir"]
             if os.path.isabs(d):
                 d = os.path.relpath(os.path.realpath(d), os.path.realpath(root))
-            if d != "skills/%s/evals/%s" % (skill, c["name"]):
-                side_errors.append("%s: case outside skills/%s/evals: %s" % (side, skill, d))
+            if d != "evals/%s/%s" % (skill, c["name"]):
+                side_errors.append("%s: case outside evals/%s: %s" % (side, skill, d))
                 continue
             if c["name"] in rates:
                 side_errors.append("%s: case %s ran in more than one invocation" % (side, c["name"]))

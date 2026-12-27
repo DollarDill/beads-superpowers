@@ -18,9 +18,9 @@ gitc() {
     -c init.defaultBranch=main -c core.hooksPath=/dev/null "$@"
 }
 case_md() {  # case-dir tags-line [body]
-  mkdir -p "$FIX/skills/x/evals/$1"
+  mkdir -p "$FIX/evals/x/$1"
   printf -- '---\ndescription: "fixture"\n%s\nruns: 3\n---\n%s\n' "$2" "${3:-Do the thing.}" \
-    > "$FIX/skills/x/evals/$1/prompt.md"
+    > "$FIX/evals/x/$1/prompt.md"
 }
 stage() {  # pristine repo: base commit, then a commit changing skills/x/
   rm -rf "$FIX"; FIX="$(mktemp -d)"
@@ -64,29 +64,29 @@ stage; expect_pass "clean (three roles tagged)" '^COVERED x$'
 
 stage; GATE_BASE="$(gitc rev-parse HEAD)" expect_pass "empty gate set" '^eval-gate: no skills changed since '
 
-stage; rm -rf "$FIX/skills/x/evals/c"
+stage; rm -rf "$FIX/evals/x/c"
 expect_fail "missing-role" '^MISSING x: core-behaviour$' 1
 
-stage; rm -rf "$FIX/skills/x/evals"
+stage; rm -rf "$FIX/evals/x"
 expect_fail "no evals dir" '^MISSING x: core-fire,core-nofire,core-behaviour$' 1
 
 stage; case_md d 'tags: [x, core-no-fire]'
-expect_fail "unknown-core-tag" '^EVAL-GATE ERROR: skills/x/evals/d/prompt\.md: unknown core tag core-no-fire$' 1
+expect_fail "unknown-core-tag" '^EVAL-GATE ERROR: evals/x/d/prompt\.md: unknown core tag core-no-fire$' 1
 
 stage; case_md d 'tags: [x, core_fire]'
-expect_fail "underscore-typo (core_fire)" '^EVAL-GATE ERROR: skills/x/evals/d/prompt\.md: unknown core tag core_fire$' 1
+expect_fail "underscore-typo (core_fire)" '^EVAL-GATE ERROR: evals/x/d/prompt\.md: unknown core tag core_fire$' 1
 
-stage; printf -- '---\ndescription: "fixture"\ntags: [x, core-fire]\nruns: 3\nDo the thing.\ntags: [x]\n' > "$FIX/skills/x/evals/d.md"
-mkdir -p "$FIX/skills/x/evals/d"; mv -f "$FIX/skills/x/evals/d.md" "$FIX/skills/x/evals/d/prompt.md"
-expect_fail "unclosed-frontmatter" '^EVAL-GATE ERROR: skills/x/evals/d/prompt\.md: frontmatter has no closing ---$' 1
+stage; printf -- '---\ndescription: "fixture"\ntags: [x, core-fire]\nruns: 3\nDo the thing.\ntags: [x]\n' > "$FIX/evals/x/d.md"
+mkdir -p "$FIX/evals/x/d"; mv -f "$FIX/evals/x/d.md" "$FIX/evals/x/d/prompt.md"
+expect_fail "unclosed-frontmatter" '^EVAL-GATE ERROR: evals/x/d/prompt\.md: frontmatter has no closing ---$' 1
 
 stage; case_md d 'tags: [x, core-fire]
 tags: [x, core-nofire]'
-expect_fail "duplicate-tags-key" '^EVAL-GATE ERROR: skills/x/evals/d/prompt\.md: duplicate tags key$' 1
+expect_fail "duplicate-tags-key" '^EVAL-GATE ERROR: evals/x/d/prompt\.md: duplicate tags key$' 1
 
 stage; case_md d 'tags:
   - core-fire'
-expect_fail "block-style-tags" '^EVAL-GATE ERROR: skills/x/evals/d/prompt\.md: unsupported tags format$' 1
+expect_fail "block-style-tags" '^EVAL-GATE ERROR: evals/x/d/prompt\.md: unsupported tags format$' 1
 
 stage; case_md c 'model: sonnet' 'tags: [x, core-behaviour]'
 expect_fail "tag-in-body" '^MISSING x: core-behaviour$' 1
@@ -112,21 +112,20 @@ expect_pass "removed-skill" '^REMOVED x \(no coverage required\)$'
 
 # gutted: SKILL.md deleted but the dir keeps a file -> still gated, MISSING.
 stage; mkdir -p "$FIX/skills/x/references"; printf 'r\n' > "$FIX/skills/x/references/r.md"
-gitc add skills; gitc rm -q skills/x/SKILL.md; gitc commit -qm gut; rm -rf "$FIX/skills/x/evals"
+gitc add skills; gitc rm -q skills/x/SKILL.md; gitc commit -qm gut; rm -rf "$FIX/evals/x"
 expect_fail "gutted-skill-still-gated" '^MISSING x: core-fire,core-nofire,core-behaviour$' 1
 
 # renamed: skills/x -> skills/z, an EXACT rename relative to the gate base (so git's
 # rename detection would fire without --no-renames); x is REMOVED, z is gated
-# (no cases -> MISSING, rc 1). This case pins the gate's --no-renames. The mv carries
-# the untracked cases along, so drop them from z.
-stage; R="$(gitc rev-parse HEAD)"; gitc mv skills/x skills/z; gitc commit -qm rename; rm -rf "$FIX/skills/z/evals"
+# (no cases -> MISSING, rc 1). This case pins the gate's --no-renames.
+stage; R="$(gitc rev-parse HEAD)"; gitc mv skills/x skills/z; gitc commit -qm rename
 GATE_BASE="$R" expect_fail "renamed-skill" '^REMOVED x \(no coverage required\)$' 1
 
 # evals-only: base has skills/x/SKILL.md AND a committed case; HEAD changes only the case.
 stage_evals_only() {
   rm -rf "$FIX"; FIX="$(mktemp -d)"; mkdir -p "$FIX/skills/x"; printf '# x\n' > "$FIX/skills/x/SKILL.md"
   case_md a 'tags: [x, core-fire]'; gitc init -q; gitc add skills; gitc commit -qm base; BASE="$(gitc rev-parse HEAD)"
-  case_md a 'tags: [x, core-fire]' 'Changed prompt.'; gitc add skills; gitc commit -qm evals-only
+  case_md a 'tags: [x, core-fire]' 'Changed prompt.'; gitc add evals; gitc commit -qm evals-only
 }
 stage_evals_only; expect_pass "evals-only change not gated" '^eval-gate: no skills changed since '
 

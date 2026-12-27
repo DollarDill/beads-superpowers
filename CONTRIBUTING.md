@@ -23,7 +23,7 @@ git switch -c feat/my-improvement
 
 **Upstream:** This plugin builds on superpowers and beads. [Upstream Sources](AGENTS.md#upstream-sources) lists the version of each that we follow.
 
-**Skills:** Read the closest existing skill first and match its tone and structure. Use `bd` commands in skill content for task tracking (never TodoWrite). Update `CHANGELOG.md` when you're done. Skill behaviour evals live beside each skill in `skills/<skill>/evals/`; AGENTS.md's "Run the evals" says how to run them. Before a release, every skill changed since the last release needs core-fire, core-nofire and core-behaviour cases (`just evalgate`, which compares against `origin/main`), so add or update them, or say in the PR that you couldn't.
+**Skills:** Read the closest existing skill first and match its tone and structure. Use `bd` commands in skill content for task tracking (never TodoWrite). Update `CHANGELOG.md` when you're done. Skill behaviour evals live in `evals/<skill>/`; AGENTS.md's "Run the evals" says how to run them. Before a release, every skill changed since the last release needs core-fire, core-nofire and core-behaviour cases (`just evalgate`, which compares against `origin/main`), so add or update them, or say in the PR that you couldn't.
 
 **Hooks and scripts:** The session-start hook is bash on Unix, batch on Windows (polyglot via `run-hook.cmd`).
 

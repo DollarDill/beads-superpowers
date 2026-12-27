@@ -2,7 +2,7 @@
 # Guard: a `claude plugin eval` run must discover exactly the tracked eval cases.
 # Usage: check-eval-discovery.sh <aggregate-result.json> [ROOT]
 #        check-eval-discovery.sh --union [--root ROOT] <aggregate-result.json>...
-#   Tracked set = dirs of `git -C ROOT ls-files -- ':(glob)skills/*/evals/*/prompt.md'`.
+#   Tracked set = dirs of `git -C ROOT ls-files -- ':(glob)evals/*/*/prompt.md'`.
 #   Result set  = cases[].dir of the result file (an absolute dir under ROOT is
 #   made relative to ROOT).
 #   Unfiltered (suite.caseFilter and suite.tagFilters both absent/empty): the
@@ -35,7 +35,7 @@ for RESULT in "$@"; do
     exit 1
   fi
 done
-TRACKED="$(git -C "$ROOT" ls-files -- ':(glob)skills/*/evals/*/prompt.md' 2>&1)" || {
+TRACKED="$(git -C "$ROOT" ls-files -- ':(glob)evals/*/*/prompt.md' 2>&1)" || {
   echo "EVAL-DISCOVERY FAIL: cannot list tracked cases in $ROOT: $TRACKED"
   exit 1
 }

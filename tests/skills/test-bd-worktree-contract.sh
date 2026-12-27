@@ -50,7 +50,7 @@ fi
 if grep -Fxq "disable-model-invocation: true" "$SKILL"; then pass "human-invoked only (disable-model-invocation)"; else bad "disable-model-invocation: true missing"; fi
 
 # --- CHANGE-DETECTOR — retained until a cc-eval run pins the .gitignore stop. The case
-# skills/bd-worktree/evals/bdw-stops-when-not-ignored exists, but check-eval-gate.sh only checks
+# evals/bd-worktree/bdw-stops-when-not-ignored exists, but check-eval-gate.sh only checks
 # that core cases exist; it never runs them. Do NOT "fix" a failure by re-pinning new prose. ---
 if grep -Fq 'check-ignore -q ".worktrees/$NAME"' "$SKILL"; then pass ".gitignore coverage check present"; else bad ".gitignore coverage check missing"; fi
 

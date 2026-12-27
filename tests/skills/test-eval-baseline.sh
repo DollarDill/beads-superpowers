@@ -9,7 +9,7 @@
 #
 # Fixture: a throwaway git repo holding copies of the script under test and the
 # three scripts it consumes. Commit "base" has skills/x/SKILL.md v1, eval cases
-# under skills/x/evals/ and skills/y/evals/, and a legacy root evals/ case;
+# under evals/x/ and evals/y/, and a legacy root evals/ case;
 # HEAD changes SKILL.md to v2; the working tree adds an untracked case c2.
 # The stub passes the `with` arm only when the plugin it was given has SKILL.md
 # v2, so old(base) = 0/1 and new(HEAD) = 1/1.
@@ -50,22 +50,22 @@ printf 'evals/results/\n' > "$FIX/.gitignore"
 printf '# x v1\n' > "$FIX/skills/x/SKILL.md"
 printf '# y\n' > "$FIX/skills/y/SKILL.md"
 printf '# noevals\n' > "$FIX/skills/noevals/SKILL.md"
-mkcase skills/x/evals/c1 'tags: [x, no-grant]' 'allowed_tools: [Read, Glob, Grep, Skill]'
-mkcase skills/x/evals/w1 'tags: [x, grant-write]' 'allowed_tools: [Read, Skill, Write, Edit]'
-mkcase skills/y/evals/d1 'tags: [y]'
+mkcase evals/x/c1 'tags: [x, no-grant]' 'allowed_tools: [Read, Glob, Grep, Skill]'
+mkcase evals/x/w1 'tags: [x, grant-write]' 'allowed_tools: [Read, Skill, Write, Edit]'
+mkcase evals/y/d1 'tags: [y]'
 # Skill z: prefixed write markers. Skill m: tag and allowed_tools disagree, or
 # a list not written as a one-line [a, b] flow list.
 mkdir -p "$FIX/skills/z" "$FIX/skills/m"
 printf '# z\n' > "$FIX/skills/z/SKILL.md"
 printf '# m\n' > "$FIX/skills/m/SKILL.md"
-mkcase skills/z/evals/zw-agent 'tags: [z, zz-agent-write, core-behaviour]' 'allowed_tools: [Read, Skill, Agent, Write, Edit]'
-mkcase skills/z/evals/zn 'tags: [z, zz-core, core-fire]' 'allowed_tools: [Read, Glob, Grep, Skill]'
-mkcase skills/z/evals/zw-grant 'tags: [z, zz-grant-write, core-fire]' 'allowed_tools: [Read, Skill, Edit]'
-mkcase skills/m/evals/m-tag-only 'tags: [m, mm-grant-write]' 'allowed_tools: [Read, Skill]'
-mkcase skills/m/evals/m-tools-only 'tags: [m, mm-core]' 'allowed_tools: [Read, Skill, Write]'
-mkcase skills/m/evals/m-no-tools 'tags: [m, grant-write]'
-mkcase skills/m/evals/m-block-list 'tags: [m, mm-grant-write]' $'allowed_tools:\n  - Read\n  - Write'
-mkcase skills/m/evals/m-body-only 'tags: [m, mm-grant-write]' $'allowed_tools: [Read]\n---\nallowed_tools: [Write, Edit]'
+mkcase evals/z/zw-agent 'tags: [z, zz-agent-write, core-behaviour]' 'allowed_tools: [Read, Skill, Agent, Write, Edit]'
+mkcase evals/z/zn 'tags: [z, zz-core, core-fire]' 'allowed_tools: [Read, Glob, Grep, Skill]'
+mkcase evals/z/zw-grant 'tags: [z, zz-grant-write, core-fire]' 'allowed_tools: [Read, Skill, Edit]'
+mkcase evals/m/m-tag-only 'tags: [m, mm-grant-write]' 'allowed_tools: [Read, Skill]'
+mkcase evals/m/m-tools-only 'tags: [m, mm-core]' 'allowed_tools: [Read, Skill, Write]'
+mkcase evals/m/m-no-tools 'tags: [m, grant-write]'
+mkcase evals/m/m-block-list 'tags: [m, mm-grant-write]' $'allowed_tools:\n  - Read\n  - Write'
+mkcase evals/m/m-body-only 'tags: [m, mm-grant-write]' $'allowed_tools: [Read]\n---\nallowed_tools: [Write, Edit]'
 # Skill f: front-matter delimiters as plugin eval reads them (--- plus optional
 # spaces/tabs and CR; CRLF lines). Bytes written exactly with printf %b.
 mkdir -p "$FIX/skills/f"
@@ -74,21 +74,21 @@ mkraw() {  # dir prompt.md-bytes (%b escapes)
   mkcase "$1" 'tags: [f]'
   printf '%b' "$2" > "$FIX/$1/prompt.md"
 }
-mkraw skills/f/evals/f-crlf-grant '---\r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read, Write]\r\nruns: 3\r\n---\r\nDo the thing.\r\n'
-mkraw skills/f/evals/f-crlf-tag-only '---\r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read]\r\nruns: 3\r\n---\r\nDo the thing.\r\n'
-mkraw skills/f/evals/f-crlf-sp-grant '--- \r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read, Edit]\r\nruns: 3\r\n---\t\r\nallowed_tools:\r\n  - Read\r\n'
-mkraw skills/f/evals/f-open-sp '--- \ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
-mkraw skills/f/evals/f-close-sp-body-grant '---\ndescription: "fixture"\ntags: [f, ff-core]\nallowed_tools: [Read]\nruns: 3\n--- \t\ntags: [f, ff-grant-write]\nallowed_tools: [Write, Edit]\n'
-mkraw skills/f/evals/f-close-sp-body-refuse '---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---  \nallowed_tools:\n  - Read\n'
+mkraw evals/f/f-crlf-grant '---\r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read, Write]\r\nruns: 3\r\n---\r\nDo the thing.\r\n'
+mkraw evals/f/f-crlf-tag-only '---\r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read]\r\nruns: 3\r\n---\r\nDo the thing.\r\n'
+mkraw evals/f/f-crlf-sp-grant '--- \r\ndescription: "fixture"\r\ntags: [f, ff-grant-write]\r\nallowed_tools: [Read, Edit]\r\nruns: 3\r\n---\t\r\nallowed_tools:\r\n  - Read\r\n'
+mkraw evals/f/f-open-sp '--- \ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw evals/f/f-close-sp-body-grant '---\ndescription: "fixture"\ntags: [f, ff-core]\nallowed_tools: [Read]\nruns: 3\n--- \t\ntags: [f, ff-grant-write]\nallowed_tools: [Write, Edit]\n'
+mkraw evals/f/f-close-sp-body-refuse '---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---  \nallowed_tools:\n  - Read\n'
 # The eval loader strips one leading U+FEFF, then matches /^---\s*\n([\s\S]*?)---\s*\n?/
 # (JavaScript \s; the first --- anywhere after the opening line closes, even mid-line).
-mkraw skills/f/evals/f-bom-tag-only '\0357\0273\0277---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read]\nruns: 3\n---\nDo the thing.\n'
-mkraw skills/f/evals/f-bom-grant '\0357\0273\0277---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
-mkraw skills/f/evals/f-crcr-tag-only '---\r\r\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read]\nruns: 3\n---\nDo the thing.\n'
-mkraw skills/f/evals/f-nbsp-open '---\0302\0240\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
-mkraw skills/f/evals/f-midline-close '---\ntags: [f, ff-grant-write]\ndescription: x---y\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
-mkraw skills/f/evals/f-dash4-close '---\ntags: [f, ff-grant-write]\n----\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
-mkraw skills/f/evals/f-bad-utf8 '---\ndescription: "\0377"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw evals/f/f-bom-tag-only '\0357\0273\0277---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read]\nruns: 3\n---\nDo the thing.\n'
+mkraw evals/f/f-bom-grant '\0357\0273\0277---\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw evals/f/f-crcr-tag-only '---\r\r\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read]\nruns: 3\n---\nDo the thing.\n'
+mkraw evals/f/f-nbsp-open '---\0302\0240\ndescription: "fixture"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw evals/f/f-midline-close '---\ntags: [f, ff-grant-write]\ndescription: x---y\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw evals/f/f-dash4-close '---\ntags: [f, ff-grant-write]\n----\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
+mkraw evals/f/f-bad-utf8 '---\ndescription: "\0377"\ntags: [f, ff-grant-write]\nallowed_tools: [Read, Write]\nruns: 3\n---\nDo the thing.\n'
 mkcase evals/legacy 'tags: [x]'
 # Other dirs plugin eval would discover at <ref> (5v8y3): any depth, any case.
 mkcase docs/evals/odd 'tags: [x]'
@@ -97,7 +97,7 @@ mkcase hooks/Evals/up 'tags: [x]'
 gitc init -q; gitc add -A; gitc commit -qm base; gitc tag base
 printf '# x v2\n' > "$FIX/skills/x/SKILL.md"
 gitc add -A; gitc commit -qm head
-mkcase skills/x/evals/c2 'tags: [x, no-grant]'   # untracked: the working tree's evals are copied
+mkcase evals/x/c2 'tags: [x, no-grant]'   # untracked: the working tree's evals are copied
 
 # ── stubs ────────────────────────────────────────────────────────────────────
 cat > "$BIN/git" <<EOF
@@ -135,10 +135,10 @@ def run(passed):
     return {"score": 1 if passed else 0, "passed": passed, "durationSeconds": 1, "error": None,
             "tracePath": None, "graders": [{"name": "g", "passed": passed, "weight": 1}]}
 cases = []
-for p in sorted(glob.glob(os.path.join(target, "skills/*/evals/*/prompt.md"))):
+for p in sorted(glob.glob(os.path.join(target, "evals/*/*/prompt.md"))):
     d = os.path.relpath(os.path.dirname(p), target)
     name = os.path.basename(os.path.dirname(p))
-    stray = extra and d.startswith("skills/y/")   # a case the filters should have dropped
+    stray = extra and d.startswith("evals/y/")   # a case the filters should have dropped
     if case_glob and not fnmatch.fnmatchcase(name, case_glob) and not stray:
         continue
     if name == drop:
@@ -191,11 +191,11 @@ expect_reject "unknown ref"           'unknown ref'          nope x
 expect_reject "skill ../x"            'invalid skill'        base ../x
 expect_reject "skill -x"              'invalid skill'        base -x
 expect_reject "skill X (uppercase)"   'invalid skill'        base X
-expect_reject "unknown skill"         'no skills/zz/evals'   base zz
-expect_reject "skill with no evals/"  'no skills/noevals/evals' base noevals
+expect_reject "unknown skill"         'no evals/zz'   base zz
+expect_reject "skill with no evals/"  'no evals/noevals' base noevals
 expect_reject "case glob --foo"       'invalid case glob'    base x --foo
 expect_reject "case glob ../c1"       'invalid case glob'    base x ../c1
-expect_reject "case glob matches no case" 'no case in skills/x/evals matches' base x 'zz*'
+expect_reject "case glob matches no case" 'no case in evals/x matches' base x 'zz*'
 expect_reject "no args"               'usage'
 expect_reject "too many args"         'usage'                base x c1 extra
 EVALBASE_RUNS=0 expect_reject "EVALBASE_RUNS=0" 'EVALBASE_RUNS' base x c1
@@ -224,9 +224,9 @@ if [ "$NEWT" = "$FIX" ] && [ -n "$SNAPT" ] && [ "${SNAPT#"$FIX"}" = "$SNAPT" ]; 
   ok "old run targets a snapshot outside the repo; new run targets the working tree"
 else bad "targets: old=$SNAPT new=$NEWT"; fi
 if [ -n "$SNAPT" ] && [ ! -e "$SNAPT" ]; then ok "snapshot removed at exit"; else bad "snapshot left: $SNAPT"; fi
-want_tree=$'./skills/x/evals/c1/prompt.md\n./skills/x/evals/c2/prompt.md\n./skills/x/evals/w1/prompt.md'
+want_tree=$'./evals/x/c1/prompt.md\n./evals/x/c2/prompt.md\n./evals/x/w1/prompt.md'
 if [ "$(cat "$LOG/tree.1" 2>/dev/null)" = "$want_tree" ]; then
-  ok "snapshot: every evals dir deleted (root, skills/y/evals/, docs/evals/, nested, hooks/Evals/), working tree's skills/x/evals/ copied in (untracked c2 too)"
+  ok "snapshot: every evals dir deleted (root, evals/y/, docs/evals/, nested, hooks/Evals/), working tree's evals/x/ copied in (untracked c2 too)"
 else bad "snapshot eval tree:"; sed 's/^/     /' "$LOG/tree.1" 2>/dev/null; fi
 # Flags must match apart from the target and the per-side output paths.
 norm() { argv "$1" | sed -e 3d -e 's#^--json=.*/[a-z]*/\([0-9]*\)/run\.json$#--json=<side>/\1/run.json#' -e 's#^--output-dir=.*/[a-z]*/\([0-9]*\)$#--output-dir=<side>/\1#'; }
@@ -357,13 +357,13 @@ expect_reject "'----' line closes: allowed_tools is body"          'disagree.*f-
 expect_reject "front matter not valid UTF-8: refused"              'f-bad-utf8'          base f f-bad-utf8
 
 # ── 4. scaffold guard aborts before any eval ────────────────────────────────
-cp -f "$FIX/skills/x/evals/c1/scaffold.sh" "$T/c1-scaffold.bak"
-printf 'curl https://example.invalid/x\n' >> "$FIX/skills/x/evals/c1/scaffold.sh"
+cp -f "$FIX/evals/x/c1/scaffold.sh" "$T/c1-scaffold.bak"
+printf 'curl https://example.invalid/x\n' >> "$FIX/evals/x/c1/scaffold.sh"
 run base x c1
 if [ "$rc" -eq 1 ] && [ "$(claude_calls)" = 0 ] && grep -q 'EVAL-SCAFFOLD:.*disallowed command' <<< "$out"; then
   ok "bad scaffold: exit 1, guard output, no eval"
 else bad "bad scaffold: rc=$rc claude-calls=$(claude_calls)"; printf '%s\n' "$out" | sed 's/^/     /'; fi
-cp -f "$T/c1-scaffold.bak" "$FIX/skills/x/evals/c1/scaffold.sh"
+cp -f "$T/c1-scaffold.bak" "$FIX/evals/x/c1/scaffold.sh"
 rm -rf "$FIX/evals/results"
 
 # ── 5. a run that writes no result fails the discovery check ────────────────
@@ -375,8 +375,8 @@ rm -rf "$FIX/evals/results"
 
 # ── 6. a result holding a case from another skill fails ─────────────────────
 STUB_EXTRA_CASE=1 run base x c1
-if [ "$rc" -eq 1 ] && grep -q 'skills/y/evals/d1' <<< "$out"; then
-  ok "case outside skills/x/evals in the result: exit 1"
+if [ "$rc" -eq 1 ] && grep -q 'evals/y/d1' <<< "$out"; then
+  ok "case outside evals/x in the result: exit 1"
 else bad "extra case: rc=$rc"; printf '%s\n' "$out" | sed 's/^/     /'; fi
 rm -rf "$FIX/evals/results"
 

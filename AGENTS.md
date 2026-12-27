@@ -22,15 +22,16 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 | Path | What it holds |
 |---|---|
 | `skills/<name>/SKILL.md` | One skill each. Detail that is not always needed goes in `references/` beside it |
-| `skills/<name>/evals/` | Tests that put a real agent in a situation. Test data, never read as part of the skill |
+| `evals/<name>/` | Tests that put a real agent in a situation. Test data, never read as part of the skill |
 | `skills/*/*-prompt.md` | The prompts for helper agents. Each lives in the skill that sends it |
 | `hooks/session-start` | The one hook. It opens a session with the first skill and the memories that fit |
 | `hooks/run-hook.cmd` | Starts that hook safely, on Windows too |
 | `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/` and the other dot folders | One manifest for each agent. `.opencode/`, `.hermes-plugin/` and `.pi/` also hold code |
 | `.agents/plugins/marketplace.json` | Codex finds the plugin through this file. It has no version |
-| `.claude/skills/auditing-upstream-drift/` | A skill for the maintainer. It does not ship |
+| `.claude/skills/auditing-upstream-drift/` | A skill for the maintainer. It does not ship: `internal: true` hides it from npx |
 | `example-workflow/agents/yegge.md` | An optional lead agent that users copy by hand |
 | `docs/` | The user docs. The website builds from them in another repository |
+| `scripts/build-dist.sh` | The list of files that Claude Code installs, and the script that puts them on the `dist` branch |
 | `docs/decisions/`, `.internal/` | Local working files. Git ignores them |
 | `tests/`, `scripts/`, `justfile` | The checks, and the commands that run them |
 
@@ -86,6 +87,7 @@ claude plugin eval . --tag <tag> --scaffold --judge-model opus --no-publish --js
 bash scripts/check-eval-discovery.sh <result>
 ```
 
+- Keep every case under `evals/<skill>/`, never inside `skills/`. An install copies each skill folder whole.
 - Run from a worktree with no other checkout inside. Any `evals` folder below the root would run too.
 - Never grant Bash. Add `--allow-tools Write Edit` only for the cases that declare them. Their tags are `grant-write`, `<prefix>-grant-write` and `<prefix>-agent-write`.
 - The judge must be a different model from the agent under test.
@@ -97,6 +99,7 @@ bash scripts/check-eval-discovery.sh <result>
 ## Branches
 
 - Work lands on `dev`. `main` holds releases only, and moves only by `git merge --ff-only dev`.
+- `dist` is what Claude Code installs. `scripts/build-dist.sh` writes it at each release. Never edit it, and never merge it.
 - `dev` must always be fit to release. Work that would break that for more than a session or two stays on `feature/<topic>`, and merges once, complete.
 
 ## Release
@@ -109,7 +112,7 @@ Do steps 1 to 5 on `dev`.
 4. Write `docs/releases/v<X-Y-Z>.md` for users: at most 300 words and one picture. The changelog stays the full record.
 5. Set the version everywhere: `./scripts/bump-version.sh <version>`. `.version-bump.json` lists each place. Never edit one by hand.
 6. `git switch main && git merge --ff-only dev`. If it fails, someone changed `main` directly. Find out why.
-7. Tag `v<version>` on `main`, then push `main`, `dev` and the tag.
+7. Tag `v<version>` on `main`, and run `bash scripts/build-dist.sh v<version>`. Then push all four together, so that no user gets the new version with the old files: `git push --atomic origin main dev dist v<version>`.
 8. Publish the release: `gh release create v<version> --title "v<version>" --latest --notes-file <notes>`. The notes are the page from step 4, without its frontmatter and title, and with the picture's address changed to `https://raw.githubusercontent.com/DollarDill/beads-superpowers/v<version>/docs/assets/releases/v<X-Y-Z>.svg`.
 
 A fix reaches users only through a release.
