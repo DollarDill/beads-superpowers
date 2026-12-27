@@ -24,15 +24,19 @@ You cannot switch off the security checks. The agent does them even when you ask
 
 ## Project settings
 
-These live in `.beads/config.yaml`. Set one with `bd config set <name> <value>`.
+These live in `.beads/config.yaml`. To set one:
+
+```bash
+bd config set <name> <value>
+```
 
 | Name | Default | What it does |
 |---|---|---|
-| `custom.prime-safety-net` | On | Keeps `bd prime` short, by adding `.beads/PRIME.md`. Set it to `false` to stop that |
-| `prime.max-memories` | 1, set by the plugin | How many memories `bd prime` prints. `0` means all |
-| `agent.profile` | `conservative` | What `bd prime` tells an agent about commits and pushes. `team-maintainer` lets it push |
+| `custom.prime-safety-net` | On | Keeps the text that bd gives an agent short, by adding `.beads/PRIME.md`. Set it to `false` to stop that |
+| `prime.max-memories` | 1, set by the plugin | How many memories that text holds. `0` means all |
+| `agent.profile` | `conservative` | What that text says about commits and pushes. `team-maintainer` lets it push |
 
-To get the full `bd prime` text back:
+To get the full text back:
 
 ```bash
 bd config set custom.prime-safety-net false

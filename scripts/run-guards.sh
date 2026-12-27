@@ -23,6 +23,8 @@ run "skill ref namespacing (.claude)" bash scripts/check-skill-ref-namespace.sh 
 run "adr gitignored"        bash scripts/check-adr-gitignored.sh
 run "agents import"         bash scripts/check-agents-import.sh
 run "plain characters"      bash scripts/check-plain-characters.sh
+run "letters in pictures" bash scripts/check-picture-letters.sh
+run "commands in tables"  bash scripts/check-docs-tables.sh
 run "kb label vocab"        bash scripts/check-kb-labels.sh
 run "kb doc reconciliation" bash scripts/check-kb-doc-reconciliation.sh
 run "guardrail floor"       bash scripts/check-guardrail-floor.sh

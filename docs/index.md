@@ -8,7 +8,7 @@ description: beads-superpowers makes your coding agent agree the design, test fi
 
 beads-superpowers makes your coding agent work like a careful engineer. It agrees the design with you, tests first, proves its work, and remembers yesterday.
 
-![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads](assets/architecture/context.svg)
+![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads](assets/overview.svg)
 
 ## Start here
 

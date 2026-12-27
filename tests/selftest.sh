@@ -517,4 +517,23 @@ else
 fi
 rm -rf "$SB22"
 
+# Mutation 23: check-docs-tables.sh fails on a command in a table, and on no other cell.
+SB23=$(mktemp -d)
+printf '| Name | What |\n|---|---|\n| `.beads/config.yaml` | A file |\n\n```bash\nbd init | cat\n```\n' > "$SB23/page.md"
+expect_green "commands in tables: a file name (control)" bash "$REPO_ROOT/scripts/check-docs-tables.sh" "$SB23/page.md"
+printf '| Agent | Run |\n|---|---|\n| Codex | `codex plugin install x` |\n' > "$SB23/page.md"
+expect_red "commands in tables: an install command" bash "$REPO_ROOT/scripts/check-docs-tables.sh" "$SB23/page.md"
+rm -rf "$SB23"
+
+# Mutation 24: check-picture-letters.sh fails on letters that the text never names, and on a named letter with no part.
+SB24=$(mktemp -d)
+cp -f "$REPO_ROOT/docs/assets/understand/memory.svg" "$SB24/memory.svg"; cp -f "$REPO_ROOT/docs/assets/install.svg" "$SB24/plain.svg"
+echo '![x](memory.svg) The tidy-up (D) sorts the memories (B).' > "$SB24/page.md"
+expect_green "picture letters: named and drawn (control)" bash "$REPO_ROOT/scripts/check-picture-letters.sh" "$SB24/page.md"
+echo '![x](memory.svg) The tidy-up sorts the memories.' > "$SB24/page.md"
+expect_red "picture letters: drawn, never named" bash "$REPO_ROOT/scripts/check-picture-letters.sh" "$SB24/page.md"
+echo '![x](plain.svg) Install bd (A).' > "$SB24/page.md"
+expect_red "picture letters: named, not drawn" bash "$REPO_ROOT/scripts/check-picture-letters.sh" "$SB24/page.md"
+rm -rf "$SB24"
+
 exit "$rc"
