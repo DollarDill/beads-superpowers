@@ -33,4 +33,6 @@ The skills are plain text, and they hold the method. The other parts exist to pu
 - D2 is a security boundary. It refuses a `bash` that sits inside the project you opened.
 - D5 runs on your own machine, and stops after four hours without use.
 
+Next: [inside session start](session-start.md), or [inside a plan run](plan-run.md)
+
 Up: [what is around it](context.md)
