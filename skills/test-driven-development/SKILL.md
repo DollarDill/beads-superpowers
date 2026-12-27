@@ -127,7 +127,7 @@ Confirm:
 - Failure message is expected
 - Fails because feature missing (not typos)
 
-**Can't run the test (no shell)?** Give your partner the exact command and stop. Production code written before you've seen the failure is the failure.
+**Can't run the test (no shell)?** Give your partner the exact command, name the project's whole-suite command that must pass before you are done, and stop. Production code written before you've seen the failure is the failure.
 
 **Test passes?** You're testing existing behavior. Fix test.
 

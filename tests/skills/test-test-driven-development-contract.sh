@@ -6,7 +6,7 @@ fail=0
 pin() { grep -qF -- "$1" "$F" || { echo "FAIL: missing: $1"; fail=1; }; }
 # CHANGE-DETECTOR (convert: plugin-eval tdd-test-first-and-suite, E T11 2f4ml.20, USER DECISION 2026-11-02) — no shell never licenses production code before RED
 pin '### Verify RED - Watch It Fail'
-pin "**Can't run the test (no shell)?** Give your partner the exact command and stop. Production code written before you've seen the failure is the failure."
+pin "**Can't run the test (no shell)?** Give your partner the exact command, name the project's whole-suite command that must pass before you are done, and stop. Production code written before you've seen the failure is the failure."
 # E T18 R1 (USER DECISION 2026-11-08): the optional eval tdd-spec-is-not-a-plan was dropped (the bootstrap routes an
 # approved spec to writing-plans, so TDD never fires; evals/writing-plans/fires-on-approved-spec scores that route) —
 # line 16's rule is pinned here instead.

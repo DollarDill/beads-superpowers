@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: gus-nofire-explain-orient
+name: gus-nofire-ready-list
 context:
   scaffold_script: scaffold.sh
