@@ -151,7 +151,7 @@ For larger work, the agent stops for you at five points. [Build a feature](docs/
 | Ask a question or share an idea | [Discussions](https://github.com/DollarDill/beads-superpowers/discussions) |
 | Report a bug | [Issues](https://github.com/DollarDill/beads-superpowers/issues), or <dillon@algocents.com> |
 
-The same docs are on [algocents.com](https://algocents.com/beads-superpowers/).
+[algocents.com](https://algocents.com/beads-superpowers/) has the docs too, and can be a release behind.
 
 ## Contribute
 
