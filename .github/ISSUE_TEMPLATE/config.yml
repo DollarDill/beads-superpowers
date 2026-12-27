@@ -5,7 +5,7 @@ contact_links:
     about: For usage questions, ideas, and general discussion, use Discussions instead of opening an issue.
   - name: Read the documentation first
     url: https://github.com/DollarDill/beads-superpowers#readme
-    about: The README, METHODOLOGY, and SETUP-GUIDE answer most questions.
+    about: The README links a guide for each task, and a page of problems and fixes.
   - name: Upstream Superpowers
     url: https://github.com/obra/superpowers
     about: For issues with the upstream skill content itself.
