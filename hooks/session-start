@@ -614,7 +614,7 @@ fi
 if [ "$bsp_homebd" = 1 ]; then
   printf '%s\n' "$bsp_homebd_note" >&2
 elif ! command -v bd >/dev/null 2>&1; then
-  printf '%s\n' "beads not found — install bd to enable persistent task memory: https://github.com/DollarDill/beads-superpowers#prerequisites" >&2
+  printf '%s\n' "beads not found — install bd to enable persistent task memory: https://github.com/DollarDill/beads-superpowers#install" >&2
 fi
 
 # bd's own Cursor hook also registered (no verified Cursor user-visible field)

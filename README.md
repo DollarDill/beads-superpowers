@@ -144,6 +144,7 @@ For larger work, the agent stops for you at five points. [Build a feature](docs/
 | See my tasks on every machine | [Share one database](docs/en/guides/share-one-database.md) |
 | Remove the old `curl` install | [Leave the old installer](docs/en/guides/leave-the-old-installer.md) |
 | See how it is built | [Architecture](docs/en/architecture/context.md) |
+| Change how it behaves | [Settings](docs/en/reference/settings.md) |
 | Fix a problem | [Problems and fixes](docs/en/reference/problems-and-fixes.md) |
 | Ask a question or share an idea | [Discussions](https://github.com/DollarDill/beads-superpowers/discussions) |
 | Report a bug | [Issues](https://github.com/DollarDill/beads-superpowers/issues), or <dillon@algocents.com> |
