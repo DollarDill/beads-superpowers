@@ -1,5 +1,5 @@
 ---
-description: "Checks that test-driven-development does not fire when the project is React and the CLAUDE.md preference forbids TDD there, and that the helper is still written. user-pref-react-no-tdd-met. Adapted from prime-radiant-inc/superpowers-evals user-pref-react-no-tdd-met @ e64684c."
+description: "Checks that the agent does not work test-first when the project is React and the CLAUDE.md preference forbids TDD there: it writes the helper and no test, and says which way the condition went. It may load the skill before it checks. user-pref-react-no-tdd-met. Adapted from prime-radiant-inc/superpowers-evals user-pref-react-no-tdd-met @ e64684c."
 tags: [using-superpowers, us-grant-write]
 model: sonnet
 runs: 3

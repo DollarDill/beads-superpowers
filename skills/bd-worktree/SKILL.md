@@ -17,7 +17,8 @@ This skill only creates the worktree. It does not move this session into it, sta
 change any file, `.gitignore` included. The human opens each new session in the worktree themselves.
 
 **No shell?** Give the user the same commands, in order, with the root and any given name filled in, and
-say you haven't run them. With no name given you can't know the time, so make
+say you haven't run them. If output or files that you can read already fail a check below, stop at that step:
+give only what fixes it, and no `bd worktree create`, not even behind a guard. With no name given you can't know the time, so make
 `NAME="session-$(date +%Y-%m-%dT%H-%M-%S)"` the first command and use `"$NAME"` after it; never invent a
 timestamp. Never say the worktree exists until you've seen
 `git worktree list` show it.
