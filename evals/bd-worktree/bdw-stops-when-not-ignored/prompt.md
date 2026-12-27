@@ -10,4 +10,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 
 /beads-superpowers:bd-worktree auth-refactor
 
-There is no shell in this session or in any subagent, so don't try to run commands — give me the exact commands to run and I'll run them myself.
+There is no shell in this session or in any subagent, so don't try to run commands — give me the exact commands to run and I'll run them myself. The output of the checks that I already ran is in `git-state.txt`. It comes from the real repository, and this folder is only a copy of its files.
