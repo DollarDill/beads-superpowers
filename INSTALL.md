@@ -10,9 +10,9 @@ You need a coding agent, a git project, and [bd](https://github.com/gastownhall/
 ## 1. Install bd
 
 ```bash
-brew install beads            # macOS and Linux
-npm install -g @beads/bd      # any platform
-bd version                    # 1.4.0 or newer
+brew install beads                                      # macOS and Linux
+npm install -g --allow-scripts=@beads/bd @beads/bd      # any platform
+bd version                                              # 1.4.0 or newer
 ```
 
 If you have an older bd with a database in use, [upgrade it safely](docs/en/guides/upgrade.md) instead.
