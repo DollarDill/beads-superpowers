@@ -14,7 +14,7 @@
 
 A plugin for Claude Code, Codex, OpenCode, and 9 more AI coding agents that makes your agent write tests before code, debug systematically instead of guessing, and remember what it worked on yesterday. Composable skills enforce the practices; a Dolt-backed issue tracker keeps context across sessions.
 
-**New in 0.17.0:** a Windows security fix, faster small changes, and an agent that can tell you why a session went wrong. [See what changes for you](docs/en/releases/v0-17-0.md).
+**New in 0.17.0:** a security fix, faster small changes, and an agent that can tell you why a session went wrong. [See what changes for you](docs/en/releases/v0-17-0.md).
 
 ## Quickstart
 
