@@ -2,6 +2,9 @@
 
 Read this when the last task has closed and you are about to run the whole-branch review.
 
+First do what the plan asks for after its last task, such as a closing check. No task's brief
+holds it, so no implementer has seen it.
+
 Run `bash scripts/review-package <plan-file> <MERGE_BASE> HEAD` and dispatch a
 most-capable-tier reviewer over the whole branch. This is the only place the composite of
 all fix rounds is examined. Findings go to one fix subagent, then one scoped

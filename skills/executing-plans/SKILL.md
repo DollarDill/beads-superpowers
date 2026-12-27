@@ -43,8 +43,8 @@ escalate. Fill-or-fail, not a judgment call.
 ## Setup
 
 1. **REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development before any other tool call. A plan whose steps already say "write the failing test first" does not exempt you from reading it.
-2. Isolated workspace: use beads-superpowers:using-git-worktrees. Never start on a main/master branch without your human partner's explicit consent.
-3. Plan workspace: `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` prints this plan's git-ignored directory under `.internal/sdd/`. Briefs, review packages and test logs live there. Another plan's directory is never yours to read or write. Shared with subagent-driven development, so a plan can change executors mid-flight.
+2. Isolated workspace: use beads-superpowers:using-git-worktrees before your first edit. Run `git branch --show-current`: on `main` or `master`, this is your next action. "Implement it" is not consent to commit there. Never start on a main/master branch without your human partner's explicit consent.
+3. Plan workspace: `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` prints this plan's git-ignored directory under `.internal/sdd/`. Briefs, review packages and test logs live there. Another plan's directory is never yours to read or write.
 4. Find or create the ledger. Locate an existing epic by its `Plan:` anchor, which lives in the description (`bd search` matches titles only): `bd list -t epic --status open --desc-contains "Plan: <plan file path>"`. **Resuming:** first `bd list --parent <epic-id> --status in_progress`. A task interrupted mid-flight is still claimed, and `bd ready` excludes it. Check its commits against `git log` before redoing anything, then finish it through the Task Loop from step 2. Then `bd ready --parent <epic-id>` is the remaining work. A closed child's completion line names its commit range: check it against `git log` before touching anything, and trust bd and git over your recollection.
    **Read `references/ledger-setup.md` (in this skill's directory) before creating a fresh ledger**: create the epic, then `bd import -` every task and wire `blocks` with `bd batch`.
 
@@ -100,6 +100,8 @@ A red run closes nothing; the task is not complete. Then `bd ready --parent <epi
 ## Final Review
 
 Final Review starts only when `bd list --parent <epic-id> --status open,in_progress,blocked,deferred` lists no children. An open, in-progress, deferred or flagged child is a task not yet done: finish it, or stop and surface it. Never review around it.
+
+Then run what the plan asks for after its last task: no brief holds it.
 
 Run `bash ../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD` (MERGE_BASE = the commit the branch started from: the branch's integration base, e.g. `git merge-base <target-branch> HEAD`) and append to the file it prints the closed beads' completion lines (`bd list --parent <epic-id> --status closed --long`) and the path of the test logs, so the reviewer can cross-check each claim against its artifact.
 

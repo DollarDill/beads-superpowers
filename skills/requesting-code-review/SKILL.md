@@ -11,8 +11,9 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 
 ## When to Request Review
 
+**Running a plan?** subagent-driven-development reviews each task with its own reviewer, and both plan skills end with one review of the whole branch. Follow their steps, and add no second review after each task.
+
 **Mandatory:**
-- After each task in subagent-driven development
 - After completing major feature
 - Before merge to main
 
@@ -76,7 +77,7 @@ You: [Fix progress indicators]
 ## Integration
 
 **Used by:**
-- **subagent-driven-development:** review after EACH task, and fix before moving to next task
+- **subagent-driven-development:** its own task reviewer reviews EACH task, and it fixes before moving to the next task. This skill adds none
 - **executing-plans:** one whole-branch review after the last task (most capable tier)
 - **Ad-hoc review:** before merge or when stuck
 

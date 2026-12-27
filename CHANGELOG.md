@@ -24,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A helper agent's brief now holds only its own task. It could also hold a task with a similar number, or the plan's closing notes.
 - Each brief now carries the plan's goal and its rules for every task. Helpers that build a task never saw them.
 - A request for a task that is not in the plan no longer empties a brief that exists.
+- An agent that is told to run a plan now makes a branch before its first edit, and no longer only hears not to use `main`.
+- The checks that a plan asks for after its last task are now run, before the last review.
+- A plan's tasks no longer get a second reviewer each.
 - Before a worktree is deleted, the list of unsaved files now shows the ignored ones too. If you do not answer, the worktree stays.
 
 ### Changed

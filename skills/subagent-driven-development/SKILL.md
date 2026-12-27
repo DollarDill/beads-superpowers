@@ -34,6 +34,8 @@ Use when you have an implementation plan whose tasks are mostly independent and 
 
 **Read `references/preflight.md` (in this skill's directory) before Task 1**: ask about unsettled conflicts once, up front.
 
+**Branch before the first dispatch.** Run `git branch --show-current`. On `main` or `master`, your next action is beads-superpowers:using-git-worktrees. "Implement it" asks for the work, not for commits on main. Never start on a main/master branch without your human partner's explicit consent.
+
 ## The Process (Sequential Mode)
 
 > This section describes **sequential execution**: one task at a time in a shared epic worktree. This is the default when tasks have dependencies or only one task is unblocked. For parallel execution of independent tasks, see **Parallel Batch Mode** below.
