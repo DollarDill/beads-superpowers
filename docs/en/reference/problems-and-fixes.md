@@ -17,7 +17,7 @@ Find what you see, then do what the last column says.
 | No skills in the list | The plugin is missing or out of date | [Update it](../../../INSTALL.md#update), then start a new session |
 | An update changes nothing | Your agent kept the old copy | Remove the plugin, then [install it again](../../../INSTALL.md#2-add-the-plugin) |
 | Two skills with the same name | [obra/superpowers](https://github.com/obra/superpowers) is installed too | Remove one of the two |
-| "beads context is injected twice" | bd has its own start-up hook | `bd setup claude --remove`. Add `--global` if it stays |
+| "beads context is injected twice" | bd has its own start-up hook | `bd setup claude --remove`. Add `--global` if it stays. On Cursor, delete the `bd cursor-hook` lines from `.cursor/hooks.json`, in your project or your home folder |
 | The first skill loads twice | The old `curl` installer left a hook | [Remove it](../guides/leave-the-old-installer.md) |
 | Skills are there, but none starts by itself, on Windows | There is no Git Bash | Install [Git for Windows](https://gitforwindows.org) |
 | "Custom skills in ~/.config/superpowers/skills will not be read" | That folder is from an old Superpowers | Move your skills to `~/.claude/skills`, then delete the folder |

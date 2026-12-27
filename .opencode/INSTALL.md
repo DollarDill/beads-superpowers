@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - [OpenCode.ai](https://opencode.ai) installed
-- `bd` (beads) CLI — `npm install -g @beads/bd` (v1.4.0 or newer) — required for persistent task memory
+- `bd` (beads) CLI — `npm install -g --allow-scripts=@beads/bd @beads/bd` (v1.4.0 or newer) — required for persistent task memory
 
 ## Installation
 
@@ -36,7 +36,7 @@ rm -f ~/.config/opencode/hooks/session-start
 
 For the copied skills (superseded by the plugin's auto-registered skills), run
 the read-only listing in
-[Moving off the scripted installer](https://algocents.com/beads-superpowers/getting-started/#moving-off-the-scripted-installer):
+[Leave the old installer](../docs/en/guides/leave-the-old-installer.md#2-list-the-old-skills):
 it checks `~/.config/opencode/skills/` too and marks each folder `ours` or
 `not ours`. Delete only the folders it marks `ours`. Never delete from that
 folder by name alone: you may have skills of your own with the same names.

@@ -51,6 +51,8 @@ Memories matching "staging":
 
 To remove it: `bd forget staging-config`.
 
+To search the titles of your notes: `bd search "queue" --status all`.
+
 ## Good to know
 
 - **Never store a password or a key.** `bd forget` removes a memory from the list, and its history still holds it.
