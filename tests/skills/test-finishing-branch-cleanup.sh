@@ -166,7 +166,7 @@ DESC="description: Use when implementation is complete and you need to integrate
 if grep -qxF -- "$DESC" "$SKILL"; then pass "trigger-only description, cleanup cue restored"; else fail "description line is not the 2026-10-31 trigger-only wording"; fi
 
 echo "Test: a plain session close goes straight to Land the Plane (2f4ml.20.6)"
-CLOSE='**Session close only?** Nothing to integrate (a plain session close): go straight to Step 7 (Land the Plane) — skip the Steps 1–6 menus.'
+CLOSE='**Session close only?** Nothing to integrate (a plain session close): go straight to Step 7 (Land the Plane) and skip the menus in Steps 1–6.'
 cl=$(grep -nF -- "$CLOSE" "$SKILL" | head -n1 | cut -d: -f1 || true)
 s1=$(grep -nxF -- '### Step 1: Verify Tests' "$SKILL" | head -n1 | cut -d: -f1 || true)
 if [ -n "$cl" ] && [ -n "$s1" ] && [ "$cl" -lt "$s1" ]; then pass "session-close shortcut sits above Step 1"; else fail "session-close shortcut missing or below Step 1"; fi

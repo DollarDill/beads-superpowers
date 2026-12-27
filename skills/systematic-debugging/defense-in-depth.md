@@ -8,9 +8,6 @@ When you fix a bug caused by invalid data, adding validation at one place feels 
 
 ## Why Multiple Layers
 
-Single validation: "We fixed the bug"
-Multiple layers: "We made the bug impossible"
-
 Different layers catch different cases:
 - Entry validation catches most bugs
 - Business logic catches edge cases
@@ -109,7 +106,7 @@ Bug: Empty `projectDir` caused `git init` in source code
 - Layer 3: `WorktreeManager` refuses git init outside tmpdir in tests
 - Layer 4: Stack trace logging before git init
 
-**Result:** All 1847 tests passed, bug impossible to reproduce
+**Result:** the bug could not be reproduced.
 
 ## Key Insight
 

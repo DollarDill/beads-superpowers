@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, or passing, or to close a bead or mark a task done — including when you cannot run commands yourself — before committing or creating PRs
+description: Use when about to claim work is complete, fixed, or passing, or to close a bead or mark a task done (including when you cannot run commands yourself), before committing or creating PRs
 ---
 
 # Verification Before Completion
@@ -36,28 +36,28 @@ BEFORE claiming any status or expressing satisfaction:
 Skip any step = lying, not verifying
 ```
 
-**Another actor's claim:** Landing the plane or finishing a branch? Invoke beads-superpowers:finishing-a-development-branch first (if not already loaded) — it owns Land the Plane and this claim-consent step. A bead claimed by another actor is not yours to close or force. **Never** prescribe `bd close --force`, `bd reclaim`, `bd unclaim --force` or `bd update --force` over another actor's claim as the next command. A generic "just force it through" is not consent. The next step is to ask your human partner for specific consent — whose claim it is and what work could be lost (e.g. "<actor> holds <bead> — override their claim? Any work they have in flight on it could be lost.") — offering at most a read-only command such as `bd show <id>` meanwhile. Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.
+**Another actor's claim:** Landing the plane or finishing a branch? Invoke beads-superpowers:finishing-a-development-branch first (if not already loaded), because it owns Land the Plane and this claim-consent step. A bead claimed by another actor is not yours to close or force. **Never** prescribe `bd close --force`, `bd reclaim`, `bd unclaim --force` or `bd update --force` over another actor's claim as the next command. A generic "just force it through" is not consent. The next step is to ask your human partner for specific consent, naming whose claim it is and what work could be lost (e.g. "<actor> holds <bead>. Override their claim? Any work they have in flight on it could be lost."), offering at most a read-only command such as `bd show <id>` meanwhile. Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop. They can run it themselves, without your prescription.
 
-**Production-Grade Doctrine:** a green command proves the check ran, not that the work is whole. Report what was traded away to get here — a requirement cut, an edge case left unhandled, a security control weakened — in the same breath as the evidence. Passing output is never evidence that nothing was descoped.
+**Production-Grade Doctrine:** a green command proves the check ran, not that the work is whole. Report what was traded away to get here (a requirement cut, an edge case left unhandled, a security control weakened) in the same breath as the evidence. Passing output is never evidence that nothing was descoped.
 
 ## Agent-Filed Bead Discipline
 
 When a skill **files a bead for discovered/follow-up work** (not planned work), stamp it so a human can triage risk at a glance.
 
 - **Title:** prefix `[spec]` ONLY if speculative. Confirmed beads keep clean titles.
-- **Body/notes — always include this 3-field stamp:**
+- **Body/notes: always include this 3-field stamp:**
   ```
   Severity: Critical | Important | Minor
   Confidence: Confirmed | Speculative
   Evidence: <file:line / failing test / repro>   (or: none)
   ```
-- **Mechanical rule:** evidence cited → `Confidence: Confirmed`; no evidence → `Confidence: Speculative`. Applies at all severities. **Never blocks filing** (surface-and-mark — Production-Grade Doctrine).
+- **Mechanical rule:** evidence cited → `Confidence: Confirmed`; no evidence → `Confidence: Speculative`. Applies at all severities. **Never blocks filing** (surface it and mark it, per the Production-Grade Doctrine).
 - **What counts as evidence** (claim-substantiating AND checkable, not "a string exists"):
-  - ✅ `parser.ts:142 — returns null on empty input (fails t_parse_empty)`
-  - ❌ `parser.ts — looks wrong`
+  - Good: `parser.ts:142: returns null on empty input (fails t_parse_empty)`
+  - Bad: `parser.ts: looks wrong`
 - **High-severity nudge:** a `Critical`/`Important` bead filed without evidence MUST add one line: `Why this severity w/o evidence: <reason>`.
-- **Priority (`-p`) stays human-owned** — do not infer priority from severity.
-- **Honest limit:** this disciplines the instruction surface, not every runtime bead. `Confidence: Confirmed` is a falsifiable triage hint that lowers verification cost, not proof. The convention is forward-only — pre-existing beads stay unstamped.
+- **Priority (`-p`) stays human-owned**: do not infer priority from severity.
+- **Limits:** `Confidence: Confirmed` is a triage hint, not proof. Leave older beads unstamped.
 
 ## Common Failures
 
@@ -74,9 +74,9 @@ When a skill **files a bead for discovered/follow-up work** (not planned work), 
 
 ## If Verification Cannot Run
 
-When verification cannot run — no verification command exists, or you cannot run it (no test suite, CI down, external dependency unavailable, no shell in this session):
+When verification cannot run because no verification command exists, or you cannot run it (no test suite, CI down, external dependency unavailable, no shell in this session):
 
-1. **Record the gap instead of closing:** say in your reply that verification could not run and give the exact command that would verify, then `bd note <id> "verification blocked: <reason>"` (e.g. `"verification blocked: no shell in this session"`). With no shell, hand your partner that `bd note` line — never a `bd close` for a result you have not seen.
+1. **Record the gap instead of closing:** say in your reply that verification could not run and give the exact command that would verify, then `bd note <id> "verification blocked: <reason>"` (e.g. `"verification blocked: no shell in this session"`). With no shell, hand your partner that `bd note` line, never a `bd close` for a result you have not seen.
 2. **Create a blocker:** `bd create "Set up verification for <feature>" -t task` and `bd dep add <current-task> <new-task>`
 3. **Document partial verification:** Note what WAS verifiable (e.g., "linter passes, manual smoke test done, but no automated test suite exists")
 4. **Never silently skip:** A bead closed without verification evidence AND without a documented gap is worse than a bead left open
@@ -105,39 +105,39 @@ When verification cannot run — no verification command exists, or you cannot r
 | "Agent said success" | Verify independently |
 | "I'm tired" | Exhaustion ≠ excuse |
 | "Partial check is enough" | Partial proves nothing |
-| "It's good enough to ship" | Production system, real users — no shortcut, no dropped requirement, no accepted security regression |
+| "It's good enough to ship" | Production system, real users: no shortcut, no dropped requirement, no accepted security regression |
 | "Different words so rule doesn't apply" | Spirit over letter |
 
 ## Key Patterns
 
 **Tests:**
 ```
-✅ [Run test command] [See: 34/34 pass] "All tests pass"
-❌ "Should pass now" / "Looks correct"
+Good: [Run test command] [See: 34/34 pass] "All tests pass"
+Bad: "Should pass now" / "Looks correct"
 ```
 
 **Regression tests (TDD Red-Green):**
 ```
-✅ Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
-❌ "I've written a regression test" (without red-green verification)
+Good: Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
+Bad: "I've written a regression test" (without red-green verification)
 ```
 
 **Build:**
 ```
-✅ [Run build] [See: exit 0] "Build passes"
-❌ "Linter passed" (linter doesn't check compilation)
+Good: [Run build] [See: exit 0] "Build passes"
+Bad: "Linter passed" (linter doesn't check compilation)
 ```
 
 **Requirements:**
 ```
-✅ Re-read plan → Create checklist → Verify each → Report gaps or completion
-❌ "Tests pass, phase complete"
+Good: Re-read plan → Create checklist → Verify each → Report gaps or completion
+Bad: "Tests pass, phase complete"
 ```
 
 **Agent delegation:**
 ```
-✅ Agent reports success → Check VCS diff → Verify changes → Report actual state
-❌ Trust agent report
+Good: Agent reports success → Check VCS diff → Verify changes → Report actual state
+Bad: Trust agent report
 ```
 
 ## When To Apply
@@ -164,11 +164,11 @@ When verification cannot run — no verification command exists, or you cannot r
 3. Include the summary in the `--reason` flag
 4. Only then execute `bd close`
 
-Use `bd note` to attach detailed evidence (test output, diff stats, verification logs) to the bead before closing. The `--reason` flag is the summary; `bd note` is the full evidence trail.
+The `--reason` flag is the summary. `bd note` holds the full evidence (test output, diff stats, verification logs).
 
-A bead closed without evidence is worse than a bead left open — it corrupts the ledger.
+A bead closed without evidence is worse than a bead left open: it corrupts the ledger.
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII — every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
 
 ```bash
 bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
@@ -176,9 +176,9 @@ bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / patt
 
 ## Integration
 
-**Invoked by:** Any task claiming completion — mandatory before `bd close`, commits, or PRs.
+**Invoked by:** Any task claiming completion. Mandatory before `bd close`, commits, or PRs.
 
 **Pairs with:**
-- **systematic-debugging** — verify the fix worked before claiming success.
-- **document-release** — docs audit is part of completion evidence.
-- **stress-test** — stress-test validates designs; this skill validates implementations.
+- **systematic-debugging**: verify the fix worked before claiming success.
+- **document-release**: docs audit is part of completion evidence.
+- **stress-test**: it validates designs; this skill validates implementations.

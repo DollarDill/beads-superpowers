@@ -7,9 +7,7 @@ description: Use when starting feature work that needs isolation from current wo
 
 ## Overview
 
-Git worktrees create isolated workspaces sharing the same repository, allowing work on multiple branches simultaneously without switching.
-
-**Core principle:** Systematic directory selection + safety verification = reliable isolation.
+Git worktrees are isolated workspaces that share one repository, so you can work on several branches at once.
 
 **Announce at start:** "I'm using the using-git-worktrees skill to set up an isolated workspace."
 
@@ -19,12 +17,12 @@ Git worktrees create isolated workspaces sharing the same repository, allowing w
 ALWAYS use bd worktree commands. NEVER use raw git worktree commands.
 ```
 
-**Why:** `bd worktree create` does everything `git worktree add` does PLUS:
-- Worktree automatically shares the main repo's beads database via git common directory discovery
-- Adds the worktree path to `.gitignore` automatically
-- Ensures consistent issue state across all worktrees
+**Why:** `bd worktree create` creates the git worktree with a new branch, and also:
+- Shares the main repo's beads database, found through the git common directory (no redirect file needed), so issue state is the same in every worktree
+- Adds the worktree path to `.gitignore` when it is inside the repo root
+- Runs safety checks
 
-Raw `git worktree add` misses `.gitignore` setup and safety checks — while beads database sharing works via git common directory, you lose the automation `bd worktree create` provides.
+Raw `git worktree add` misses the `.gitignore` setup and the safety checks.
 
 | Action | Use This | NOT This |
 |--------|----------|----------|
@@ -33,27 +31,25 @@ Raw `git worktree add` misses `.gitignore` setup and safety checks — while bea
 | Remove worktree | `bd worktree remove .worktrees/<name> --merged-into <base-or-epic-branch>` | ~~`git worktree remove`~~ |
 | Worktree info | `bd worktree info` | ~~(no equivalent)~~ |
 
-> **Note:** Claude Code provides a native `EnterWorktree` tool for worktree management. For non-beads projects, this is a viable alternative. For beads-integrated projects, `bd worktree create` remains mandatory — it handles database sharing and `.gitignore` management that `EnterWorktree` does not provide.
->
-> **Deliberate divergence from upstream:** superpowers v6.0.3 rewrote this skill to prefer the harness-native worktree tool first (`EnterWorktree` → existing `.worktrees/` → raw `git worktree`). We do **not** adopt that native-tool-first selection order — it bypasses `bd worktree`'s beads-database sharing across worktrees. The Iron Law above (always `bd worktree`) is intentional and takes precedence.
+> **Your harness has its own worktree tool** (such as `EnterWorktree` in Claude Code)? In a project without beads, it is a viable alternative. In a beads project, the Iron Law above takes precedence: `bd worktree create` is mandatory, because the native tool does not handle database sharing or `.gitignore`.
 
 ## Directory Selection
 
 Always create worktrees under `.worktrees/` in the project root:
 
-- `bd worktree create .worktrees/<name>` — creates the worktree at `.worktrees/<name>` and adds the path to `.gitignore` automatically
-- **Trap:** the bare-name form (`bd worktree create <name>`) creates at `./<name>`, cluttering the repo root — always pass the full path
+- Run `bd worktree create .worktrees/<name>`
+- **Trap:** the bare-name form (`bd worktree create <name>`) creates at `./<name>`, cluttering the repo root. Always pass the full path
 - If your project's CLAUDE.md names a different preferred worktree directory, pass that path instead
 
 ## Safety Verification
 
-`bd worktree create` automatically adds the worktree path to `.gitignore` when inside the repo root. Verify as a safety net:
+Check that `bd worktree create` added the path to `.gitignore`:
 
 ```bash
 git check-ignore -q <worktree-path> 2>/dev/null
 ```
 
-**If NOT ignored** (edge case — `bd worktree create` should have handled this): add the path to `.gitignore` and commit.
+**If NOT ignored** (rare): add the path to `.gitignore` and commit.
 
 ## Pre-Flight Checks
 
@@ -88,25 +84,25 @@ If inside a submodule, warn and **stop**. Do NOT create worktrees inside submodu
 
 ### Consent Flow
 
-- **User-initiated** (manual worktree creation): Ask via your structured question tool before creating — "I'd like to create a worktree at `<path>`. Proceed?"
-- **Dispatched by subagent-driven-development**: Consent is implicit — the orchestrator authorized worktree creation. Skip the prompt.
+- **User-initiated** (manual worktree creation): Ask via your structured question tool before creating: "I'd like to create a worktree at `<path>`. Proceed?"
+- **Dispatched by subagent-driven-development**: Consent is implicit, because the orchestrator authorized worktree creation. Skip the prompt.
 
 ## Creation Steps
 
 ### 0. Claim the bead first
 
-Before creating the worktree, claim the issue you're about to work on. This prevents ownerless work — you own the bead before any environment exists.
+Before creating the worktree, claim the issue you're about to work on. This prevents ownerless work: you own the bead before any environment exists.
 
 ```bash
 bd update <issue-id> --claim
 ```
 
-> **`--claim` consent boundary.** Claim the specific bead you are about to work on (`bd update <id> --claim`, above). The autonomous take-next form `bd ready --claim` is NOT this skill's pattern and is FORBIDDEN wherever the user picks the work — the consent gate binds even when this skill is not loaded.
+> **`--claim` consent boundary.** Claim the specific bead you are about to work on (`bd update <id> --claim`, above). The autonomous take-next form `bd ready --claim` is NOT this skill's pattern and is FORBIDDEN wherever the user picks the work: the consent gate binds even when this skill is not loaded.
 
 ### 1. Create Worktree with `bd worktree create`
 
 ```bash
-# Standard — creates worktree at .worktrees/<name> with matching branch
+# Standard: creates a worktree at .worktrees/<name> with matching branch
 bd worktree create .worktrees/<feature-name>
 
 # With explicit branch name
@@ -115,11 +111,6 @@ bd worktree create .worktrees/<feature-name> --branch <branch-name>
 # Then cd into it
 cd .worktrees/<feature-name>
 ```
-
-**What `bd worktree create` does automatically:**
-1. Creates the git worktree with a new branch
-2. Worktree automatically discovers the main repo's beads database via git common directory (no redirect file needed)
-3. Adds worktree path to `.gitignore` (if inside repo root)
 
 ### 2. Run Project Setup
 
@@ -155,7 +146,7 @@ go test ./...
 **If tests fail:** Report failures, then **use your structured question tool** to ask:
   Question: "Baseline tests failing in worktree (<N> failures). How should I proceed?"
   Options: "Investigate failures" (debug before starting feature work), "Proceed anyway" (start implementation despite pre-existing failures)
-  A skipped, dismissed, or auto-resolved answer is not consent — stop and ask in plain text.
+  A skipped, dismissed, or auto-resolved answer is not consent: stop and ask in plain text.
 
 **If tests pass:** Report ready.
 
@@ -169,7 +160,7 @@ Ready to implement <feature-name>
 
 ## Multiple Worktrees for Parallel Subagents
 
-When Subagent-Driven Development runs independent tasks in parallel, the **orchestrator** creates and manages multiple worktrees. Subagents never create or destroy worktrees — they receive a path and work within it.
+When Subagent-Driven Development runs independent tasks in parallel, the **orchestrator** creates and manages multiple worktrees. Subagents never create or destroy worktrees: they receive a path and work within it.
 
 **Pattern:**
 
@@ -183,7 +174,7 @@ bd worktree create .worktrees/<task-name> --branch feature/<epic>/<task>
 # 3. Subagent receives path in its prompt:
 #    "Work from: <task-worktree-path>"
 
-# 4. After task passes review — orchestrator merges and cleans up:
+# 4. After task passes review, orchestrator merges and cleans up:
 cd .worktrees/<epic-name>
 git merge feature/<epic>/<task>
 bd worktree remove .worktrees/<task-name> --merged-into <epic-branch>   # the epic worktree's branch; bd verifies the merge landed
@@ -191,7 +182,7 @@ bd worktree remove .worktrees/<task-name> --merged-into <epic-branch>   # the ep
 
 **Constraints:**
 - Maximum 5 concurrent task worktrees (resource limit)
-- Orchestrator manages the full lifecycle — subagents never run `bd worktree` commands
+- Orchestrator manages the full lifecycle: subagents never run `bd worktree` commands
 - All task worktrees branch from the same HEAD commit (created before any subagent commits)
 - After merge, run the full test suite on the epic worktree to catch integration issues
 
@@ -201,14 +192,14 @@ bd worktree remove .worktrees/<task-name> --merged-into <epic-branch>   # the ep
 
 | Situation | Action |
 |-----------|--------|
-| Creating a worktree | `bd worktree create .worktrees/<name>` — handles path + .gitignore |
+| Creating a worktree | `bd worktree create .worktrees/<name>` (handles path + .gitignore) |
 | Different directory preferred by project CLAUDE.md | pass that path the same way |
 | Directory not ignored | Add to .gitignore + commit (edge case) |
 | Tests fail during baseline | Report failures + ask |
 | No package.json/Cargo.toml | Skip dependency install |
 | Parallel subagent work | Create one `bd worktree` per task, orchestrator manages lifecycle (max 5) |
-| Working across worktrees | `bd -C .worktrees/<name> ready` — run bd in a worktree without cd |
-| Permission error on worktree create | Sandbox blocks writes outside the repo — fall back to working in place; say so explicitly. If this fires during a parallel batch, run the remaining tasks sequentially — never parallel-dispatch into the shared tree |
+| Working across worktrees | `bd -C .worktrees/<name> ready` runs bd in a worktree without cd |
+| Permission error on worktree create | Sandbox blocks writes outside the repo: fall back to working in place, and say so explicitly. If this happens during a parallel batch, run the remaining tasks sequentially. Never parallel-dispatch into the shared tree |
 
 ## Example Workflow
 
@@ -216,9 +207,9 @@ bd worktree remove .worktrees/<task-name> --merged-into <epic-branch>   # the ep
 You: I'm using the using-git-worktrees skill to set up an isolated workspace.
 
 [Create worktree: bd worktree create .worktrees/auth --branch feature/auth]
-  ✓ Created worktree at .worktrees/auth
-  ✓ Beads database shared via git common directory
-  ✓ Added to .gitignore
+  Created worktree at .worktrees/auth
+  Beads database shared via git common directory
+  Added to .gitignore
 [cd .worktrees/auth]
 [Run npm install]
 [Run npm test - 47 passing]
@@ -228,7 +219,7 @@ Tests passing (47 tests, 0 failures)
 Ready to implement auth feature
 ```
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII — every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
 
 ```bash
 bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
@@ -237,11 +228,11 @@ bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / patt
 ## Red Flags
 
 **Never:**
-- Use raw `git worktree` commands — ALWAYS use `bd worktree`. If you catch yourself typing `git worktree`, stop and use `bd worktree` instead
-- Create worktree without verifying it's ignored (project-local) — worktree contents get tracked, pollute git status
-- Skip baseline test verification, or proceed with failing tests without asking — can't distinguish new bugs from pre-existing issues
+- Use raw `git worktree` commands. ALWAYS use `bd worktree`. If you catch yourself typing `git worktree`, stop and use `bd worktree` instead
+- Create worktree without verifying it's ignored (project-local): worktree contents get tracked, pollute git status
+- Skip baseline test verification, or proceed with failing tests without asking: you can't distinguish new bugs from pre-existing issues
 - Assume directory location when ambiguous, or skip CLAUDE.md check
-- Hardcode setup commands — breaks on projects using different tools
+- Hardcode setup commands: this breaks on projects using different tools
 
 **Always:**
 - Use `bd worktree create` / `bd worktree list` / `bd worktree remove`
@@ -254,7 +245,7 @@ bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / patt
 **Invoked by:** Any task needing workspace isolation, or user on-demand.
 
 **Required by:**
-- **subagent-driven-development** — must create worktree before delegating to implementer subagents.
-- **executing-plans** — workspace isolation before starting plan execution.
+- **subagent-driven-development**: must create worktree before delegating to implementer subagents.
+- **executing-plans**: workspace isolation before starting plan execution.
 
-**Pairs with:** **subagent-driven-development** — parallel batch mode creates multiple worktrees (one per task) for concurrent subagent execution.
+**Pairs with:** **subagent-driven-development**: parallel batch mode creates multiple worktrees (one per task) for concurrent subagent execution.

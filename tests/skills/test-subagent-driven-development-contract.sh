@@ -13,7 +13,7 @@ pinf final-review.md 'location and what it costs if wrong. The list is exhaustiv
 pinf final-review.md '**Teardown:** remove the plan'"'"'s workspace once the final review is clean **and**'
 pinf final-review.md 'each task'"'"'s outcome and any implementer-raised concerns are recorded in beads,'
 pinf final-review.md '**and** the "Rulings I made" list has been delivered.'
-pinf batching.md '3. **Option B — Discard:** not a controller call. Discarding a failed task'"'"'s branch (`bd worktree remove .worktrees/<task-name>`) is a disposition **the user** decides — surface it per `references/breaker-trip.md`; never adjudicate it yourself.'
+pinf batching.md '3. **Option B: Discard.** Not a controller call. Discarding a failed task'"'"'s branch (`bd worktree remove .worktrees/<task-name>`) is a disposition **the user** decides: surface it per `references/breaker-trip.md`; never adjudicate it yourself.'
 pinf handoffs.md '- The reviewer is **read-only**: it must not mutate the working tree, the index, HEAD, or branch state.'
 }
 [ "$fail" -eq 0 ] && echo "PASS: subagent-driven-development contract" || exit 1

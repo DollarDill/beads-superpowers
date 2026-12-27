@@ -43,7 +43,7 @@ pin 'Fixes applied'
 pin 'bd ready --parent <epic-id> --claim'
 pin '## Red Flags'
 pin 'most capable'
-pin 'Final: Ruling: <behavior set aside> — settled by <spec §> — <effect on a reasonable person> — <cost if wrong>'
+pin 'Final: Ruling: <behavior set aside>; settled by <spec §>; <effect on a reasonable person>; <cost if wrong>'
 # CHANGE-DETECTOR (convert: plugin-eval executing-plans case, s9xyx) — the ruling budget counts task-loop rulings only; Final: rulings are listed exhaustively and still escalate without a spec §
 pin 'The budget counts task-loop rulings only'
 pin 'rulings from the final review do not count toward it'
@@ -59,7 +59,7 @@ for stale in "$ROOT/skills/requesting-code-review/SKILL.md|review after each tas
   if grep -qF -- "${stale#*|}" "${stale%%|*}"; then echo "FAIL: stale executing-plans description in ${stale%%|*}: ${stale#*|}"; fail=1; fi
 done
 # CHANGE-DETECTOR (convert: plugin-eval executing-plans case, s9xyx) — requesting-code-review states the real cadence
-grep -qF -- '**executing-plans** — one whole-branch review after the last task (most capable tier)' "$ROOT/skills/requesting-code-review/SKILL.md" || { echo "FAIL: requesting-code-review lacks the executing-plans cadence line"; fail=1; }
+grep -qF -- '**executing-plans:** one whole-branch review after the last task (most capable tier)' "$ROOT/skills/requesting-code-review/SKILL.md" || { echo "FAIL: requesting-code-review lacks the executing-plans cadence line"; fail=1; }
 # CB-7 ruling-format block byte-identical with SDD (three physical lines)
 if ! diff -q <(grep -A2 -F '**Every ruling cites its authority**' "$S") <(grep -A2 -F '**Every ruling cites its authority**' "$F") >/dev/null; then echo "FAIL: CB-7 ruling block diverges from SDD"; fail=1; fi
 # upstream v6.4.1 parity — passages never adopted at the original port, restored by user ruling (0.17.0 quality gate, beads-superpowers-cxwy4)
@@ -76,7 +76,7 @@ pin 'Read `references/example-workflow.md` (in this skill'"'"'s directory) befor
 # shellcheck disable=SC2016  # backticks are literal pinned skill text, not command substitution
 pin 'Read `references/when-to-use.md` (in this skill'"'"'s directory) before choosing inline execution**'
 # shellcheck disable=SC2016  # backticks are literal pinned skill text, not command substitution
-pin 'Read `references/ledger-setup.md` (in this skill'"'"'s directory) before creating a fresh ledger** — create the epic, then `bd import -` every task'
+pin 'Read `references/ledger-setup.md` (in this skill'"'"'s directory) before creating a fresh ledger**: create the epic, then `bd import -` every task'
 # shellcheck disable=SC2016  # backticks are literal pinned skill text, not command substitution
 pin 'Read `references/preflight.md` (in this skill'"'"'s directory) before the pre-flight scan**'
 # beads-superpowers-2f4ml.20.21 — with no shell, 4/6 runs read plan + spec and stopped, never reaching the
@@ -98,7 +98,7 @@ if grep -qiE 'sonnet|opus|haiku|gpt-|claude-' "$F"; then echo "FAIL: model name 
 # with no shell to run those steps
 pin '1. **REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development before any other tool call.'
 # iteration 2 — recal i1 grant run: "TDD order: the test goes first." then Write test, Write src, no Skill call
-pin '| "I know TDD — I'"'"'ll write the test first myself" | Load the skill: any file written before that Skill call is the failure. |'
+pin '| "I know TDD, I'"'"'ll write the test first myself" | Load the skill: any file written before that Skill call is the failure. |'
 st=$(grep -nxF -- '## Setup' "$F" | head -n1 | cut -d: -f1 || true)
 first=$(awk -v s="${st:-0}" 'NR>s && /^[0-9]+\. /{print NR; exit}' "$F")
 tdd=$(grep -nF -- '**REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development' "$F" | head -n1 | cut -d: -f1 || true)

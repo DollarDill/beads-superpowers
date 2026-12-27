@@ -46,8 +46,8 @@ fi
 # fails it regardless of how either heading is worded. Rationale: bookkeeping reports
 # (memory prune, handoff archive) emitted after the summary push it out of view and
 # force the user to scroll back every session.
-close_ln=$(grep -n '^### 4 — Close' "$SKILL" | head -1 | cut -d: -f1)
-synth_ln=$(grep -n '^### 5 — Synthesize' "$SKILL" | head -1 | cut -d: -f1)
+close_ln=$(grep -n '^### 4[.] Close' "$SKILL" | head -1 | cut -d: -f1)
+synth_ln=$(grep -n '^### 5[.] Synthesize' "$SKILL" | head -1 | cut -d: -f1)
 if [ -z "$close_ln" ] || [ -z "$synth_ln" ]; then
   echo "FAIL: could not locate both the Close (step 4) and Synthesize (step 5) headings in $SKILL"
   fail=1

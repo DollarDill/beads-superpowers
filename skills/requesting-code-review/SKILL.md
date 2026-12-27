@@ -5,7 +5,7 @@ description: Use when completing tasks, implementing major features, or before m
 
 # Requesting Code Review
 
-Dispatch a code reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation — never your session's history.
+Dispatch a code reviewer subagent to catch issues before they cascade. The reviewer gets only the context it needs for evaluation, never your session's history.
 
 **Core principle:** Review early, review often.
 
@@ -76,15 +76,15 @@ You: [Fix progress indicators]
 ## Integration
 
 **Used by:**
-- **subagent-driven-development** — review after EACH task; catch issues before they compound; fix before moving to next task
-- **executing-plans** — one whole-branch review after the last task (most capable tier)
-- **Ad-hoc review** — before merge or when stuck
+- **subagent-driven-development:** review after EACH task, and fix before moving to next task
+- **executing-plans:** one whole-branch review after the last task (most capable tier)
+- **Ad-hoc review:** before merge or when stuck
 
 **Pairs with:**
-- **receiving-code-review** — request/response pair; this skill dispatches the reviewer, receiving-code-review handles the feedback
-- **verification-before-completion** — code review is pre-completion evidence
+- **receiving-code-review:** this skill dispatches the reviewer, and receiving-code-review handles the feedback
+- **verification-before-completion:** code review is pre-completion evidence
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII — every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
 
 ```bash
 bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
@@ -94,8 +94,8 @@ bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / patt
 
 | Excuse | Reality |
 |--------|---------|
-| "I'll just review the diff myself instead of dispatching a reviewer" | You're the coordinator — reviewing the diff inline burns the context window you need to keep driving the work. Dispatch a reviewer subagent: the diff and the evaluation live in its context, and only the findings come back to you. |
-| "The reviewer needs my whole session history to understand the change" | Hand it precisely crafted context, never your session's history. That keeps the reviewer on the work product, not your thought process. |
+| "I'll just review the diff myself instead of dispatching a reviewer" | You're the coordinator, and reviewing the diff inline burns the context window you need to keep driving the work. Dispatch a reviewer subagent: the diff and the evaluation live in its context, and only the findings come back to you. |
+| "The reviewer needs my whole session history to understand the change" | Give it only the context it needs, never your session's history. That keeps the reviewer on the work product, not your thought process. |
 
 ## Red Flags
 

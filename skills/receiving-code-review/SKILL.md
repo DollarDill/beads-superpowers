@@ -52,8 +52,8 @@ WHY: Items may be related. Partial understanding = wrong implementation.
 your human partner: "Fix 1-6"
 You understand 1,2,3,6. Unclear on 4,5.
 
-❌ WRONG: Implement 1,2,3,6 now, ask about 4,5 later
-✅ RIGHT: "I understand items 1,2,3,6. Need clarification on 4 and 5 before proceeding."
+WRONG: Implement 1,2,3,6 now, ask about 4,5 later
+RIGHT: "I understand items 1,2,3,6. Need clarification on 4 and 5 before proceeding."
 ```
 
 ## Source-Specific Handling
@@ -130,21 +130,21 @@ Push back when:
 
 **If uncomfortable pushing back out loud:** Name that tension, then tell your partner about the issue.
 
-**Never** push back on, YAGNI-delete, or select "Proceed anyway" past a **security or material-risk** finding. Security/risk feedback is acted on or escalated — never dismissed. (Production-Grade Doctrine)
+**Never** push back on, YAGNI-delete, or select "Proceed anyway" past a **security or material-risk** finding. Security/risk feedback is acted on or escalated, never dismissed. (Production-Grade Doctrine)
 
 ## Acknowledging Correct Feedback
 
 When feedback IS correct:
 ```
-✅ "Fixed. [Brief description of what changed]"
-✅ "Good catch - [specific issue]. Fixed in [location]."
-✅ [Just fix it and show in the code]
+Good: "Fixed. [Brief description of what changed]"
+Good: "Good catch - [specific issue]. Fixed in [location]."
+Good: [Just fix it and show in the code]
 
-❌ "You're absolutely right!"
-❌ "Great point!"
-❌ "Thanks for catching that!"
-❌ "Thanks for [anything]"
-❌ ANY gratitude expression
+Bad: "You're absolutely right!"
+Bad: "Great point!"
+Bad: "Thanks for catching that!"
+Bad: "Thanks for [anything]"
+Bad: ANY gratitude expression
 ```
 
 **Why no thanks:** Actions speak. Just fix it. The code itself shows you heard the feedback.
@@ -155,17 +155,17 @@ When feedback IS correct:
 
 If you pushed back and were wrong:
 ```
-✅ "You were right - I checked [X] and it does [Y]. Implementing now."
-✅ "Verified this and you're correct. My initial understanding was wrong because [reason]. Fixing."
+Good: "You were right - I checked [X] and it does [Y]. Implementing now."
+Good: "Verified this and you're correct. My initial understanding was wrong because [reason]. Fixing."
 
-❌ Long apology
-❌ Defending why you pushed back
-❌ Over-explaining
+Bad: Long apology
+Bad: Defending why you pushed back
+Bad: Over-explaining
 ```
 
 State the correction factually and move on.
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII — every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
 
 ```bash
 bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
@@ -190,26 +190,26 @@ If a previous memory is now wrong, `bd forget <id>` first.
 **Performative Agreement (Bad):**
 ```
 Reviewer: "Remove legacy code"
-❌ "You're absolutely right! Let me remove that..."
+Bad: "You're absolutely right! Let me remove that..."
 ```
 
 **Technical Verification (Good):**
 ```
 Reviewer: "Remove legacy code"
-✅ "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?"
+Good: "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?"
 ```
 
 **YAGNI (Good):**
 ```
 Reviewer: "Implement proper metrics tracking with database, date filters, CSV export"
-✅ "Grepped codebase - nothing calls this endpoint. Remove it (YAGNI)? Or is there usage I'm missing?"
+Good: "Grepped codebase - nothing calls this endpoint. Remove it (YAGNI)? Or is there usage I'm missing?"
 ```
 
 **Unclear Item (Good):**
 ```
 your human partner: "Fix items 1-6"
 You understand 1,2,3,6. Unclear on 4,5.
-✅ "Understand 1,2,3,6. Need clarification on 4 and 5 before implementing."
+Good: "Understand 1,2,3,6. Need clarification on 4 and 5 before implementing."
 ```
 
 ## GitHub Thread Replies
@@ -218,8 +218,8 @@ When replying to inline review comments on GitHub, reply in the comment thread (
 
 ## Integration
 
-**Invoked by:** Interrupt — fires when code review feedback arrives, regardless of workflow position.
+**Invoked by:** code review feedback, whenever it arrives, at any point in the workflow.
 
-**Pairs with:** **requesting-code-review** — request/response pair. That skill dispatches the reviewer; this skill handles the feedback.
+**Pairs with:** **requesting-code-review**. That skill dispatches the reviewer, and this skill handles the feedback.
 
-**Used by:** **subagent-driven-development** — review feedback loops during task review gates.
+**Used by:** **subagent-driven-development**, for review feedback loops during task review gates.

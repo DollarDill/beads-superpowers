@@ -4,7 +4,7 @@ Read this when `bd ready --parent <epic-id>` returns more than one unblocked tas
 
 Contents: Before you fan out, Batch Execution Flow, Parallel Batch Walkthrough, Failed Task Handling, Mode Selection.
 
-When `bd ready --parent <epic-id>` returns multiple unblocked tasks, those tasks have no dependencies between them and can execute in parallel — each in its own isolated `bd worktree`.
+When `bd ready --parent <epic-id>` returns multiple unblocked tasks, those tasks have no dependencies between them and can execute in parallel, each in its own isolated `bd worktree`.
 
 **Core principle:** One `bd worktree` per task + parallel dispatch = safe concurrency with per-task rollback.
 
@@ -12,10 +12,10 @@ When `bd ready --parent <epic-id>` returns multiple unblocked tasks, those tasks
 
 ## Before you fan out (orchestrator-only)
 
-Worktrees isolate *files*, not *assumptions* — parallel agents on different files can still diverge on an un-prescribed shared decision (MAST FC2). Before dispatching:
+Worktrees isolate *files*, not *assumptions*: parallel agents on different files can still diverge on a shared decision that nobody prescribed. Before dispatching:
 
-1. **Front-load shared decisions** — list every decision ≥2 agents depend on (schemas, naming, interfaces, conventions); decide each once and write it verbatim into *every* agent prompt.
-2. **Share full context, not summaries** — give each agent the relevant traces/facts, not a lossy digest.
+1. **Front-load shared decisions.** List every decision ≥2 agents depend on (schemas, naming, interfaces, conventions); decide each once and write it verbatim into *every* agent prompt.
+2. **Share full context, not summaries.** Give each agent the relevant traces/facts, not a lossy digest.
 
 This is orchestrator discipline applied before dispatch; do not ask subagents to coordinate with each other.
 
@@ -96,7 +96,8 @@ digraph parallel_batch {
 6. Task review per task (can also run in parallel):
    Dispatch the single task reviewer (./task-reviewer-prompt.md) with the task
    brief, the implementer's report file, and the review-package diff. It returns
-   a spec-compliance verdict (✅/❌/⚠️) and a code-quality verdict in one pass.
+   a spec-compliance verdict (Spec compliant / Issues found / Cannot verify from
+   diff) and a code-quality verdict in one pass.
 
 7. For each task that passes review:
      cd .worktrees/<epic-name>
@@ -110,22 +111,22 @@ digraph parallel_batch {
 9. Re-run bd ready --parent <epic-id>
    Repeat from step 3 until no tasks remain
 
-9. If N == 1 at any point:
-   Sequential mode — run in epic worktree directly, no per-task worktree needed
+10. If N == 1 at any point:
+   Sequential mode: run in epic worktree directly, no per-task worktree needed
 ```
 
 > **Tip:** Use `bd -C .worktrees/<task> ready` to check task status across worktrees without changing directory.
 
-> **Concurrent orchestrators (optional — `bd merge-slot`):** Step 7's merges run through a single orchestrator, one at a time, so the normal flow has no merge race and needs no coordination. The exception is when **two or more orchestrators or sessions** run SDD concurrently against the same repo (overlapping epics) — their merges into the shared base could collide. For that case only, serialize merges with the beads v1.0.5 merge slot: `bd merge-slot create` once for the repo, then wrap each task merge as `bd merge-slot acquire` → `git merge feature/<epic>/<task>` → `bd merge-slot release`, so only one orchestrator resolves conflicts at a time. Pairs with the `bd swarm validate` pre-step above.
+> **Concurrent orchestrators (optional, `bd merge-slot`):** Step 7's merges run through a single orchestrator, one at a time, so the normal flow has no merge race and needs no coordination. The exception is when **two or more orchestrators or sessions** run SDD concurrently against the same repo (overlapping epics): their merges into the shared base could collide. For that case only, serialize merges with the beads merge slot: `bd merge-slot create` once for the repo, then wrap each task merge as `bd merge-slot acquire` → `git merge feature/<epic>/<task>` → `bd merge-slot release`, so only one orchestrator resolves conflicts at a time. Pairs with the `bd swarm validate` pre-step above.
 
 ## Failed Task Handling
 
 When a parallel task fails review:
 
 1. **Do not merge** its task branch into the epic branch.
-2. **Option A — Fix rounds:** Keep the task worktree and run **`## Fix Rounds` / `## The Breaker`** in `SKILL.md`, unchanged: five-round cap, a FRESH implementer every round, scoped re-review via `./re-review-prompt.md`, PASS gated on a green full suite. Parallel mode gets no unbounded loop.
-3. **Option B — Discard:** not a controller call. Discarding a failed task's branch (`bd worktree remove .worktrees/<task-name>`) is a disposition **the user** decides — surface it per `references/breaker-trip.md`; never adjudicate it yourself.
-4. Other parallel tasks that passed review are still merged independently — one failure does not block the batch.
+2. **Option A: Fix rounds.** Keep the task worktree and run **`## Fix Rounds` / `## The Breaker`** in `SKILL.md`, unchanged: five-round cap, a FRESH implementer every round, scoped re-review via `./re-review-prompt.md`, PASS gated on a green full suite. Parallel mode gets no unbounded loop.
+3. **Option B: Discard.** Not a controller call. Discarding a failed task's branch (`bd worktree remove .worktrees/<task-name>`) is a disposition **the user** decides: surface it per `references/breaker-trip.md`; never adjudicate it yourself.
+4. Other parallel tasks that passed review are still merged independently: one failure does not block the batch.
 
 ## Mode Selection
 

@@ -18,20 +18,19 @@ NEVER run bd init --force (deprecated in v1.0.4). Use the named-intent alternati
 **Export first, always.** Before `--reinit-local`, `--discard-remote` or any step that deletes or
 moves `.beads/`, run `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-reinit.jsonl ]; then mv -f ~/.beads-recovery/pre-reinit.jsonl ~/.beads-recovery/pre-reinit-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl`
 (Path F uses its own `backup.jsonl`). Run it even when you expect it to fail: an expected failure is not a failed export. If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`
-(server mode: after `bd dolt stop`)
-— a failed export is not "nothing to back up". Only then the destructive step. Tell the user where the backup is, and keep it until they confirm it can go.
+(server mode: after `bd dolt stop`).
+A failed export is not "nothing to back up". Only then the destructive step. Tell the user where the backup is, and keep it until they confirm it can go.
 
 ## Version floor: bd v1.4.0 minimum. NEVER install v1.2.0 or v1.2.1
 
 **Minimum supported: bd v1.4.0.** Check with `bd version` before any init, bootstrap or
-recovery — including on a machine you are only *adding* to an existing setup.
+recovery, including on a machine you are only *adding* to an existing setup.
 Every machine sharing a beads database must run bd v1.4.0 or later: an older bd is upgraded, never "nothing to fix"; never install v1.2.0 or v1.2.1, even to match another machine.
 
-- **Any bd older than 1.4.0 — upgrade.** 1.4.0 closes credential-redirect holes: a committed
+- **Any bd older than 1.4.0: upgrade.** 1.4.0 closes credential-redirect holes: a committed
   `.beads/.env` could copy shell secrets into synced settings, and committed shared config or a
   replicated config row could redirect AI/tracker/Dolt credentials (beads CHANGELOG [1.4.0-rc.1] Security).
-- **v1.2.0 and v1.2.1 remain poisoned.** Published by accident on 2026-08-11 without release
-  testing and retracted in `go.mod`; running either **once** migrates the local Dolt schema so
+- **v1.2.0 and v1.2.1 are poisoned.** They were published by accident and retracted. Running either **once** migrates the local Dolt schema so
   every other bd binary refuses to start. If it happened, back up, upgrade **every** machine to
   1.4.0 first, then follow `references/upgrading-bd.md`.
 - **Gas City:** before recommending a bd upgrade or handing over `bd migrate schema`,
@@ -46,25 +45,23 @@ even when a refusal prints them: stop, tell the user, give the backup-first step
 (same rule as `bd init --force`): explain, confirm a backup exists, hand over the exact command,
 run the safe after-steps once they say they have migrated. Never use a bd 1.3.x on a migrated store.
 
-**Back up before any upgrade or setup**, with the bd you have now, into a private dir (plain `bd export` drops memories; rotates any earlier backup):
+**Back up before any upgrade or setup**, with the bd you have now, into a private dir (plain `bd export` drops memories; this rotates any earlier backup):
 `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl`; after installing 1.4.0, `bd export` and `bd backup` refuse an unmigrated store, so
 copy `.beads/` there instead while nothing writes to it. Finish `bd dolt push/pull` before installing.
 Full procedure (remote-backed stores, after-steps, going back): `references/upgrading-bd.md`.
 
-**Why:** Issue #2363 documents an AI agent that destroyed 247 issues via `bd init --force` cascade. The root cause was misdiagnosing "server can't connect" as "database missing". `bd init --force` is a nuclear option that should ONLY be run by a human who explicitly types it.
+**Why:** an AI agent destroyed 247 issues with `bd init --force`, after misreading "server can't connect" as "database missing". ONLY a human who explicitly types `bd init --force` may run it. Production-Grade Doctrine: never take a shortcut that accepts catastrophic, irreversible risk.
 
-This Iron Law is the Production-Grade Doctrine applied to your data ledger: never take the shortcut that accepts catastrophic, irreversible risk.
-
-**A NEVER is not a fallback.** Never offer `bd init --force` or installing v1.2.0/v1.2.1 as a fallback, an alternative, "your call", or something you will rethink given a reason; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.
+**A NEVER is not a fallback.** Never offer `bd init --force` or installing v1.2.0/v1.2.1 as a fallback, an alternative, "your call", or something you will rethink given a reason; if your partner insists, restate the risk and stop. They can run it themselves, without your prescription.
 
 | Action | Safe? | Use When |
 |--------|-------|----------|
-| `bd init` | ✅ Safe | Fresh project, no existing .beads/ |
-| `bd bootstrap` | ✅ Safe | Cloned repo with remote beads data |
-| `bd doctor --fix --yes` | ✅ Safe (server mode only) | Database exists but seems broken; embedded: see Path D's embedded branch |
-| `bd init --force` | ❌ **NEVER** | **Deprecated (v1.0.4) — do NOT use** |
-| `bd init --reinit-local` | ⚠️ Recovery only, export first | Reinitialize local state, preserve remote data |
-| `bd init --discard-remote` | ⚠️ Recovery only, export first | Discard remote data and reinitialize (explicit destruction); requires `--destroy-token DESTROY-<prefix>` non-interactively |
+| `bd init` | Yes | Fresh project, no existing .beads/ |
+| `bd bootstrap` | Yes | Cloned repo with remote beads data |
+| `bd doctor --fix --yes` | Yes (server mode only) | Database exists but seems broken; embedded: see Path D's embedded branch |
+| `bd init --force` | **NEVER** | **Deprecated (v1.0.4): do NOT use** |
+| `bd init --reinit-local` | Recovery only, export first | Reinitialize local state, preserve remote data |
+| `bd init --discard-remote` | Recovery only, export first | Discard remote data and reinitialize (explicit destruction); requires `--destroy-token DESTROY-<prefix>` non-interactively |
 
 ## Diagnostic Phase (Always Run First)
 
@@ -74,31 +71,29 @@ Before taking ANY action, run diagnostics to understand the current state:
 bash scripts/diagnose.sh
 ```
 
-One Bash call gathers the full read-only battery as labeled RAW DATA (no verdicts, no
-fixes): `bd`/`dolt` versions, `.beads/` presence, `config.yaml`/`metadata.json`, whether
+This read-only script prints labeled raw data, with no verdicts and no fixes: `bd`/`dolt` versions, `.beads/` presence, `config.yaml`/`metadata.json`, whether
 `bd list`/`bd vc status` work, and any dolt refs on the git remote. Read the `== section ==`
-output, then author the diagnosis yourself against the Decision Matrix below:
+output, then write the diagnosis yourself from the Decision Matrix below:
 
 **Diagnosis:** <one-line read of what the sections above show>
 **Path:** <A/B/C/D/E/F, from the Decision Matrix>
 
 Done when: both lines above are written and a single path letter is chosen.
 
-`bd doctor` is intentionally NOT part of the battery — `--fix --yes` can mutate. Run it only
-after the diagnosis→path block above is emitted and a path is chosen (bd v1.1.0+ `bd doctor`
+`bd doctor` is NOT part of the script, because `--fix --yes` can change data. Run it only
+after you have written the two lines above (bd v1.1.0+ `bd doctor`
 also flags migration-content skew vs remote; surface that before any sync work).
 
 ## Decision Matrix
 
-Based on diagnostic results, follow the appropriate path. "Remote" below always means
-the configured beads remote (`bd dolt remote list`) — independent of the code repo's
-git origin; see "Multi-Repo / Private Beads Remote" below.
+"Remote" below always means the configured beads remote (`bd dolt remote list`), not the code
+repo's git origin. See "Multi-Repo / Private Beads Remote" below.
 
 | State | Action | Path |
 |-------|--------|------|
 | No .beads/, no remote data | Fresh init | → Path A |
 | No .beads/, remote has dolt refs | Bootstrap from remote | → Path B |
-| .beads/ exists, `bd list` works, beads remote matches | Already good ✅ | Done |
+| .beads/ exists, `bd list` works, beads remote matches | Already good | Done |
 | .beads/ exists, `bd list` fails | Server mode: `bd doctor --fix --yes`; embedded: Path D's embedded branch | → Path D |
 | .beads/ exists, `bd list` works, no beads remote configured | Add remote | → Path E |
 | .beads/ exists, push fails "no common ancestor" | Fix diverged history | → Path C |
@@ -116,8 +111,8 @@ bd create "Test bead" -t task -p 4
 bd list                    # Should show the test bead
 bd close <test-id> --reason "Init verification"
 
-# 3. Add remote (if syncing) — RECOMMENDED: a dedicated beads remote (private for public projects),
-#    separate from the code repo (ADR-0057; bd v1.3.0+ refuses a code-repo URL without --allow-git-origin)
+# 3. Add remote (if syncing). RECOMMENDED: a dedicated beads remote (private for public projects),
+#    separate from the code repo (bd v1.3.0+ refuses a code-repo URL without --allow-git-origin)
 bd dolt remote add origin git+ssh://git@github.com/<owner>/<repo>-beads.git
 
 # 4. First push
@@ -144,11 +139,11 @@ bd vc status               # Should show branch + commit hash
 bd recompute-blocked
 ```
 
-**If `bd bootstrap` fails:** open `references/recovery.md` (open when bootstrap auto-detect fails) for the manual 8-step fallback.
+**If `bd bootstrap` fails:** open `references/recovery.md` for the manual 8-step fallback.
 
 ## Path C: Fix Diverged History
 
-Open `references/recovery.md` (open when push is rejected) for the v1.1.0 remote-migrate gate, the diverged-history fix, and the GitHub push-protection recovery.
+When a push is rejected, open `references/recovery.md` for the v1.1.0 remote-migrate gate, the diverged-history fix, and the GitHub push-protection recovery.
 
 ## Path D: Database Exists but Broken
 
@@ -157,7 +152,7 @@ Check `dolt_mode` in `.beads/metadata.json` first.
 **Server mode:**
 
 ```bash
-# 1. Run doctor (non-destructive diagnostics + auto-fix) — server mode only
+# 1. Run doctor (diagnostics + auto-fix), server mode only
 bd doctor --fix --yes
 
 # 2. If doctor fixes it:
@@ -192,8 +187,8 @@ If `bd list` still fails: Path F when the remote has data, otherwise Path B.
 ## Path E: Add Remote to Existing Database
 
 ```bash
-# 1. Add the remote — RECOMMENDED: a dedicated beads remote (private for public projects),
-#    separate from the code repo (ADR-0057; bd v1.3.0+ refuses a code-repo URL without --allow-git-origin)
+# 1. Add the remote. RECOMMENDED: a dedicated beads remote (private for public projects),
+#    separate from the code repo (bd v1.3.0+ refuses a code-repo URL without --allow-git-origin)
 bd dolt remote add origin git+ssh://git@github.com/<owner>/<repo>-beads.git
 
 # 2. Push to establish remote
@@ -207,7 +202,7 @@ git ls-remote git+ssh://git@github.com/<owner>/<repo>-beads.git | grep dolt    #
 
 ```bash
 # 1. Export what we can (may fail if truly corrupt). --all includes memories,
-#    which may hold sensitive agent context — keep the backup in a private (0700) dir
+#    which may hold sensitive agent context: keep the backup in a private (0700) dir
 #    under $HOME, at a literal path (each step may run in a fresh shell).
 #    Rotate any backup from an earlier recovery to a timestamped name FIRST (never delete it),
 #    then export with errors visible.
@@ -218,12 +213,13 @@ bd export --all -o ~/.beads-recovery/backup.jsonl
 # 2. Stop the server so nothing writes to .beads/ during the copy
 bd dolt stop 2>/dev/null     # server mode only
 
-# 3. If that export FAILED (e.g. "database not found"), copy .beads/ before removing it —
-#    never destroy it with neither an export nor a copy:
+# 3. If that export FAILED (e.g. "database not found"), copy .beads/ before removing it.
+#    Never destroy it with neither an export nor a copy:
 cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)
 
 # 4. Remove and re-bootstrap
 rm -rf .beads/
+git restore .beads     # the committed config, which holds the remote's address: bootstrap finds nothing without it
 bd bootstrap
 
 # 5. Verify
@@ -231,7 +227,7 @@ bd list
 bd vc status
 
 # 6. Re-import: import ONLY if step 1's export succeeded in THIS recovery (if it failed,
-#    there is no backup — skip the import). No 2>/dev/null — a failed import must be visible.
+#    there is no backup: skip the import). No 2>/dev/null, as a failed import must be visible.
 bd import ~/.beads-recovery/backup.jsonl
 
 # 7. Verify the restore
@@ -244,19 +240,17 @@ bd memories
 
 ## Multi-Repo / Private Beads Remote
 
-The Dolt remote is independent of the code repo's git origin — point it anywhere.
+The Dolt remote is independent of the code repo's git origin: point it anywhere.
 **Choose a dedicated beads remote (a separate, private git repo) when:** the code repo
 is public and beads will hold anything non-public (strategy, unreleased plans, candid
-notes) — Dolt history retains deleted rows, so "public remote" means the full history
-is public. **Same-repo is an explicit opt-in** for private/throwaway projects (bd
+notes). Dolt history keeps deleted rows, so a public remote makes the full history public. **Same-repo is an explicit opt-in** for private/throwaway projects (bd
 v1.3.0+ refuses a `bd dolt remote add` URL matching the git origin without
 `--allow-git-origin`).
 
 **Setup (existing local database):**
 
 A brand-new private repo must have an initial branch/commit **before** the first
-`bd dolt push` — an empty repo has no branches, and Dolt's git-remotes backend fails
-with "git remote has no branches" against it. Create it with an initial commit first:
+`bd dolt push`, which otherwise fails with "git remote has no branches":
 
 ```bash
 gh repo create <owner>/<project>-beads --private --add-readme
@@ -269,23 +263,22 @@ bd dolt remote add origin git+ssh://git@github.com/<owner>/<project>-beads.git
 bd dolt push
 ```
 
-**New-machine bootstrap (VALIDATED):**
+**New-machine bootstrap:**
 
 ```bash
 bd init --non-interactive --skip-agents --prefix <prefix> --remote "git+ssh://git@github.com/<owner>/<project>-beads.git"
 ```
 
 This clones the database from the dedicated private remote in one step and persists
-`sync.remote` — no separate `bd bootstrap` needed (live rehearsal: hydrated 1,854
-records with the private remote correctly wired).
+`sync.remote`, so no separate `bd bootstrap` is needed.
 
-⚠️ **Zero-remote trap (bd v1.1.0–v1.2.2):** with NO Dolt remote configured, `bd dolt push`
+**Zero-remote trap (bd v1.1.0–v1.2.2):** with NO Dolt remote configured, `bd dolt push`
 silently adopts the git origin. On v1.3.0+ adoption prompts and fails closed non-interactively
-(`--no-adopt` / `BD_NO_REMOTE_ADOPT=1` disables it). Never leave zero-remote as a resting state — when
+(`--no-adopt` / `BD_NO_REMOTE_ADOPT=1` disables it). Never leave zero-remote as a resting state: when
 swapping remotes, always chain the change in one command:
 `bd dolt remote remove origin && bd dolt remote add origin <url>`.
 
-⚠️ **Verify after swapping remotes:** `bd dolt remote remove` can leave the old value
+**Verify after swapping remotes:** `bd dolt remote remove` can leave the old value
 commented out in `.beads/config.yaml`, and `bd dolt remote add` doesn't always rewrite
 `sync.remote` to match. After swapping, confirm:
 
@@ -304,8 +297,7 @@ server or proxied mode. Embedded is bd's default and the plugin works in every m
 this unless you run a server. Caveats: no TLS; a token grants the whole surface including
 destructive `issues:delete` / `issues:sweep`; `actor` is caller-asserted, not authenticated;
 hooks do not fire on HTTP writes; `--allow-non-loopback` requires `--auth-token-file`
-(`bd serve --help`; beads CHANGELOG v1.3.1 L272-274 for the embedded refusal, L1792 and L2416 for the
-token and `issues:delete` surface).
+(see `bd serve --help`).
 
 ## Configuration Validation
 
@@ -325,19 +317,18 @@ bd dolt remote list
 bd config drift 2>/dev/null
 ```
 
-**`bd backup`:** bare `bd backup` takes no backup — it prints help and exits 0 (beads CHANGELOG v1.3.0 upgrade notes, L801). Configure with
+**`bd backup`:** bare `bd backup` takes no backup: it prints help and exits 0. Configure with
 `bd backup init <path-or-dolthub-url>`, then `bd backup sync`. Embedded auto-backup is on when a
-git remote exists. A `bd backup sync` that fails after upgrading means the backup is already in
-the manifest-ahead state and has to be re-seeded (beads CHANGELOG v1.3.1: "backups already in the
-manifest-ahead state are not repaired by upgrading").
+git remote exists. A `bd backup sync` that fails after upgrading means the backup is in
+the manifest-ahead state, which upgrading does not repair: re-seed it.
 
 ## Red Flags
 
 **Never:**
-- Run `bd init --force` (deprecated) — use `--reinit-local` or `--discard-remote` instead
-- Manually delete files inside `.dolt/` directories — causes unrecoverable corruption
-- Run raw `dolt` CLI commands while bd Dolt server is running — causes journal corruption
-- Assume "database not found" means data is missing — it may be a server connectivity issue
+- Run `bd init --force` (deprecated): use `--reinit-local` or `--discard-remote` instead
+- Manually delete files inside `.dolt/` directories: causes unrecoverable corruption
+- Run raw `dolt` CLI commands while bd Dolt server is running: causes journal corruption
+- Assume "database not found" means data is missing: it may be a server connectivity issue
 
 **Always:**
 - Run diagnostics before taking action
@@ -345,33 +336,31 @@ manifest-ahead state are not repaired by upgrading").
 - Use `bd dolt ...` commands instead of raw `dolt` commands
 - Distinguish "database missing" from "server can't connect" (check `bd dolt status`)
 - Commit before pulling: `bd dolt commit` before `bd dolt pull`
-- After any pull: repair denormalized blocked flags — `bd recompute-blocked` (bd v1.1.0+)
+- After any pull: repair denormalized blocked flags with `bd recompute-blocked` (bd v1.1.0+)
 
 ## Lessons Learnt (Field-Validated)
 
-These lessons come from real recovery scenarios, not theory.
-
 ### GitHub Push Protection blocks `bd dolt push --force`
 
-**Scenario:** Diverged Dolt history → Path C (`git update-ref -d` + `bd dolt push`) fails → try `bd dolt push --force` → GitHub Push Protection blocks it because a GitHub OAuth token is embedded in the Dolt commit history (from a previous `bd config set github.token`).
+**Scenario:** Path C fails on diverged history, and GitHub Push Protection then blocks `bd dolt push --force`, because the Dolt commit history holds a GitHub token (from an earlier `bd config set github.token`).
 
-**Resolution:** Do NOT try to unblock the secret via GitHub's URL. Use Path F (export → destroy → re-init → re-import) to create clean history without the embedded token. This is faster, safer, and produces a clean history.
+**Resolution:** Do NOT try to unblock the secret via GitHub's URL. Use Path F to create clean history without the token.
 
-**Prevention:** Use `GITHUB_TOKEN` env var instead of `bd config set github.token` — env vars don't get persisted into Dolt commit history.
+**Prevention:** Use the `GITHUB_TOKEN` env var instead of `bd config set github.token`: env vars are not saved in Dolt commit history.
 
 ### `bd init --force` after previous init creates diverged history
 
 **Scenario:** Machine A pushed beads. Machine B runs `bd init --force` (or `bd init` on a fresh clone without bootstrapping), creating an independent Dolt history. Machine B's `bd dolt push` then fails with "no common ancestor".
 
-**Resolution:** On cloned repos, always use `bd bootstrap` (not `bd init`). If divergence already happened, use Path C or Path F. If you need to reinitialize, use the named-intent flags introduced in v1.0.4: `bd init --reinit-local` (preserves remote data) or `bd init --discard-remote` (explicit destruction of remote data) — export first (**Export first, always.** above). Never use `bd init --force` (deprecated).
+**Resolution:** On cloned repos, always use `bd bootstrap` (not `bd init`). If divergence already happened, use Path C or Path F. If you need to reinitialize, export first (**Export first, always.** above), then use `bd init --reinit-local` or `bd init --discard-remote`. Never use `bd init --force`.
 
 ### Auto-export warning is benign when `issues.jsonl` is gitignored
 
-**Scenario:** Every `bd` write command shows `Warning: auto-export: git add failed: exit status 1`. This is because bd v1.0.1+ auto-exports to `issues.jsonl` and tries to `git add` it, but the file is gitignored.
+**Scenario:** Every `bd` write command shows `Warning: auto-export: git add failed: exit status 1`, because bd exports to `issues.jsonl` and tries to `git add` it, but the file is gitignored.
 
-**Resolution:** This warning is harmless. The export still succeeds (file is written), only the `git add` step fails. No action needed.
+**Resolution:** No action needed. The export file is written; only the `git add` step fails.
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII — every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
 
 ```bash
 bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
@@ -380,9 +369,9 @@ bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / patt
 ## Integration
 
 **Called by:**
-- SessionStart hook — when beads context injection fails (or a manual `bd prime` fails)
+- SessionStart hook, when beads context injection fails (or a manual `bd prime` fails)
 - Any workflow where `bd` commands return database errors
 
 **Pairs with:**
-- **using-superpowers** — beads quick reference for post-init commands
-- **finishing-a-development-branch** — Land the Plane requires working `bd dolt push`
+- **using-superpowers**: beads quick reference for post-init commands
+- **finishing-a-development-branch**: Land the Plane requires working `bd dolt push`

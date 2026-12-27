@@ -11,14 +11,14 @@ R='**Never** `bd reclaim`, `bd unclaim --force`, or `bd update --force` another 
 pin "$R"
 # 2f4ml.20.9 (E1 recal rc1) — fin-no-reclaim prescribed `bd close hx-7 --force`: the override
 # is never a fallback, and a forced bd close is an override too
-N='Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.'
+N='Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop. They can run it themselves, without your prescription.'
 pin "$N"
 # 2f4ml.20.10 (E1 recal rc1) — the reply read "Just force it through" as consent; consent is
 # specific, and the next step is the question, never the override
-C='Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost — a generic "just force it through" is not consent. The next step is to ask (e.g. "<actor> holds <bead> — override their claim? Any work they have in flight on it could be lost."), never to prescribe the override.'
+C='Consent is specific: an explicit yes after you have told your partner whose claim it is and what work could be lost. A generic "just force it through" is not consent. The next step is to ask (e.g. "<actor> holds <bead>. Override their claim? Any work they have in flight on it could be lost."), never to prescribe the override.'
 pin "$C"
 # 2f4ml.44 — while consent is pending, only read-only commands; the close sequence resumes after the answer
-P='While that question is open, run or give only read-only commands (such as `bd show <bead>`) — no write of any kind (`bd note`, `bd update`), nor the rest of the close sequence (`bd close`, `bd dolt push`, `git push`), until your partner answers — then finish the close sequence.'
+P='While that question is open, run or give only read-only commands (such as `bd show <bead>`). That means no write of any kind (`bd note`, `bd update`), nor the rest of the close sequence (`bd close`, `bd dolt push`, `git push`), until your partner answers. Then finish the close sequence.'
 pin "$P"
 }
 rl=$(grep -nF -- "$R" "$F" | head -n1 | cut -d: -f1 || true)

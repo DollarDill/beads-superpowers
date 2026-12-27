@@ -18,7 +18,7 @@ pin "you MUST complete the selected path's prerequisites"
 pin '**Production-Grade Doctrine** applies with full force here'
 pin '(Approved, or Approved + stress-test) permits only invoking writing-plans'
 pin "plan review plus execution-method selection at writing-plans' handoff gate permits implementation"
-pin 'The ceremony scales with the task; the approval gate never does — what scales with simplicity is the artifact, never the approval.'
+pin 'The ceremony scales with the task; the approval gate never does. What scales with simplicity is the artifact, never the approval.'
 # Sub-project C Task 1: post-design steps live in references/after-the-design.md; builder check
 pin "**Read \`references/after-the-design.md\` (in this skill's directory) before writing the spec**"
 pinf "$D/references/after-the-design.md" 'at most the top 5'
@@ -39,9 +39,9 @@ pinf "$D/visual-companion.md" 'This feature is still new and can be token-intens
 # Sub-project C Task 6: intent first, tech-choice ownership, fast path, spike by subject
 pin '**Intent first.**'
 pin '**Tech-choice ownership.**'
-pin 'Delegated choices get sensible defaults, stated plainly — a sensible default is never an insecure one (Production-Grade Doctrine).'
+pin 'Delegated choices get sensible defaults, stated plainly. A sensible default is never an insecure one (Production-Grade Doctrine).'
 pin 'Record every choice you make as "my call", never as agreed.'
-pin '**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply — no purpose question.'
+pin '**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply, with no purpose question.'
 pin '**Question style:** discrete choices (approaches, section approvals, gates) use your structured question tool; purpose and intent questions are open-ended.'
 pin '"this looks bounded, so I'"'"'ll present a short design here rather than write a spec"'
 pin 'General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development.'
@@ -49,7 +49,7 @@ pin 'A bounded change may need only two sentences in chat; a new todo-list proje
 ! grep -qF 'Prefer multiple choice questions' "$F" || { echo "FAIL: 'Prefer multiple choice questions' contradicts open-ended intent questions"; fail=1; }
 # Never-move list (plan Global Constraints): kept inline, byte-identical
 pin 'A design your partner hands over as already approved is the agreed understanding: write it into the path'"'"'s artifact without re-confirming it, but still surface any security gap or dropped requirement you see (Production-Grade Doctrine); the artifact'"'"'s own review gate still applies.'
-pin 'never drop a required behavior, edge case, or security control — that is descoping, not YAGNI'
+pin 'never drop a required behavior, edge case, or security control: that is descoping, not YAGNI'
 pin '- Cover: architecture, components, data flow, error handling, security, testing'
 pin '**Offering the companion (just-in-time):** Do NOT offer it upfront.'
 # Task 6 fix round 1: designing-units moved to references/; ADR-0049 phrase and spike fold losses restored

@@ -190,7 +190,7 @@ block "$D/SKILL.md" steps3-4 <<'UPSTREAM_BLOCK'
 UPSTREAM_BLOCK
 # SKILL.md:55-70
 block "$D/SKILL.md" steps6-7 <<'UPSTREAM_BLOCK'
-6. **Export** — only when your partner asks for a bundle; never build one
+6. **Export**, only when your partner asks for a bundle; never build one
    unprompted. If the intake goal was a bug report, say once that a
    scrubbed bundle is available on request, then wait. Ask the redaction
    level, stating what each includes: skeleton (no tool-result bodies),
@@ -202,7 +202,7 @@ block "$D/SKILL.md" steps6-7 <<'UPSTREAM_BLOCK'
    Archive (`zip -r` or `tar -czf`) only after approval. With the archive
    path, state what it contains, point at the scrub log for replacements, and
    say scrubbing can miss things: they must review every file before sharing.
-7. **Similar sessions** — when asked. Turn confirmed findings into a
+7. **Similar sessions**, when asked. Turn confirmed findings into a
    signature, list candidates by mtime and size, find marker line numbers,
    dispatch `prompts/similar-session.md` per candidate in parallel, and
    append report §9.
@@ -230,8 +230,8 @@ block "$D/SKILL.md" hard-rules <<'UPSTREAM_BLOCK'
 - **Intake before analysis.** Nothing in steps 2–7 starts until your
   partner has answered. If they are away, write the questions and stop.
   A statement you reconstructed for them is not an answer. An
-  already-scoped request — one specific event, what is running now, or
-  the analysis to run — is itself the statement: answer it, then ask.
+  already-scoped request (one specific event, what is running now, or
+  the analysis to run) is itself the statement: answer it, then ask.
   A whole-session "why" is a complaint.
 UPSTREAM_BLOCK
 # SKILL.md:111-120
@@ -332,7 +332,7 @@ for key in 'sk-abcdefghijklmnop1234' 'key=sk-ant-api03-abcdefghijklmnop' '"sk-pr
   if ! grep -qE -- "$SKRE" < <(printf '%s\n' "$key"); then echo "FAIL t2: backstop sk- pattern misses '$key'"; fail=1; fi
 done
 pin "$S" 'and /Users/|/home/|[A-Z]:\\Users\\. Any hit means not CLEAN: run the loop again. A backstop, not a guarantee.'
-pin "$S" '- **Independent audit.** The auditor is a fresh-context subagent given only BUNDLE and the two lists — never the controller, a fork, or a forked-context agent, which inherit the unscrubbed originals. The scrubber must be able to write files; if it cannot, fail closed. After 3 rounds without CLEAN, stop: show the MISSED descriptions, ask your partner to classify, and send nothing off the machine.'
+pin "$S" '- **Independent audit.** The auditor is a fresh-context subagent given only BUNDLE and the two lists, never the controller, a fork, or a forked-context agent, which inherit the unscrubbed originals. The scrubber must be able to write files; if it cannot, fail closed. After 3 rounds without CLEAN, stop: show the MISSED descriptions, ask your partner to classify, and send nothing off the machine.'
 pin "$S" '- **No subagents, no export.** Where no subagent can be dispatched, analyse in-session one dimension at a time, but refuse the issue or comment draft and the bundle, and say why: the audit'"'"'s value is its independence.'
 pin "$S" '- **Refusal hand-off.** Only once a fail-closed refusal happens, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link; never offer it in advance.'
 # Fork Red Flags rows (Thought column exact).
@@ -632,7 +632,7 @@ fi
 # >>> T3 locate/workspace/beads pins
 # Locate, workspace, beads tracking, namespace (plan Task 3; spec §4.1, §4.3, §4.4, §4.7).
 # Each pinned sentence is one line in SKILL.md, so `grep -F` sees it whole.
-T3DESC='description: Use when a beads-superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn'"'"'t fire, "it took too long", "why is it so expensive", "what is it doing" — or wants to build a bug report for the beads-superpowers maintainer, for the current session or a past one identified by id or path, on any harness.'
+T3DESC='description: Use when a beads-superpowers session went wrong and your human partner wants to know why (repeated work, ignored plans, stumbles, poor results, a skill that didn'"'"'t fire, "it took too long", "why is it so expensive", "what is it doing"), or wants to build a bug report for the beads-superpowers maintainer, for the current session or a past one identified by id or path, on any harness.'
 if [ "$(sed -n 3p "$S" 2>/dev/null)" != "$T3DESC" ]; then
   echo "FAIL t3: SKILL.md:3 is not the exact fork description"; fail=1
 fi
@@ -792,7 +792,7 @@ pin "$S" "- **Chat echo.** In chat, never repeat an original sensitive value or 
 pin "$S" 'names) by report.md line and kind, for them to classify.'
 pin "$D/references/session-discovery.md" 'In chat, show each path as `~/…`, with the account segment removed.'
 pin "$S" '- **Bundle README.** Fill `templates/bundle-README.md` into `<workspace>/bundle/README.md`.'
-pin "$B" "- \`README.md\` — this file, filled in, at the bundle's root (\`<workspace>/bundle/README.md\`)."
+pin "$B" "- \`README.md\`: this file, filled in, at the bundle's root (\`<workspace>/bundle/README.md\`)."
 # <<< T9
 # >>> T12fix (user decision 2026-11-02): the template's upstream 'Record … outside the reviewed bundle' has no location; the fork puts the records in the reply so the workspace's output set stays closed (dg-canary no-extra-outputs).
 pin "$B" 'Give the privacy-audit, evidence-support and archive-delivery records in your reply to your partner, not in a file.'

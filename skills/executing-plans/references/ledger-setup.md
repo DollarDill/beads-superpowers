@@ -13,7 +13,7 @@ Spec: <spec file path or 'none reachable'>
 ## Success Criteria
 - <measurable outcome from the plan's Goal>"
 
-   # 2. Author the tasks as JSONL — one issue per line, id OMITTED (auto-assigned;
+   # 2. Author the tasks as JSONL: one issue per line, id OMITTED (auto-assigned;
    #    a supplied colliding id would overwrite that bead and reset its omitted fields).
    #    Parent each to the epic; embed the bd lint-required '## Acceptance Criteria' in
    #    'description'. Read `bd import --help` on first use; `bd export | jq -c 'select(.id=="<id>")'` round-trips
@@ -31,4 +31,4 @@ EOF
    > bd ready --parent <epic-id> --json   # → the child task ids
    > printf 'dep add <task-2-id> <task-1-id> blocks\n' | bd batch
    > ```
-   > Note: `bd batch create` does not support `--description`/`--parent`/`--acceptance` — that is why task *creation* uses `bd import`, not `bd batch`.
+   > Note: `bd batch create` does not support `--description`/`--parent`/`--acceptance`, which is why task *creation* uses `bd import`, not `bd batch`.

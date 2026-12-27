@@ -34,7 +34,7 @@ Implementer: "Got it. Implementing now..."
 [Generate review package: bash scripts/review-package PLAN_FILE BASE HEAD]
 [Dispatch single task reviewer with the brief, report file, and diff]
 Task reviewer:
-  Spec Compliance: ✅ Spec compliant - all requirements met, nothing extra
+  Spec Compliance: Spec compliant - all requirements met, nothing extra
   Strengths: Good test coverage, clean
   Issues: None
   Task quality: Approved
@@ -55,13 +55,13 @@ Implementer:
 
 [Generate review package + dispatch single task reviewer]
 Task reviewer:
-  Spec Compliance: ❌ Issues:
+  Spec Compliance: Issues found:
     - Missing: Progress reporting (spec says "report every 100 items")
     - Extra: Added --json flag (not requested)
   Issues (Important): Magic number (100)
   Task quality: Needs fixes
 
-[Fix round 1 of max 5: dispatch a FRESH implementer with the findings — never resume]
+[Fix round 1 of max 5: dispatch a FRESH implementer with the findings, never resume]
 Implementer: Removed --json flag, added progress reporting, extracted PROGRESS_INTERVAL constant
 
 [Re-generate review package + dispatch scoped re-reviewer (./re-review-prompt.md)]

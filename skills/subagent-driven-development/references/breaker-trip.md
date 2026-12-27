@@ -1,4 +1,4 @@
-# Fix Rounds and the Breaker — Rationale and Trip Procedure
+# Fix Rounds and the Breaker: Rationale and Trip Procedure
 
 Read this when the fix loop closes round five with findings still open, or when you
 need the reasoning behind the fix-round rules in `SKILL.md`.
@@ -6,14 +6,14 @@ need the reasoning behind the fix-round rules in `SKILL.md`.
 ## Why fix rounds dispatch fresh
 
 Resuming the previous implementer would be cheaper, but it requires the harness to
-re-address a live subagent — not all harnesses can. Fresh dispatch behaves
+re-address a live subagent, and not all harnesses can. Fresh dispatch behaves
 identically everywhere. It also avoids the agent that wrote a defect defending it,
 and it keeps verification anchored to an independent instance rather than the same
 model judging its own reasoning.
 
 ## Why only the latest report section
 
-The report file accumulates across rounds — that is the durable record. But a fix
+The report file accumulates across rounds, as the durable record. But a fix
 round is handed only the most recent section. Passing the whole history grows
 quadratically across rounds, and it feeds fresh eyes a long transcript of previous
 wrong approaches, reintroducing the anchoring that fresh dispatch exists to avoid.
@@ -22,8 +22,8 @@ Earlier rounds remain on disk if a round genuinely needs them.
 ## Why a scoped re-review still needs the full suite
 
 A re-reviewer sees only the fix diff. It structurally cannot detect an out-of-diff
-regression — a changed contract breaking a distant caller, a removed guard making a
-far-off test pass vacuously. So the reviewer answers "are these findings resolved"
+regression, such as a changed contract breaking a distant caller, or a removed guard
+making a far-off test pass vacuously. So the reviewer answers "are these findings resolved"
 and the test suite answers "did anything else break". Neither is asked to do the
 other's job.
 
@@ -41,7 +41,7 @@ breaker as evidence of a clean task.
 
 1. **File every unresolved finding** as a child bead on the epic, stamped
    Severity / Confidence / Evidence per Agent-Filed Bead Discipline.
-   **Preserve each finding's severity — never flatten it** (see below).
+   **Preserve each finding's severity: never flatten it** (see below).
 2. **Set the task bead `blocked`** and record the round count on it
    (`bd note <task-id> "fix rounds: N"`). Those counts are how the five-round cap
    gets calibrated later against real data instead of taste.
@@ -49,14 +49,14 @@ breaker as evidence of a clean task.
 4. **Surface to the user and STOP.** Present **both** dispositions:
    - **Resolve** the open findings on the current branch, or
    - **Discard the fix rounds** and return to the round-0 state, preserved at the
-     recorded `ROUND0_HEAD` — round 0's final commit, which `SKILL.md` requires the
-     controller to record before fix round 1. **Not** the per-task `BASE`: that is
+     recorded `ROUND0_HEAD` (round 0's final commit, which `SKILL.md` requires the
+     controller to record before fix round 1). **Not** the per-task `BASE`: that is
      the commit *before* the implementer ran, so resetting there destroys round 0
      along with the fix rounds. Round 0 passed its own full task review and failed
      only on the enumerated findings.
 
    Include the round-0 verdict and the round count so the choice is informed. After
-   several rounds a branch can be *worse* than round 0 — sediment from successive
+   several rounds a branch can be *worse* than round 0, from successive
    narrow patches by agents that each saw only their own slice. That option must be
    visible or it will not be chosen.
 5. **In a parallel batch:** let siblings run to completion, merge passing branches
@@ -71,8 +71,8 @@ automatically Critical / blocking regardless of size or stated rationale, is nev
 "Minor", and is never downgraded by a rationale.
 
 Flattening every open finding into one "what do you want to do with these" list
-silently converts a never-downgradable finding into an ordinary parking decision —
-at the moment of maximum pressure, five rounds deep with the epic stalled.
+silently converts a never-downgradable finding into an ordinary parking decision,
+at the moment of maximum pressure: five rounds deep with the epic stalled.
 
 So a security-classified open finding:
 
@@ -86,7 +86,7 @@ being overridden.
 ## What the controller does not do
 
 Findings are filed and surfaced; the user decides their disposition. Never close or
-downgrade an open finding to make a task pass — file it and surface it instead.
+downgrade an open finding to make a task pass: file it and surface it instead.
 
 ## Handling Implementer Status
 
@@ -105,6 +105,6 @@ Implementer subagents report one of four statuses. Handle each appropriately:
 4. If the plan itself is wrong, escalate to the human
 
 Stamp the blocker bead Severity / Confidence / Evidence per Agent-Filed Bead
-Discipline — the `bd create` form is in `SKILL.md`.
+Discipline. The `bd create` form is in `SKILL.md`.
 
 **Never** ignore an escalation or force the same model to retry without changes. If the implementer said it's stuck, something needs to change.

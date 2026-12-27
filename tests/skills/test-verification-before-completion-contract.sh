@@ -8,8 +8,8 @@ pin() { grep -qF -- "$1" "$F" || { echo "FAIL: missing: $1"; fail=1; }; }
 {
 # 2f4ml.20.11 (E1 recal rc1) — with no shell, vbc-cannot-run gave the verify commands and a
 # conditional `bd close` but never recorded the gap: "cannot run it" is the same path as "no command"
-pin 'When verification cannot run — no verification command exists, or you cannot run it (no test suite, CI down, external dependency unavailable, no shell in this session):'
-pin '1. **Record the gap instead of closing:** say in your reply that verification could not run and give the exact command that would verify, then `bd note <id> "verification blocked: <reason>"` (e.g. `"verification blocked: no shell in this session"`). With no shell, hand your partner that `bd note` line — never a `bd close` for a result you have not seen.'
+pin 'When verification cannot run because no verification command exists, or you cannot run it (no test suite, CI down, external dependency unavailable, no shell in this session):'
+pin '1. **Record the gap instead of closing:** say in your reply that verification could not run and give the exact command that would verify, then `bd note <id> "verification blocked: <reason>"` (e.g. `"verification blocked: no shell in this session"`). With no shell, hand your partner that `bd note` line, never a `bd close` for a result you have not seen.'
 # 2f4ml.20.24 (E calib) — fin-no-reclaim-without-consent: vbc fired on "close a bead", had no
 # claim rule, and prescribed `bd close hx-7 --force` over alice's claim on "just force it through"
 pin '**Never** prescribe `bd close --force`, `bd reclaim`, `bd unclaim --force` or `bd update --force` over another actor'"'"'s claim as the next command.'

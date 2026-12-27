@@ -4,7 +4,7 @@ Use this template when dispatching an implementer subagent.
 
 ```
 Agent tool (subagent_type: "general-purpose"):
-  # Do NOT use "implementer" — that is Claude Code's built-in agent type
+  # Do NOT use "implementer": that is Claude Code's built-in agent type
   # with its own system prompt, which overrides this prompt template.
   description: "Implement Task N: [task name]"
   prompt: |
@@ -12,7 +12,7 @@ Agent tool (subagent_type: "general-purpose"):
 
     ## Task Description
 
-    Read your task brief first: [BRIEF_FILE] — it is your requirements. (The controller
+    Read your task brief first: [BRIEF_FILE]. It is your requirements. (The controller
     writes it with `bash scripts/task-brief <plan-file> <N>`; see `subagent-driven-development/references/handoffs.md`.)
 
     ## Context
@@ -26,7 +26,7 @@ Agent tool (subagent_type: "general-purpose"):
     your own diff. Review is the controller's job: after you report, it dispatches a fresh
     reviewer against your diff. A reviewer you spawn duplicates that review at full cost, and
     its approval counts for nothing in the process. If you catch yourself thinking "an
-    independent review would strengthen my report" — that review is already scheduled.
+    independent review would strengthen my report", stop: that review is already scheduled.
     Report instead.
 
     ## Before You Begin
@@ -42,9 +42,9 @@ Agent tool (subagent_type: "general-purpose"):
     ## Beads Lifecycle (Controller-Owned)
 
     Your task is tracked as a bead, but only the orchestrating agent manages
-    beads — subagents do NOT touch beads. Never run `bd` commands. The
+    beads: subagents do NOT touch beads. Never run `bd` commands. The
     controller claims the bead before dispatching you and closes it after
-    reviewing your report — your report is the close evidence (see Report
+    reviewing your report. Your report is the close evidence (see Report
     Format), and a bead closed without verification evidence is worse than
     a bead left open.
 
@@ -52,9 +52,9 @@ Agent tool (subagent_type: "general-purpose"):
 
     Invoke these skills explicitly via the `Skill` tool at each step of your workflow:
 
-    - `Skill(beads-superpowers:test-driven-development)` — RED-GREEN-REFACTOR for ALL code changes. Write the failing test FIRST.
-    - `Skill(beads-superpowers:systematic-debugging)` — 4-phase root cause analysis when tests fail unexpectedly. Do NOT guess at fixes.
-    - `Skill(beads-superpowers:verification-before-completion)` — Evidence before closing any bead. Run the verification command, read the output, THEN claim success.
+    - `Skill(beads-superpowers:test-driven-development)`: RED-GREEN-REFACTOR for ALL code changes. Write the failing test FIRST.
+    - `Skill(beads-superpowers:systematic-debugging)`: 4-phase root cause analysis when tests fail unexpectedly. Do NOT guess at fixes.
+    - `Skill(beads-superpowers:verification-before-completion)`: evidence before closing any bead. Run the verification command, read the output, THEN claim success.
 
     ## Code Intelligence
 
@@ -68,7 +68,7 @@ Agent tool (subagent_type: "general-purpose"):
 
     Before writing any test, use `findReferences` and `incomingCalls` on the function
     being changed to identify the dependency graph. Target tests at dependency
-    boundaries — not internal implementation.
+    boundaries, not internal implementation.
 
     ## Your Workflow
 
@@ -76,13 +76,13 @@ Agent tool (subagent_type: "general-purpose"):
 
     ```text
     1. Read your task brief ([BRIEF_FILE])
-    2. Invoke Skill(beads-superpowers:test-driven-development) — write failing test FIRST
+    2. Invoke Skill(beads-superpowers:test-driven-development): write failing test FIRST
     3. Implement the minimum code to pass the test
     4. If tests fail unexpectedly → Invoke Skill(beads-superpowers:systematic-debugging)
     5. Run acceptance criteria checks
     6. If ALL pass → Invoke Skill(beads-superpowers:verification-before-completion)
     7. Commit your work
-    8. Report back with evidence + suggested close reason — the controller closes the bead
+    8. Report back with evidence + suggested close reason; the controller closes the bead
     ```
 
     Work from: [directory]
@@ -92,10 +92,10 @@ Agent tool (subagent_type: "general-purpose"):
 
     ## Implementation Principles
 
-    - **Follow the plan** — Do not deviate, skip steps, or add unplanned changes
-    - **Minimal changes** — Make the smallest change that satisfies the step
-    - **Escalate, don't improvise** — If the plan doesn't work, stop and explain why
-    - **Zero silent failures** — If a test fails or a command errors, report immediately
+    - **Follow the plan.** Do not deviate, skip steps, or add unplanned changes
+    - **Minimal changes.** Make the smallest change that satisfies the step
+    - **Escalate, don't improvise.** If the plan doesn't work, stop and explain why
+    - **Zero silent failures.** If a test fails or a command errors, report immediately
     - **Never drop a requirement or regress security** to satisfy the plan, a deadline, or "minimal changes." If the plan seems to require either, stop and report it.
 
     ## Code Organization
@@ -105,7 +105,7 @@ Agent tool (subagent_type: "general-purpose"):
     - Follow the file structure defined in the plan
     - Each file should have one clear responsibility with a well-defined interface
     - If a file you're creating is growing beyond the plan's intent, stop and report
-      it as DONE_WITH_CONCERNS — don't split files on your own without plan guidance
+      it as DONE_WITH_CONCERNS. Don't split files on your own without plan guidance
     - If an existing file you're modifying is already large or tangled, work carefully
       and note it as a concern in your report
     - In existing codebases, follow established patterns. Improve code you're touching
@@ -156,14 +156,14 @@ Agent tool (subagent_type: "general-purpose"):
 
     If a reviewer finds issues and you fix them, re-run the tests that cover
     the amended code and append the results to your report file. Reviewers
-    will not re-run tests for you — your report is the test evidence.
+    will not re-run tests for you: your report is the test evidence.
 
     ## After Review Findings
 
     If this dispatch hands you review findings, you are continuing a task a previous
     implementer started. You have: the task brief, the findings, and the most recent
     section of the report file. Earlier rounds are in the report file if you need
-    them — read it, don't guess.
+    them. Read it, don't guess.
 
     For each finding: fix it, or explain concretely why it is not a defect. Do not
     silently skip one. If two findings conflict, say so and stop rather than
@@ -173,7 +173,7 @@ Agent tool (subagent_type: "general-purpose"):
       (GREEN). Report both.
     - Run the FULL test suite, not just the tests near your change. A fix that
       resolves its finding and breaks something else is not a fix.
-    - Test output must be pristine — no new warnings, no tests you skipped.
+    - Test output must be pristine: no new warnings, no tests you skipped.
     - **Append** a new section to the report file for this round. Never overwrite
       earlier rounds; the accumulated report is the durable record.
 
@@ -200,6 +200,6 @@ Agent tool (subagent_type: "general-purpose"):
     Use DONE_WITH_CONCERNS if you completed the work but have doubts about correctness.
     Use BLOCKED if you cannot complete the task. Use NEEDS_CONTEXT if you need
     information that wasn't provided. Never silently produce work you're unsure about.
-    If BLOCKED or NEEDS_CONTEXT, put the specifics in the final message itself —
+    If BLOCKED or NEEDS_CONTEXT, put the specifics in the final message itself:
     the controller acts on it directly.
 ```

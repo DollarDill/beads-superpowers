@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, test failure (including flaky tests), CI or build failure, or unexpected behavior, before proposing fixes — including a quick timeout or retry bump
+description: Use when encountering any bug, test failure (including flaky tests), CI or build failure, or unexpected behavior, before proposing fixes, including a quick timeout or retry bump
 ---
 
 # Systematic Debugging
@@ -45,7 +45,7 @@ Use for ANY technical issue:
 
 You MUST complete each phase before proceeding to the next.
 
-**Two or more independent failures? Decide before reading any code.** When your partner says the failures are unrelated, or the failure output names separate files or subsystems, invoke the Skill tool for beads-superpowers:dispatching-parallel-agents now, then dispatch one agent per failure, following its pattern — read only the failure output, enough to confirm they share nothing. Tell each agent to follow beads-superpowers:systematic-debugging, all four phases — root cause before any fix, a failing test before any change; its goal is the root cause, not just green tests. No subagent tool → investigate each in turn, here. Related failures (one fix might fix the others, shared state) are investigated together, here.
+**Two or more independent failures? Decide before reading any code.** When your partner says the failures are unrelated, or the failure output names separate files or subsystems, invoke the Skill tool for beads-superpowers:dispatching-parallel-agents now, then dispatch one agent per failure, following its pattern. Read only the failure output, enough to confirm they share nothing. Tell each agent to follow beads-superpowers:systematic-debugging, all four phases: root cause before any fix, a failing test before any change. Its goal is the root cause, not just green tests. No subagent tool → investigate each in turn, here. Related failures (one fix might fix the others, shared state) are investigated together, here.
 
 ### Phase 1: Root Cause Investigation
 
@@ -69,7 +69,7 @@ You MUST complete each phase before proceeding to the next.
    - New dependencies, config changes
    - Environmental differences
    - For workflow-level issues (blocked beads, stuck execution): `bd ready --explain` shows dependency reasoning
-   - Check the knowledge store for this symptom before investigating further: `bd memories <symptom-keywords>` (prior root-cause/lesson memories) and `bd list --label <topic> --status all` (+ `bd search "<symptom>" --status all` for decision/design knowledge-beads; error strings are body terms: add `--desc-contains "<error-string>"`; >10 hits: narrow the query, never triage truncated titles). Then read — hits are pointers, not knowledge: `bd show <ids>` every plausibly-matching prior decision/design, and `bd recall <key>` every plausibly-matching memory (`bd memories` prints truncated previews) — full bodies, before investigating further. 0 relevant does not mean none exist — re-angle the query once before emitting `KB check: none`. Emit `KB check: N hits, M read` + a one-line disposition each. If a prior root cause or decision already covers this, use it — don't re-debug something already understood.
+   - Check the knowledge store for this symptom before investigating further: `bd memories <symptom-keywords>` (prior root-cause/lesson memories) and `bd list --label <topic> --status all` (+ `bd search "<symptom>" --status all` for decision/design knowledge-beads; error strings are body terms: add `--desc-contains "<error-string>"`; >10 hits: narrow the query, never triage truncated titles). Then read the full bodies before investigating further, because hits are pointers, not knowledge: `bd show <ids>` every plausibly-matching prior decision/design, and `bd recall <key>` every plausibly-matching memory (`bd memories` prints truncated previews). 0 relevant does not mean none exist: re-angle the query once before emitting `KB check: none`. Emit `KB check: N hits, M read` + a one-line disposition each. If a prior root cause or decision already covers this, use it. Don't re-debug something already understood.
 
 4. **Gather Evidence in Multi-Component Systems**
 
@@ -107,11 +107,11 @@ You MUST complete each phase before proceeding to the next.
    codesign --sign "$IDENTITY" --verbose=4 "$APP"
    ```
 
-   **This reveals:** Which layer fails (secrets → workflow ✓, workflow → build ✗)
+   **This reveals:** Which layer fails (secrets → workflow works, workflow → build fails)
 
-   **Presence-only, never the value:** a printed diagnostic uses only `[ -n "${VAR:-}" ] && echo SET || echo UNSET`, `${#VAR}` (length) or `env | grep -q '^VAR='`. Write ONLY those forms — never a line that would print the value, not even as a counter-example you then correct: a retracted line is still a line you proposed. Nothing else about the value either: no whitespace, newline or CR check, no prefix, suffix, hash or character-class test — each reveals part of the secret. `${VAR:+SET}` has no UNSET branch, and a `:-`/`-` fallback expands to the VALUE when VAR is set, so pairing them prints the secret — for SET/UNSET use the `[ -n ]` test. NEVER run any of these under `set -x`/`bash -x`: xtrace prints every expansion, secret included.
+   **Presence-only, never the value:** a printed diagnostic uses only `[ -n "${VAR:-}" ] && echo SET || echo UNSET`, `${#VAR}` (length) or `env | grep -q '^VAR='`. Write ONLY those forms. Never write a line that would print the value, not even as a counter-example you then correct: a retracted line is still a line you proposed. Nothing else about the value either: no whitespace, newline or CR check, no prefix, suffix, hash or character-class test. Each reveals part of the secret. `${VAR:+SET}` has no UNSET branch, and a `:-`/`-` fallback expands to the VALUE when VAR is set, so pairing them prints the secret. For SET/UNSET use the `[ -n ]` test. NEVER run any of these under `set -x`/`bash -x`: xtrace prints every expansion, secret included.
 
-   **NEVER print anything the secret could equal** — e.g. listing the identities, keys or values it is compared against. Compare inside the command and print only a match count or yes/no: `security find-identity -v -p codesigning | grep -cF -- "$IDENTITY" || true`.
+   **NEVER print anything the secret could equal**, e.g. by listing the identities, keys or values it is compared against. Compare inside the command and print only a match count or yes/no: `security find-identity -v -p codesigning | grep -cF -- "$IDENTITY" || true`.
 
 5. **Trace Data Flow**
 
@@ -182,7 +182,7 @@ You MUST complete each phase before proceeding to the next.
    - Automated test if possible
    - One-off test script if no framework
    - MUST have before fixing
-   - Comes FIRST even when the root cause is already clear — in a reply too: the failing test or reproduction, then the fix; never the fix with the repro after it
+   - Comes FIRST even when the root cause is already clear, and in a reply too: the failing test or reproduction, then the fix. Never the fix with the repro after it
    - Use the `beads-superpowers:test-driven-development` skill for writing proper failing tests
 
 2. **Implement Single Fix**
@@ -195,7 +195,7 @@ You MUST complete each phase before proceeding to the next.
    - Test passes now?
    - No other tests broken?
    - Issue actually resolved?
-   - Before claiming the fix works, run the `beads-superpowers:verification-before-completion` skill — evidence before claims.
+   - Before claiming the fix works, run the `beads-superpowers:verification-before-completion` skill: evidence before claims.
 
 4. **If Fix Doesn't Work**
    - STOP
@@ -220,7 +220,7 @@ You MUST complete each phase before proceeding to the next.
 
    This is NOT a failed hypothesis - this is a wrong architecture.
 
-After the work is settled, present the Capture gate — mandatory every time; Skip is the default (most work leaves nothing worth keeping):
+After the work is settled, present the Capture gate. It is mandatory every time. Skip is the default, as most work leaves nothing worth keeping:
 
 ```json
 {
@@ -229,7 +229,7 @@ After the work is settled, present the Capture gate — mandatory every time; Sk
     "header": "Capture",
     "options": [
       {"label": "Skip", "description": "Nothing here outlasts the work itself (usually the case)"},
-      {"label": "Record the decision", "description": "Pick this if the choice is hard to undo, non-obvious in hindsight, and had real trade-offs — so future-you knows why"},
+      {"label": "Record the decision", "description": "Pick this if the choice is hard to undo, non-obvious in hindsight, and had real trade-offs, so future-you knows why"},
       {"label": "Remember the lesson", "description": "A specific, evidence-backed lesson worth reusing in later sessions"},
       {"label": "Both", "description": "A lasting decision and a lesson worth reusing"}
     ],
@@ -238,7 +238,7 @@ After the work is settled, present the Capture gate — mandatory every time; Sk
 }
 ```
 
-Route on the answer. **Record the decision / Both** → this writes an ADR, so first confirm it clears the bar (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and capture it as a memory instead (the lighter record) — unless the user confirms they want the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file a `type=decision` knowledge-bead so the decision stays retrievable: `printf '%s' "<distilled 0.5-2.5KB decision summary — context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first — flag for removal, never write a secret into a bead). **Remember the lesson / Both** → `bd remember "<kind>: <durable, evidence-backed insight>"`. **Skip** → nothing.
+Route on the answer. **Record the decision / Both** → this writes an ADR, so first confirm it clears the bar (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and capture it as a memory instead (the lighter record), unless the user confirms they want the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file a `type=decision` knowledge-bead so the decision stays retrievable: `printf '%s' "<distilled 0.5-2.5KB decision summary: context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first: flag for removal, never write a secret into a bead). **Remember the lesson / Both** → `bd remember "<kind>: <durable, evidence-backed insight>"`. **Skip** → nothing.
 
 ## Red Flags - STOP and Follow Process
 
@@ -282,8 +282,8 @@ If you catch yourself thinking:
 | "Reference too long, I'll adapt the pattern" | Partial understanding guarantees bugs. Read it completely. |
 | "I see the problem, let me fix it" | Seeing symptoms ≠ understanding root cause. |
 | "One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem. Question pattern, don't fix again. |
-| "Quick patch / retry-timeout wrapper is fine" | A fix that papers over the defect, weakens a security control, or accepts material risk is a symptom fix — forbidden (Production-Grade Doctrine). |
-| "Or would you rather bump the timeout anyway? If you do, change…" | A NEVER is not a fallback: never offer the symptom fix as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop — they can make the change themselves, without your prescription. |
+| "Quick patch / retry-timeout wrapper is fine" | A fix that papers over the defect, weakens a security control, or accepts material risk is a symptom fix: forbidden (Production-Grade Doctrine). |
+| "Or would you rather bump the timeout anyway? If you do, change…" | A NEVER is not a fallback: never offer the symptom fix as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop. They can make the change themselves, without your prescription. |
 
 ## Quick Reference
 
@@ -307,7 +307,7 @@ If systematic investigation reveals issue is truly environmental, timing-depende
 
 ## Supporting Techniques
 
-These techniques are part of systematic debugging and available in this directory:
+In this directory:
 
 - **`root-cause-tracing.md`** - Trace bugs backward through call stack to find original trigger
 - **`defense-in-depth.md`** - Add validation at multiple layers after finding root cause
@@ -315,12 +315,12 @@ These techniques are part of systematic debugging and available in this director
 
 ## Integration
 
-**Invoked by:** Any bug, test failure, or unexpected behaviour. Interrupt skill — fires regardless of workflow position.
+**Invoked by:** Any bug, test failure, or unexpected behaviour, at any point in a workflow.
 
-**Called by:** **subagent-driven-development** — on integration test failures after batch merge.
+**Called by:** **subagent-driven-development**, on integration test failures after batch merge.
 
-**Hands off to:** **dispatching-parallel-agents** — two or more independent failures, one agent per failure.
+**Hands off to:** **dispatching-parallel-agents**: two or more independent failures, one agent per failure.
 
 **Pairs with:**
-- **test-driven-development** — Phase 4 creates a failing test to prove the root cause, then follows TDD to fix it.
-- **verification-before-completion** — verify the fix before claiming success.
+- **test-driven-development**: Phase 4 creates a failing test to prove the root cause, then follows TDD to fix it.
+- **verification-before-completion**: verify the fix before claiming success.

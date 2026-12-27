@@ -46,7 +46,7 @@ add_entry() {
     printf 'filler %s\n' "$i" >> "$f"
     i=$((i + 1))
   done
-  printf '%s\n' "" "**Read \`references/${name}.md\` (in this skill's directory) before testing the thing** — ${gist}" >> "$FIX/$WD/SKILL.md"
+  printf '%s\n' "" "**Read \`references/${name}.md\` (in this skill's directory) before testing the thing**: ${gist}" >> "$FIX/$WD/SKILL.md"
   printf '%s.md\n' "$name" >> "$FIX/$REG/${WD#skills/}.txt"
 }
 

@@ -137,7 +137,7 @@ for skill in "${SKILLS[@]}"; do
       continue
     fi
     esc="${f//./\\.}"
-    if ! grep -qE "^[[:space:]]*(([-*+]|[0-9]+[.)])[[:space:]]+)?\*\*Read \`references/$esc\` \(in this skill's directory\) before .+\*\* — [^[:space:]].{8,}\\.[[:space:]]*\$" < <(printf '%s\n' "$unfenced"); then
+    if ! grep -qE "^[[:space:]]*(([-*+]|[0-9]+[.)])[[:space:]]+)?\*\*Read \`references/$esc\` \(in this skill's directory\) before .+\*\*: [^[:space:]].{8,}\\.[[:space:]]*\$" < <(printf '%s\n' "$unfenced"); then
       fail C5 "no pointer line with a gist for references/$f"
     fi
     body="$(tr -d '\r' < "$file")"

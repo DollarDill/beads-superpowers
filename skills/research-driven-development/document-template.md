@@ -17,13 +17,13 @@ Filled in by the dispatching agent at Step 5.
 
 ### [Finding 1: Title]
 
-> **Confidence:** high / medium / low — [one-line rationale]
+> **Confidence:** high / medium / low, because [one-line rationale]
 
-[Details with specific facts, numbers, commands. Tag each load-bearing claim with its source, e.g. `[S1]`. Be concrete — no vague claims.]
+[Details with specific facts, numbers, commands. Tag each load-bearing claim with its source, e.g. `[S1]`. Be concrete, with no vague claims.]
 
 ### [Finding 2: Title]
 
-> **Confidence:** high / medium / low — [rationale]
+> **Confidence:** high / medium / low, because [rationale]
 
 [Details]
 
@@ -37,7 +37,7 @@ Filled in by the dispatching agent at Step 5.
 
 ## Disagreements
 
-[Optional — omit if none. When sources conflict on a load-bearing point: both positions, who holds each, and our verdict + why.]
+[Optional: omit if none. When sources conflict on a load-bearing point: both positions, who holds each, and our verdict + why.]
 
 ## Codebase Context
 
@@ -51,7 +51,7 @@ Filled in by the dispatching agent at Step 5.
 
 [If research reveals follow-up work, list as bd create commands]
 
-- `bd create "Title" -t <type> -p <priority> --notes "Severity:/Confidence:/Evidence:"` — [Why]
+- `bd create "Title" -t <type> -p <priority> --notes "Severity:/Confidence:/Evidence:"`: [Why]
 
 ## Open Questions
 
@@ -59,10 +59,10 @@ Filled in by the dispatching agent at Step 5.
 
 ## Refuted / Discarded Claims
 
-[Optional — omit if none. Claims checked and dropped/downgraded during verification, with why. Surfaced for transparency.]
+[Optional: omit if none. Claims checked and dropped/downgraded during verification, with why. Surfaced for transparency.]
 
 ## Sources
 
-- [Source Title](URL) — Primary/Official | Secondary | Community — [date] — [what was extracted]
-- [Source Title](URL) — Primary/Official | Secondary | Community — [date] — [what was extracted]
+- [Source Title](URL): Primary/Official | Secondary | Community; [date]; [what was extracted]
+- [Source Title](URL): Primary/Official | Secondary | Community; [date]; [what was extracted]
 ```

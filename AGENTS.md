@@ -53,8 +53,9 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 4. Keep the Iron Laws, the Red Flags and the tables of excuses. You can merge the corrections, but keep each excuse word for word: the agent recognizes its own phrase.
 5. Keep `SKILL.md` under 19,000 bytes. At 20,000, an agent loses the end of it when its session is compacted.
 6. Some lines must stay the same in several skills. `scripts/check-convention-sync.sh` names them.
-7. Refer to another skill as `beads-superpowers:<skill>`.
-8. Add or update its evals, then run `just guards` and `just contracts`.
+7. Write plain text: no em dash and no emoji. `scripts/check-plain-characters.sh` finds them.
+8. Refer to another skill as `beads-superpowers:<skill>`.
+9. Add or update its evals, then run `just guards` and `just contracts`.
 
 To remove a skill, delete its whole folder, with the files that git ignores.
 

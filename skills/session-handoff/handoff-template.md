@@ -1,4 +1,4 @@
-# Session Handoff — <YYYY-MM-DD> — <topic>
+# Session Handoff: <YYYY-MM-DD>, <topic>
 
 > **Read this FIRST on resume.** The session hook already injected beads context automatically;
 > if no `<beads-context>` block is visible, run `bd prime`. This file + the continuation
@@ -15,10 +15,10 @@
 - Dead-ends already ruled out: <so the next session doesn't repeat them>
 
 ## What Shipped This Session
-- <commit sha> — <subject> (<bead id>). Reference by path; don't paste diffs.
+- <commit sha>: <subject> (<bead id>). Reference by path; don't paste diffs.
 
 ## Architectural Decisions
-- <ADR path> — <one-line rationale>.
+- <ADR path>: <one-line rationale>.
 
 ## Key File Paths
 | Artifact | Path |
@@ -37,4 +37,4 @@
 - <skill the next session should invoke and why>.
 
 ## Continuation Memory
-- `continuation-<date>-<topic>` — one-line pointer (written via `bd remember`).
+- `continuation-<date>-<topic>`: one-line pointer (written via `bd remember`).

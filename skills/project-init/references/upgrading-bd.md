@@ -1,8 +1,7 @@
 # project-init: Upgrading bd to 1.4.0
 
-Procedure moved out of `skills/project-init/SKILL.md`, which keeps the bright lines inline: the
-schema migration is the user's decision, the user types the migrate command themselves, and
-v1.2.0/v1.2.1 are never installed. Upstream notes: <https://github.com/gastownhall/beads/releases/tag/v1.4.0>.
+The bright lines in `SKILL.md` hold throughout: the schema migration is the user's decision, the user
+types the migrate command themselves, and v1.2.0/v1.2.1 are never installed. Upstream notes: <https://github.com/gastownhall/beads/releases/tag/v1.4.0>.
 
 ## Before installing
 
@@ -17,11 +16,22 @@ v1.2.0/v1.2.1 are never installed. Upstream notes: <https://github.com/gastownha
   an unmigrated store; the fallback is a raw copy of `.beads/` into `~/.beads-recovery/` while
   nothing writes to it. Keep backups until the user confirms they can go.
 - Unset `BD_ALLOW_MIGRATE` and `BD_ALLOW_REMOTE_MIGRATE`; finish `bd dolt push` / `bd dolt pull`.
-- **Remote-backed stores:** exactly one clone migrates and runs `bd dolt push`. Every other clone
-  runs `bd dolt pull` with its old bd before installing 1.4.0; otherwise, after the migrated store
-  is pushed, it moves its local `.beads/` aside first (a raw copy, since `bd export` refuses an
-  unmigrated store) and re-bootstraps from the remote: project-init's Path F.
+- **Remote-backed stores:** exactly one clone migrates and runs `bd dolt push`. Before that, every other
+  clone runs `bd dolt push` with its old bd, so that no work is lost, and the migrating clone pulls it.
   Upgrade every bd that uses the store together (`which -a bd` finds strays).
+
+  A `bd dolt pull` with the old bd does not prepare a clone: bd 1.4.0 still refuses it, and `bd bootstrap`
+  says there is nothing to do. So after the migrated store is pushed, each other clone installs 1.4.0 and
+  takes a new copy. It moves its local `.beads/` aside first (a raw copy, since `bd export` refuses an
+  unmigrated store):
+
+  ```bash
+  install -d -m 700 ~/.beads-recovery
+  mv .beads ~/.beads-recovery/"$(basename "$PWD")-old-$(date +%Y%m%d-%H%M%S)"
+  git restore .beads     # the committed config, which holds the remote's address
+  git pull
+  bd bootstrap
+  ```
 
 ## The migration (the user's command)
 

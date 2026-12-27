@@ -1,4 +1,4 @@
-# Rulings and Escalation — the full boundary
+# Rulings and Escalation: the full boundary
 
 Open this when a conflict, ambiguity, or plan defect surfaces and you need to decide whether it is
 yours to rule on.
@@ -19,7 +19,7 @@ Record each in the ledger, then carry it into the next dispatch:
 - anything security-sensitive
 - destructive or irreversible operations
 - side effects outside the worktree (a merge, a push to a shared branch, a publish)
-- **load-bearing breaker findings** — a finding that reveals a plan defect is by definition not
+- **load-bearing breaker findings**: a finding that reveals a plan defect is by definition not
   spec-settled
 - a plan so broken that every path forward is a guess
 

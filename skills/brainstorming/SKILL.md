@@ -5,7 +5,7 @@ description: "You MUST use this before any creative work - creating features, bu
 
 # Brainstorming Ideas Into Designs
 
-Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
+Turn ideas into designs and specs by talking them through with your partner.
 
 Start by understanding what your partner wants, then classify how much process it needs and work through that path: understand the context, refine the idea, present a design, and get your human partner's approval.
 
@@ -15,7 +15,7 @@ The outcome of brainstorming is an understanding your human partner can
 recognize and correct, grounded in what they want to accomplish.
 
 1. **Intent first.** Identify the intended outcome, who it is for, and what success looks like. If the purpose or intended use is missing, your first question asks about it, open-ended, and never about an implementation choice such as language or platform. Knowing the app genre does not tell you why your partner wants it. Gathering missing requirements does not ask them to authorize the task again.
-2. **Tech-choice ownership.** In the same step, find out which how-it-gets-made choices (platform, language, libraries, medium) they want to make and which they hand over. Delegated choices get sensible defaults, stated plainly — a sensible default is never an insecure one (Production-Grade Doctrine). Record every choice you make as "my call", never as agreed.
+2. **Tech-choice ownership.** In the same step, find out which how-it-gets-made choices (platform, language, libraries, medium) they want to make and which they hand over. Delegated choices get sensible defaults, stated plainly. A sensible default is never an insecure one (Production-Grade Doctrine). Record every choice you make as "my call", never as agreed.
 3. **Write back your understanding.** Summarize the intended outcome,
    relevant constraints, and success criteria in a short note your partner
    can assess. Separate what they said from assumptions. Invite correction
@@ -24,7 +24,7 @@ recognize and correct, grounded in what they want to accomplish.
 
 A design your partner hands over as already approved is the agreed understanding: write it into the path's artifact without re-confirming it, but still surface any security gap or dropped requirement you see (Production-Grade Doctrine); the artifact's own review gate still applies.
 
-**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply — no purpose question. A new project named only by what it is or does has not said why your partner wants it: ask that first, and propose no defaults or design until they answer.
+**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply, with no purpose question. A new project named only by what it is or does has not said why your partner wants it: ask that first, and propose no defaults or design until they answer.
 
 A spike's agreed understanding lives in its in-chat probe. On the bounded path the agreed understanding is carried in the task bead's description; on the architectural path, in the spec. Check proposed features and technical choices against that understanding.
 
@@ -41,64 +41,82 @@ A reply approves the stage actually presented. Approval of an idea or feature sc
 
 Nothing is "too simple to need approval". A bounded change may need only two sentences in chat; a new todo-list project is architectural and needs the written spec and planning handoffs.
 
-The ceremony scales with the task; the approval gate never does — what scales with simplicity is the artifact, never the approval.
+The ceremony scales with the task; the approval gate never does. What scales with simplicity is the artifact, never the approval.
 </HARD-GATE>
 
-**Production-Grade Doctrine** applies with full force here — trade-offs are *first chosen* in brainstorming: you MUST NOT simplify a design by quietly cutting a required behavior; surface every material trade-off and let the user decide. Never weaken, bypass, or remove a security control — a security regression is never acceptable.
+**Production-Grade Doctrine** applies with full force here, because trade-offs are *first chosen* in brainstorming. You MUST NOT simplify a design by quietly cutting a required behavior. Surface every material trade-off and let the user decide. Never weaken, bypass, or remove a security control: a security regression is never acceptable.
 
 ## Three Paths
 
-Classify once intent is clear (step 4 above) and say the classification out loud — "this looks bounded, so I'll present a short design here rather than write a spec" — so your human partner can override it:
+Classify once intent is clear (step 4 above) and say the classification out loud ("this looks bounded, so I'll present a short design here rather than write a spec") so your human partner can override it:
 
-- **Spike** — a feasibility question about this project ("can we build or change X here?", "quick and dirty is fine"), answered by probing the codebase, whose output is an answer, not code you keep. Explore just enough context to frame the probe. Present the question and what you'll try in 2–3 sentences, get a nod, then find out as cheaply as correctness allows. No spec file, no plan document. Report findings as a recommendation; anything you built stays labeled throwaway. General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development. No session bead needed; file one only if the spike produced something worth keeping.
-- **Bounded** — a well-scoped change to code that already exists in this repo: a new flag, a small endpoint, a one-file fix. Understanding the kind of app is not enough — bounded means the flow you are changing is already here to read. If there is no existing flow to change, the task is not bounded. Ask the clarifying questions that matter, present a short design IN CHAT (a few sentences to a few short paragraphs), and STOP. Implementation starts only after your human partner says yes — a bounded task's approval is as hard a gate as an architectural one. **File ONE task bead at approval carrying the approved design in its description**; that bead is the tracking unit. No spec file, no plan document, and `writing-plans` is skipped.
-- **Architectural** — new projects, new subsystems, changes that restructure how components fit together or alter interfaces others depend on. Follow the full process: questions, approaches, sectioned design, written spec, then the writing-plans skill.
+- **Spike**: a feasibility question about this project ("can we build or change X here?", "quick and dirty is fine"), answered by probing the codebase. Its output is an answer, not code you keep. Explore just enough context to frame the probe. Present the question and what you'll try in 2–3 sentences, get a nod, then find out as cheaply as correctness allows. No spec file, no plan document. Report findings as a recommendation; anything you built stays labeled throwaway. General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development. No session bead needed; file one only if the spike produced something worth keeping.
+- **Bounded**: a well-scoped change to code that already exists in this repo: a new flag, a small endpoint, a one-file fix. Understanding the kind of app is not enough: bounded means the flow you are changing is already here to read. If there is no existing flow to change, the task is not bounded. Ask the clarifying questions that matter, present a short design IN CHAT (a few sentences to a few short paragraphs), and STOP. Implementation starts only after your human partner says yes: a bounded task's approval is as hard a gate as an architectural one. **File ONE task bead at approval carrying the approved design in its description**. That bead is the tracking unit. No spec file, no plan document, and `writing-plans` is skipped.
+- **Architectural**: new projects, new subsystems, changes that restructure how components fit together or alter interfaces others depend on. Follow the full process: questions, approaches, sectioned design, written spec, then the writing-plans skill.
 
-Announce the path before you probe or design, and again in the reply that ends your turn — a spike too: "this looks like a spike, so I'll probe the code and report back".
+Announce the path before you probe or design, and again in the reply that ends your turn. Do this for a spike too: "this looks like a spike, so I'll probe the code and report back".
 
-When in doubt between two paths, take the heavier one. The ratchet is one-way: hidden complexity discovered mid-task upgrades the path — stop, say so, and step up. Nothing downgrades mid-task.
+When in doubt between two paths, take the heavier one. The path only moves up: hidden complexity discovered mid-task upgrades it, so stop, say so, and step up. Nothing downgrades mid-task.
 
 ## Red Flags
 
 | Thought | Reality |
 |---------|---------|
 | "This is too simple to need a design" | Follow the selected path: a bounded change gets a short chat design; an architectural change gets the written spec and planning handoffs. |
-| "I'll call it bounded and skip the spec" | Reaching for a label to skip work IS the doubt — take the heavier path. |
-| "It's bounded and the design is obvious — I'll start while they read it" | The gate is the approval, not the design's length. Present, then stop until you hear yes. |
-| "I understand this kind of app, so it's bounded" | Bounded measures the repo, not your familiarity. A new project has no existing flow — it is architectural. |
-| "The spike works, so I'll keep the code" | A spike's output is an answer. Keeping the code is a new request — classify it. |
-| "It grew, but I'm almost done — no need to re-classify" | Hidden complexity upgrades the path mid-task. Stop and say so. |
+| "I'll call it bounded and skip the spec" | Reaching for a label to skip work IS the doubt, so take the heavier path. |
+| "It's bounded and the design is obvious, I'll start while they read it" | The gate is the approval, not the design's length. Present, then stop until you hear yes. |
+| "I understand this kind of app, so it's bounded" | Bounded measures the repo, not your familiarity. A new project has no existing flow, so it is architectural. |
+| "The spike works, so I'll keep the code" | A spike's output is an answer. Keeping the code is a new request, so classify it. |
+| "It grew, but I'm almost done, no need to re-classify" | Hidden complexity upgrades the path mid-task. Stop and say so. |
 | "They approved the spike, so the follow-up change is approved too" | Each task gets its own classification and its own approval. |
 
 ## Checklist
 
 Classify once intent is clear, announce the path, then work its steps.
 
-**Bounded:** 1. explore project context (files, docs, recent commits) → 2. ask the clarifying questions that matter, one at a time → 3. present a short design in chat (approach, files touched, testing) → 4. **STOP and wait for an explicit yes** — presenting the design and starting in the same breath is skipping the gate → 5. file ONE task bead carrying the approved design → 6. implement via the normal workflow (`test-driven-development` applies; cite the bead as your spec-backed artifact). No plan document.
+**Bounded** (no plan document):
 
-**Architectural** — the full process below. You MUST create the session bead + step children up front via `bd import`: first `bd create "Brainstorming: <topic>" -t task` (the permanent session bead — the audit trail; note its id), then author each checklist step as JSONL (one issue per line, `"issue_type":"chore"`, an explicit `"priority"`, `id` omitted, and a `parent-child` dep to the session id) and pipe to `bd import -`. Read `bd import --help` on first use; confirm the output shows no `Skipped dependency`. **Cleanup:** close each step bead as you complete it; if you abandon the brainstorm, close the open steps (`bd close <ids> --reason "abandoned: <why>"` — import children are permanent, not self-cleaning). Then complete the steps in order:
+1. Explore project context (files, docs, recent commits)
+2. Ask the clarifying questions that matter, one at a time
+3. Present a short design in chat (approach, files touched, testing)
+4. **STOP and wait for an explicit yes.** Presenting the design and starting in the same breath is skipping the gate
+5. File ONE task bead carrying the approved design
+6. Implement via the normal workflow (`test-driven-development` applies; cite the bead as your spec-backed artifact)
 
-1. **Explore project context** — check files, docs, recent commits, and query the KB for prior decisions/research on the topic
-2. **Offer the visual companion just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual Companion section below.
-3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
-4. **Propose 2-3 approaches** — with trade-offs and your recommendation
-5. **Present design** — in sections scaled to their complexity, get user approval after each section
-6. **Read `references/after-the-design.md` (in this skill's directory) before writing the spec** — spec path and commit, the builder check, the spec-review gate and the writing-plans hand-off.
-7. **Builder check** — a fresh read-only subagent reads the spec as the builder who must plan from it; one question round (step 6's file)
-8. **User reviews written spec** — ask user to review the spec file before proceeding
-9. **Spec-review gate offers stress-test** — the spec-review gate (step 8) includes an "Approved + stress-test" option, offered every time; if selected, invoke `stress-test` before writing-plans
-10. **Transition to implementation** — invoke writing-plans skill to create implementation plan
+**Architectural** (the full process below). You MUST create the session bead and its step children up front:
 
-**Terminal states are path-bound.** *Architectural:* the terminal state is **writing-plans**, and the only other skill brainstorming may invoke is **stress-test** (optional, offered at the spec-review gate). *Bounded:* after approval, implementation proceeds directly through the normal development workflow — no plan document, and the task bead is the tracking unit. *Spike:* the terminal state is a reported recommendation. On every path, do NOT invoke frontend-design, mcp-builder, or any other implementation skill from here.
+- `bd create "Brainstorming: <topic>" -t task` makes the permanent session bead, the audit trail. Note its id.
+- Author each checklist step as JSONL (one issue per line, `"issue_type":"chore"`, an explicit `"priority"`, `id` omitted, and a `parent-child` dep to the session id) and pipe to `bd import -`. Read `bd import --help` on first use. Confirm the output shows no `Skipped dependency`.
+- **Cleanup:** close each step bead as you complete it. If you abandon the brainstorm, close the open steps (`bd close <ids> --reason "abandoned: <why>"`), because import children are permanent.
 
-**The stress-test gate is architectural-only.** Spike and bounded use a plain approve / needs-changes gate — offering an adversarial spec review for a two-sentence design is exactly the ceremony the router exists to remove.
+Then complete the steps in order:
+
+1. **Explore project context**: check files, docs, recent commits, and query the KB for prior decisions/research on the topic
+2. **Offer the visual companion just-in-time**, NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual Companion section below.
+3. **Ask clarifying questions**: one at a time, understand purpose/constraints/success criteria
+4. **Propose 2-3 approaches** with trade-offs and your recommendation
+5. **Present design** in sections scaled to their complexity, and get user approval after each section
+6. **Read `references/after-the-design.md` (in this skill's directory) before writing the spec**: spec path and commit, the builder check, the spec-review gate and the writing-plans hand-off.
+7. **Builder check**: a fresh read-only subagent reads the spec as the builder who must plan from it; one question round (step 6's file)
+8. **User reviews written spec**: ask user to review the spec file before proceeding
+9. **Spec-review gate offers stress-test**: the spec-review gate (step 8) includes an "Approved + stress-test" option, offered every time; if selected, invoke `stress-test` before writing-plans
+10. **Transition to implementation**: invoke writing-plans skill to create implementation plan
+
+**Terminal states are path-bound.** *Architectural:* the terminal state is **writing-plans**, and the only other skill brainstorming may invoke is **stress-test** (optional, offered at the spec-review gate). *Bounded:* after approval, implementation proceeds directly through the normal development workflow, with no plan document. The task bead is the tracking unit. *Spike:* the terminal state is a reported recommendation. On every path, do NOT invoke frontend-design, mcp-builder, or any other implementation skill from here.
+
+**The stress-test gate is architectural-only.** Spike and bounded use a plain approve / needs-changes gate, because a two-sentence design does not need an adversarial spec review.
 
 ## The Process
 
 **Understanding the idea:**
 
 - Check out the current project state first (files, docs, recent commits)
-- Before proposing any design, query the knowledge store: `bd list --label <topic> --status all` + `bd search "<keywords>" --status all` + `bd memories <keyword>` (the memory half — lessons, patterns, root-causes; knowledge-beads alone miss it entirely) (body terms: add `--desc-contains "<term>"` — search matches titles only; >10 hits: narrow the query, never triage truncated titles). Then read — hits are pointers, not knowledge: `bd show <id1> <id2> ...` every hit that plausibly bears on this design (full bodies, never truncated below 50 lines; distilled <=2.5KB by design — sanctioned spend). 0 relevant does not mean none exist — re-angle the query once before emitting `KB check: none`. Emit `KB check: N bead hits, M memory hits, K read` (or `KB check: none`) plus a one-line disposition per read hit — folded in (what it changed) or ruled out (why). The check is complete when every plausibly-relevant hit is dispositioned. If a prior decision already covers this, surface it rather than re-litigating.
+- Before proposing any design, query the knowledge store:
+  - Run `bd list --label <topic> --status all` + `bd search "<keywords>" --status all` + `bd memories <keyword>`. Memories hold the lessons, patterns and root-causes, which knowledge-beads alone miss entirely.
+  - Search matches titles only: for body terms add `--desc-contains "<term>"`. With >10 hits, narrow the query. Never triage truncated titles.
+  - Then read, because hits are pointers, not knowledge: `bd show <id1> <id2> ...` every hit that plausibly bears on this design. Read full bodies, never truncated below 50 lines. They are <=2.5KB by design, so the spend is sanctioned.
+  - 0 relevant does not mean none exist: re-angle the query once before emitting `KB check: none`.
+  - Emit `KB check: N bead hits, M memory hits, K read` (or `KB check: none`) plus one line per read hit: folded in (what it changed) or ruled out (why). The check is complete when every plausibly-relevant hit has its line. If a prior decision already covers this, surface it rather than re-litigating.
 - Before asking detailed questions, assess scope: if the request describes multiple independent subsystems (e.g., "build a platform with chat, file storage, billing, and analytics"), flag this immediately. Don't spend questions refining details of a project that needs to be decomposed first.
 - If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → plan → implementation cycle.
 - Ask one question per message; if a topic needs more, break it into several (style: see Question style above).
@@ -106,15 +124,15 @@ Classify once intent is clear, announce the path, then work its steps.
 **Exploring approaches:**
 
 - Propose 2-3 different approaches with trade-offs
-- **Use your structured question tool** to present the approaches as structured options. Put your recommended option first with "(Recommended)" in the label. Use the `description` field for trade-offs and reasoning. This is more efficient than text blocks that require the user to read and type a response.
+- **Use your structured question tool** to present the approaches as structured options. Put your recommended option first with "(Recommended)" in the label. Use the `description` field for trade-offs and reasoning.
 - If approaches need detailed explanation beyond what fits in option descriptions, present the analysis as text first, THEN follow up with a structured question for the actual selection
-- **YAGNI ruthlessly** - Remove unnecessary *speculative* features from all designs (never drop a required behavior, edge case, or security control — that is descoping, not YAGNI)
+- **YAGNI ruthlessly:** Remove unnecessary *speculative* features from all designs (never drop a required behavior, edge case, or security control: that is descoping, not YAGNI)
 
 **Presenting the design:**
 
 - Once you believe you understand what you're building, present the design
 - Scale each section to its complexity: a few sentences if straightforward, up to 200-300 words if nuanced
-- After presenting each section, **use your structured question tool** to check approval (content below; shape shown in Claude Code schema — adapt to your tool):
+- After presenting each section, **use your structured question tool** to check approval (content below; shape shown in Claude Code schema, adapt it to your tool):
   ```json
   {
     "questions": [{
@@ -131,12 +149,12 @@ Classify once intent is clear, announce the path, then work its steps.
 - Cover: architecture, components, data flow, error handling, security, testing
 - Be ready to go back and clarify if something doesn't make sense
 
-**Read `references/designing-units.md` (in this skill's directory) before splitting the design into units** — one purpose per unit, clear interfaces, focused files.
+**Read `references/designing-units.md` (in this skill's directory) before splitting the design into units**: one purpose per unit, clear interfaces, focused files.
 
 **Working in existing codebases:**
 
 - Explore the current structure before proposing changes. Follow existing patterns.
-- Where existing code has problems that affect the work (e.g., a file that's grown too large, unclear boundaries, tangled responsibilities), include targeted improvements as part of the design - the way a good developer improves code they're working in.
+- Where existing code has problems that affect the work (e.g., a file that's grown too large, unclear boundaries, tangled responsibilities), include targeted improvements as part of the design.
 - Don't propose unrelated refactoring. Stay focused on what serves the current goal.
 
 ## After the Design
@@ -145,7 +163,7 @@ Architectural path: read `references/after-the-design.md` before writing the spe
 
 > When filing a bead for discovered/follow-up work, stamp it per **Agent-Filed Bead Discipline** (`verification-before-completion`).
 
-After the work is settled, present the Capture gate — mandatory every time; Skip is the default (most work leaves nothing worth keeping):
+After the work is settled, present the Capture gate. It is mandatory every time. Skip is the default, as most work leaves nothing worth keeping:
 
 ```json
 {
@@ -154,7 +172,7 @@ After the work is settled, present the Capture gate — mandatory every time; Sk
     "header": "Capture",
     "options": [
       {"label": "Skip", "description": "Nothing here outlasts the work itself (usually the case)"},
-      {"label": "Record the decision", "description": "Pick this if the choice is hard to undo, non-obvious in hindsight, and had real trade-offs — so future-you knows why"},
+      {"label": "Record the decision", "description": "Pick this if the choice is hard to undo, non-obvious in hindsight, and had real trade-offs, so future-you knows why"},
       {"label": "Remember the lesson", "description": "A specific, evidence-backed lesson worth reusing in later sessions"},
       {"label": "Both", "description": "A lasting decision and a lesson worth reusing"}
     ],
@@ -163,16 +181,16 @@ After the work is settled, present the Capture gate — mandatory every time; Sk
 }
 ```
 
-Route on the answer. **Record the decision / Both** → this writes an ADR, so first confirm it clears the bar (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and capture it as a memory instead (the lighter record) — unless the user confirms they want the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file a `type=decision` knowledge-bead so the decision stays retrievable: `printf '%s' "<distilled 0.5-2.5KB decision summary — context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first — flag for removal, never write a secret into a bead). **Remember the lesson / Both** → `bd remember "<kind>: <durable, evidence-backed insight>"`. **Skip** → nothing.
+Route on the answer. **Record the decision / Both** → this writes an ADR, so first confirm it clears the bar (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and capture it as a memory instead (the lighter record), unless the user confirms they want the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file a `type=decision` knowledge-bead so the decision stays retrievable: `printf '%s' "<distilled 0.5-2.5KB decision summary: context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first: flag for removal, never write a secret into a bead). **Remember the lesson / Both** → `bd remember "<kind>: <durable, evidence-backed insight>"`. **Skip** → nothing.
 
 ## Visual Companion
 
-**Offering the companion (just-in-time):** Do NOT offer it upfront. Wait until a question would genuinely be clearer shown than told — a real mockup / layout / diagram question, not merely a UI *topic*. The first time that happens, offer it then for consent using your structured question tool. **This offer MUST be its own message.** Do not combine it with clarifying questions, context summaries, or any other content. If they decline, continue text-only and don't offer again unless they raise it.
+**Offering the companion (just-in-time):** Do NOT offer it upfront. Wait until a question would genuinely be clearer shown than told: a real mockup / layout / diagram question, not merely a UI *topic*. The first time that happens, offer it then for consent using your structured question tool. **This offer MUST be its own message.** Do not combine it with clarifying questions, context summaries, or any other content. If they decline, continue text-only and don't offer again unless they raise it.
 
-**Read `visual-companion.md` (in this skill's directory) before offering the companion** — it holds the offer question and the per-question browser-or-terminal test.
+**Read `visual-companion.md` (in this skill's directory) before offering the companion**. It holds the offer question and the per-question browser-or-terminal test.
 
 ## Integration
 
 **Invokes:**
-- **stress-test** *(optional)* — offered at the spec-review gate every time (the "Approved + stress-test" option), before writing-plans.
-- **writing-plans** — terminal state. The only implementation skill brainstorming invokes.
+- **stress-test** *(optional)*: offered at the spec-review gate every time (the "Approved + stress-test" option), before writing-plans.
+- **writing-plans**: terminal state, and the only implementation skill brainstorming invokes.

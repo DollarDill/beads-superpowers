@@ -528,4 +528,20 @@ else
 fi
 rm -rf "$SB21"
 
+# Mutation 22: check-plain-characters.sh fails on an em dash or an emoji in a skill.
+SB22=$(mktemp -d)
+mkdir -p "$SB22/scripts" "$SB22/tests/skills" "$SB22/skills/demo"
+if ! cp -f "$REPO_ROOT/scripts/check-plain-characters.sh" "$SB22/scripts/" \
+   || ! cp -f "$REPO_ROOT/tests/skills/test-diagnosing-superpowers-contract.sh" "$SB22/tests/skills/"; then
+  echo "SELFTEST FAIL: mutation-22 setup copy failed (rig broken, not a caught mutation)"; rc=1
+else
+  echo "Plain text, with an arrow →" > "$SB22/skills/demo/SKILL.md"
+  expect_green "plain characters: plain skill (control)" bash "$SB22/scripts/check-plain-characters.sh"
+  printf 'One thing \342\200\224 another\n' > "$SB22/skills/demo/SKILL.md"
+  expect_red "plain characters: em dash" bash "$SB22/scripts/check-plain-characters.sh"
+  printf '\342\234\205 Done\n' > "$SB22/skills/demo/SKILL.md"
+  expect_red "plain characters: emoji" bash "$SB22/scripts/check-plain-characters.sh"
+fi
+rm -rf "$SB22"
+
 exit "$rc"

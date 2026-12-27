@@ -18,4 +18,4 @@ Read this when you need to know which other skills this one requires, hands off 
 - **beads-superpowers:systematic-debugging** - Integration test failures after batch merge
 
 **Alternative workflow:**
-- **beads-superpowers:executing-plans** - Use when your human partner chose inline execution or no subagent tool exists — cheaper: one context plus one final review
+- **beads-superpowers:executing-plans** - Use when your human partner chose inline execution or no subagent tool exists. It is cheaper: one context plus one final review

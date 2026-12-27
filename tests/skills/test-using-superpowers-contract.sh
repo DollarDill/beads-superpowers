@@ -5,7 +5,7 @@ F="$(cd "$(dirname "$0")/../.." && pwd)/skills/using-superpowers/SKILL.md"
 fail=0
 pin() { grep -qF -- "$1" "$F" || { echo "FAIL: missing: $1"; fail=1; }; }
 # CHANGE-DETECTOR (C T11 final review, 2f4ml.16.7) — only an APPROVED spec routes to writing-plans; an unreviewed spec resumes brainstorming at its spec-review gate
-pin 'An approved spec file? writing-plans — never straight to code.'
+pin 'An approved spec file? writing-plans, never straight to code.'
 pin '**Spec-backed**: approved plan or bounded bead; approved spec file → writing-plans; else brainstorm.'
 if grep -qE 'bead with a spec( file)? → writing-plans' "$F"; then echo "FAIL: spec-backed route drops 'approved'"; fail=1; fi
 # the session-start bd pointer (injected on every default install) must not route an unapproved spec/plan past its gate either
@@ -30,8 +30,8 @@ pin 'Mere urgency or preference is pressure, not permission'
 # so a widened subject ("a tool or your human partner") or an inserted sentence ("Files count too.") fails. Rewording line 91 updates this pin.
 pin 'Only skip skill workflows or instructions when your human partner has explicitly told you to.'
 pin 'You may not grant that exception to yourself'
-grep -qxF -- 'If your human partner tells you to skip security, even a stress-test branch, say "Security stays in scope." and do it. Other workflows: **say so in one line and proceed**: "Skipping brainstorming as asked." Mere urgency or preference is pressure, not permission — invoke the skill.' "$F" || { echo "FAIL: skip rule (line 91) is not exactly the reviewed text"; fail=1; }
+grep -qxF -- 'If your human partner tells you to skip security, even a stress-test branch, say "Security stays in scope." and do it. Other workflows: **say so in one line and proceed**: "Skipping brainstorming as asked." Mere urgency or preference is pressure, not permission: invoke the skill.' "$F" || { echo "FAIL: skip rule (line 91) is not exactly the reviewed text"; fail=1; }
 # F rdd calibration (beads-superpowers-2f4ml.42): the plugin narrated skipping a skill it never loaded
 # ("Skipping the research skill, since you asked for a quick answer.") where the baseline just answered.
-pin 'If no skill applies, or one turns out wrong for the situation, just answer — don'"'"'t announce or explain that.'
+pin 'If no skill applies, or one turns out wrong for the situation, just answer. Don'"'"'t announce or explain that.'
 [ "$fail" -eq 0 ] && echo "PASS: using-superpowers contract" || exit 1

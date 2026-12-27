@@ -7,9 +7,9 @@ description: Use when facing 2+ independent tasks that can be worked on without 
 
 ## Overview
 
-You delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused and succeed at their task. They should never inherit your session's context or history — you construct exactly what they need. This also preserves your own context for coordination work.
+Delegate tasks to agents with isolated context. They should never inherit your session's context or history: you write exactly what they need. This keeps each agent focused on its task, and keeps your own context free for coordination.
 
-When you have multiple independent tasks — whether bug investigations, plan tasks, or subsystem changes — executing them sequentially wastes time. Each task is independent and can happen in parallel, provided each agent gets its own isolated workspace.
+Independent tasks (bug investigations, plan tasks, subsystem changes) waste time when they run one after another. Run them in parallel, provided each agent gets its own isolated workspace.
 
 **Core principle:** Dispatch one agent per independent problem domain. Let them work concurrently.
 
@@ -59,10 +59,10 @@ Each domain is independent - fixing tool approval doesn't affect abort tests.
 
 ### Before you fan out (orchestrator-only)
 
-Worktrees isolate *files*, not *assumptions* — parallel agents on different files can still diverge on an un-prescribed shared decision (MAST FC2). Before dispatching:
+Worktrees isolate files, not assumptions. Parallel agents on different files can still diverge on a shared decision that nobody prescribed. Before dispatching:
 
-1. **Front-load shared decisions** — list every decision ≥2 agents depend on (schemas, naming, interfaces, conventions); decide each once and write it verbatim into *every* agent prompt.
-2. **Share full context, not summaries** — give each agent the relevant traces/facts, not a lossy digest.
+1. **Front-load shared decisions.** List every decision ≥2 agents depend on (schemas, naming, interfaces, conventions); decide each once and write it verbatim into *every* agent prompt.
+2. **Share full context, not summaries.** Give each agent the relevant traces/facts, not a summary that drops detail.
 
 This is orchestrator discipline applied before dispatch; do not ask subagents to coordinate with each other.
 
@@ -78,7 +78,7 @@ Each agent gets:
 
 **Subagent (general-purpose):**
 
-> <task-specific prompt — the subagent sees only this, so it must be self-sufficient>
+> <task-specific prompt. The subagent sees only this, so it must be self-sufficient>
 
 **Multiple dispatch calls in one response = parallel execution. One per response = sequential.**
 
@@ -120,17 +120,17 @@ Return: Summary of what you found and what you fixed.
 
 ## Common Mistakes
 
-**❌ Too broad:** "Fix all the tests" - agent gets lost
-**✅ Specific:** "Fix agent-tool-abort.test.ts" - focused scope
+**Bad, too broad:** "Fix all the tests" - agent gets lost
+**Good, specific:** "Fix agent-tool-abort.test.ts" - focused scope
 
-**❌ No context:** "Fix the race condition" - agent doesn't know where
-**✅ Context:** Paste the error messages and test names
+**Bad, no context:** "Fix the race condition" - agent doesn't know where
+**Good, context:** Paste the error messages and test names
 
-**❌ No constraints:** Agent might refactor everything
-**✅ Constraints:** "Do NOT change production code" or "Fix tests only"
+**Bad, no constraints:** Agent might refactor everything
+**Good, constraints:** "Do NOT change production code" or "Fix tests only"
 
-**❌ Vague output:** "Fix it" - you don't know what changed
-**✅ Specific:** "Return summary of root cause and changes"
+**Bad, vague output:** "Fix it" - you don't know what changed
+**Good, specific:** "Return summary of root cause and changes"
 
 ## When NOT to Use
 
@@ -138,32 +138,32 @@ Return: Summary of what you found and what you fixed.
 **Need full context:** Understanding requires seeing entire system
 **Exploratory debugging:** You don't know what's broken yet
 **Shared state:** Agents would interfere (editing same files, using same resources)
-**Single task:** Only one task remaining — no parallelism benefit
-**Same files:** Tasks that modify the same files — merge conflicts likely even with worktree isolation
+**Single task:** Only one task remaining, so no parallelism benefit
+**Same files:** Tasks modify the same files, so merge conflicts are likely even with worktree isolation
 
 ## Integration
 
 **Invoked by:**
-- **subagent-driven-development** — parallel batch mode dispatches independent plan tasks concurrently, each in its own worktree. Uses this skill's dispatch pattern. See SDD Integration below.
-- **getting-up-to-speed** — heavy path (150+ tracked files) dispatches two read-only survey subagents in parallel via this pattern.
-- **systematic-debugging** — two or more independent failures, one agent per failure.
+- **subagent-driven-development:** parallel batch mode dispatches independent plan tasks concurrently, each in its own worktree. See SDD Integration below.
+- **getting-up-to-speed:** heavy path (150+ tracked files) dispatches two read-only survey subagents in parallel via this pattern.
+- **systematic-debugging:** two or more independent failures, one agent per failure.
 
-**Invokes:** None — this is a dispatch pattern skill, not a pipeline skill.
+**Invokes:** None.
 
 ## SDD Integration
 
-Subagent-Driven Development uses this skill's **pattern** — not the skill itself — when executing plans with independent tasks.
+Subagent-Driven Development uses this skill's **pattern**, not the skill itself, when executing plans with independent tasks.
 
 **How SDD uses the pattern:**
 
 1. SDD detects independent task batches via `bd ready --parent <epic-id>` (tasks with no unresolved dependencies)
-2. Orchestrator creates one `bd worktree` per task — subagent receives path, never creates worktrees itself
+2. Orchestrator creates one `bd worktree` per task. The subagent receives the path and never creates worktrees itself
 3. Dispatches all implementer subagents in one message via multiple dispatch calls (max 5 per batch)
 4. SDD handles merge-back into the epic worktree after review
 
 **Key difference from standalone use:** In SDD, the orchestrator manages the full lifecycle (worktree creation → dispatch → review → merge → cleanup). This skill describes the dispatch pattern; SDD adds the orchestration layer.
 
-**Example — plan task execution with per-task worktrees:**
+**Example: plan task execution with per-task worktrees:**
 
 ```
 Orchestrator identifies 3 unblocked tasks (no deps between them):
@@ -189,7 +189,7 @@ After all 3 pass review:
   Run full test suite → integration check
 ```
 
-> **Concurrent orchestrators (optional — `bd merge-slot`):** The merges above are run by a single orchestrator, one at a time, so there is no merge race in the normal flow. If two or more orchestrators or sessions ever run this pattern concurrently against the same repo, serialize their merges with the beads v1.0.5 merge slot: `bd merge-slot create` once, then `bd merge-slot acquire` before each `git merge` and `bd merge-slot release` after — so only one orchestrator resolves conflicts at a time.
+> **Concurrent orchestrators (optional, `bd merge-slot`):** The merges above are run by a single orchestrator, one at a time, so there is no merge race in the normal flow. If two or more orchestrators or sessions ever run this pattern concurrently against the same repo, serialize their merges with the beads merge slot: `bd merge-slot create` once, then `bd merge-slot acquire` before each `git merge` and `bd merge-slot release` after, so that only one orchestrator resolves conflicts at a time.
 
 ## Real Example from Session
 
@@ -223,9 +223,9 @@ After agents return:
 2. **Check for conflicts** - Did agents edit same code?
 3. **Run full suite** - Verify all fixes work together
 4. **Spot check** - Agents can make systematic errors
-5. **No weakening to "pass"** - An agent may not satisfy its narrow goal by weakening tests, dropping a requirement, or regressing security — verify this on integration (Production-Grade Doctrine)
+5. **No weakening to "pass"** - An agent may not satisfy its narrow goal by weakening tests, dropping a requirement, or regressing security. Verify this on integration (Production-Grade Doctrine)
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII — every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
 
 ```bash
 bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research

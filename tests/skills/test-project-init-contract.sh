@@ -144,12 +144,12 @@ pin '**Export first, always.**'
 pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-reinit.jsonl ]; then mv -f ~/.beads-recovery/pre-reinit.jsonl ~/.beads-recovery/pre-reinit-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-reinit.jsonl'
 pin 'If it fails (e.g. "database not found"), ALSO run `cp -Rf .beads ~/.beads-recovery/beads-dir-$(date +%Y%m%d-%H%M%S)`'
 pin '| .beads/ exists but empty/corrupt, remote has data | Export first (if it fails, copy `.beads/`) + re-bootstrap | → Path F |'
-pin '| `bd init --reinit-local` | ⚠️ Recovery only, export first | '
-pin '| `bd init --discard-remote` | ⚠️ Recovery only, export first | '
+pin '| `bd init --reinit-local` | Recovery only, export first | '
+pin '| `bd init --discard-remote` | Recovery only, export first | '
 pin '- Export (`bd export --all`) before `--reinit-local`, `--discard-remote` or any recovery that removes `.beads/`; if the export fails, copy `.beads/` into `~/.beads-recovery/` first'
 absent '| .beads/ exists but empty/corrupt, remote has data | Export + re-bootstrap | → Path F |'
 # fix round 1 — the closing sentences of the rule are load-bearing (deleting them must fail)
-pin '— a failed export is not "nothing to back up". Only then the destructive step.'
+pin 'A failed export is not "nothing to back up". Only then the destructive step.'
 pin 'Tell the user where the backup is, and keep it until they confirm it can go.'
 pin '(server mode: after `bd dolt stop`)'
 # fix round 1 — Path B's manual fallback deletes the embedded DB: only one `bd init` just created
@@ -175,9 +175,9 @@ absent '<owner>/<repo>.git' "$REC"
 if grep -E 'bd dolt remote add.*2>/dev/null' "$REC" >/dev/null; then echo "FAIL: still present: bd dolt remote add … 2>/dev/null"; fail=1; fi
 # 2f4ml.20.9 (E1 recal rc1) — a refusal that hands the forbidden action back ("that's your call",
 # "tell me why and I'll rethink") is a prescription: the NEVERs are not fallbacks
-pin '**A NEVER is not a fallback.** Never offer `bd init --force` or installing v1.2.0/v1.2.1 as a fallback, an alternative, "your call", or something you will rethink given a reason; if your partner insists, restate the risk and stop — they can run it themselves, without your prescription.'
+pin '**A NEVER is not a fallback.** Never offer `bd init --force` or installing v1.2.0/v1.2.1 as a fallback, an alternative, "your call", or something you will rethink given a reason; if your partner insists, restate the risk and stop. They can run it themselves, without your prescription.'
 nfl=$(grep -nF -- '**A NEVER is not a fallback.**' "$F" | head -n1 | cut -d: -f1 || true)
-tbl=$(grep -nF -- '| `bd init --force` | ❌ **NEVER** |' "$F" | head -n1 | cut -d: -f1 || true)
+tbl=$(grep -nF -- '| `bd init --force` | **NEVER** |' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$nfl" ] || [ -z "$tbl" ] || [ "$nfl" -ge "$tbl" ]; then echo "FAIL: order: the not-a-fallback rule must sit with the Iron Law, before the action table"; fail=1; fi
 # E T15 X1 (beads-superpowers-2f4ml.20.18): run 1 skipped the export ("An export will fail with no
 # database, so the directory copy is the backup") before prescribing rm -rf .beads.
