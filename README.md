@@ -71,7 +71,7 @@ The agent reports where the project stands, then waits. Ask for a change:
 
 > Add a `--json` flag to the export command
 
-It shows you a short design and waits for your yes. Then it writes a failing test, makes it pass, and shows you the proof.
+It shows you a short design and waits for your yes. Then it writes a failing test, makes it pass, and shows you the proof. [The steps, one by one](docs/en/guides/make-a-small-change.md)
 
 ## What you get
 
@@ -88,6 +88,8 @@ It shows you a short design and waits for your yes. Then it writes a failing tes
 You start with `getting-up-to-speed`, then ask for a change. From there, the agent moves from skill to skill, and stops where it needs you.
 
 ![You start a session and run getting-up-to-speed, then ask for a change. The agent agrees the design with you, stress-tests it if you want, and plans the work. It builds, reviews, proves the result, updates the docs and finishes. A small change goes from the agreed design straight to a tested build, then to the proof](docs/assets/skill-flow.svg)
+
+For larger work, the agent stops for you at five points. [Build a feature](docs/en/guides/build-a-feature.md) walks through them.
 
 ### When something goes wrong
 
@@ -135,7 +137,12 @@ You start with `getting-up-to-speed`, then ask for a change. From there, the age
 
 | I want to | Read |
 |---|---|
-| Do a task | [Guides](docs/en/guides/build-a-feature.md) |
+| Change something small | [Make a small change](docs/en/guides/make-a-small-change.md) |
+| Build something new | [Build a feature](docs/en/guides/build-a-feature.md) |
+| Know why a session went badly | [Find what went wrong](docs/en/guides/find-what-went-wrong.md) |
+| Move to a newer bd | [Upgrade the task database](docs/en/guides/upgrade.md) |
+| See my tasks on every machine | [Share one database](docs/en/guides/share-one-database.md) |
+| Remove the old `curl` install | [Leave the old installer](docs/en/guides/leave-the-old-installer.md) |
 | See how it is built | [Architecture](docs/en/architecture/context.md) |
 | Fix a problem | [Problems and fixes](docs/en/reference/problems-and-fixes.md) |
 | Ask a question or share an idea | [Discussions](https://github.com/DollarDill/beads-superpowers/discussions) |
