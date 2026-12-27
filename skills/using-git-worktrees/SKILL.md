@@ -22,7 +22,7 @@ ALWAYS use bd worktree commands. NEVER use raw git worktree commands.
 - Adds the worktree path to `.gitignore` when it is inside the repo root
 - Runs safety checks
 
-Raw `git worktree add` misses the `.gitignore` setup and the safety checks.
+Raw `git worktree add` misses the `.gitignore` setup and the safety checks. The one exception is another repository of the same plan that has no beads (see A Plan That Changes Several Repositories).
 
 | Action | Use This | NOT This |
 |--------|----------|----------|
@@ -157,6 +157,21 @@ Worktree ready at <full-path>
 Tests passing (<N> tests, 0 failures)
 Ready to implement <feature-name>
 ```
+
+## A Plan That Changes Several Repositories
+
+Every command here acts on the repository of the current directory, so name the repository each time.
+
+1. **List them.** Take the repositories from the plan. If a task does not make its repository clear, ask before you create anything.
+2. **One worktree in each repository that the plan changes, with the same branch name.** A repository that only holds the plan needs none. NEVER start on `main` or `master` in any of them without your human partner's explicit consent.
+   - Go into the repository first. `bd worktree create <path into another repository>` makes a worktree of the repository you are standing in, not of that one.
+   - If `bd where` finds a workspace there, use `bd worktree create`, as above.
+   - If it finds none, use `git worktree add .worktrees/<name> -b <branch>`, once `git check-ignore -q .worktrees/<name>` passes. If it fails, add `.worktrees/` to that repository's `.gitignore` and commit it on the new branch, not on `main`. NEVER run `bd init` there, and NEVER point `BEADS_DIR` at the plan's database to get past it.
+3. **One task list.** The epic and every task stay in the beads of the repository that holds the plan. Run `bd` from there. A dependency on a task ID in another database does not hold a task back.
+4. **Each task's commits are in its own repository.** Record BASE there: `git -C <repo-worktree> rev-parse HEAD`. Build its review package with `review-package -C <repo-worktree> <absolute plan path> <BASE> HEAD <plan workspace>/review-<repo>-<task>.diff`.
+5. **One final review reads them all.** Build one package for each repository, and give the reviewer every one, so that a mismatch between two repositories is found.
+
+`beads-superpowers:finishing-a-development-branch` finishes each repository.
 
 ## Multiple Worktrees for Parallel Subagents
 

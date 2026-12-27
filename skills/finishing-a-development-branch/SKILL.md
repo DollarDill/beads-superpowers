@@ -254,10 +254,10 @@ esac
 
 `bd worktree remove` refuses unless the worktree is clean and its HEAD is contained in the configured upstream. After a local merge (Option 1), re-run with `--merged-into <base>`, so bd verifies containment itself and `--force` is not needed for merged work. `--force` and `--merged-into` are mutually exclusive.
 
-**If removal is refused because the worktree "contains modified or untracked files":** those files exist **nowhere else**: uncommitted plans, notes, scratch work. **NEVER `--force` on your own initiative.** Show your human partner exactly what is at stake and ask:
+**If removal is refused because the worktree "contains modified, untracked, or ignored files":** those files exist **nowhere else**: uncommitted plans, notes, scratch work. **NEVER `--force` on your own initiative.** Show your human partner exactly what is at stake and ask:
 
 ```bash
-git -C "$WORKTREE_PATH" status --porcelain -uall
+git -C "$WORKTREE_PATH" status --porcelain -uall --ignored   # !! marks an ignored file
 ```
 
 ```text
@@ -272,13 +272,24 @@ Worktree removal refused. These files were never committed:
 Which?
 ```
 
-Carry out their choice, then remove the worktree. The two refusals differ: unpushed *commits* can be recovered from the branch, but modified or untracked *files* cannot be recovered at all.
+No answer, or a skipped one, means keep the worktree and say so. NEVER clear the way with `rm`, `git clean` or `git stash`. Carry out their choice, then remove the worktree. The two refusals differ: unpushed *commits* can be recovered from the branch, but modified or untracked *files* cannot be recovered at all.
 
 **Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
 
 ```bash
 bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
 ```
+
+### Several Repositories
+
+When the plan changed more than one repository, Steps 1 to 6 cover each of them. A merge that says "Already up to date" in the plan's repository says nothing about the others.
+
+1. **Test first, everywhere.** Run Step 1 in every repository. If one fails, merge none.
+2. **Ask once.** Name every repository and its branch in the Step 4 question. The answer applies to each one.
+3. **Carry it out one repository at a time,** in the order the tasks depend on each other. At the first failure, stop. Leave the rest as they are, and undo nothing that is merged without your human partner's word.
+4. **Pull requests:** one for each repository. Each names the others, and which must merge first.
+5. **Clean up.** Where `bd where` finds no workspace, `bd worktree remove` cannot run, and `git worktree remove` deletes ignored files without a word. Run `git -C <worktree> status --porcelain -uall --ignored` first. If it lists anything but build output, show the list and ask, as in Step 6. An answer that never comes means keep the worktree.
+6. **Report every repository on its own line:** merged, pull request, or left on its branch, with the commit. NEVER say that the work is merged while one of them is not.
 
 ### Step 7: Land the Plane
 

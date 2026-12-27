@@ -7,6 +7,9 @@ most-capable-tier reviewer over the whole branch. This is the only place the com
 all fix rounds is examined. Findings go to one fix subagent, then one scoped
 re-review; residuals follow the breaker rules.
 
+**A plan that changes several repositories** needs one package for each, all given to the one
+reviewer. See "A Plan That Changes Several Repositories" in `beads-superpowers:using-git-worktrees`.
+
 **Rulings I made.** Before you delete anything, collect **every** ledger line containing
 `Ruling:` (pre-flight rulings, parked findings, breaker adjudications, all of them) into your
 final message under "Rulings I made", in the order you made them, each with its cited spec

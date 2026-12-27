@@ -76,6 +76,8 @@ In beads terms, a right-sized task is one bead (`bd create -t task --parent <epi
 
 **Tech Stack:** [Key technologies/libraries]
 
+**Repositories:** [Only if the plan changes more than one: each one's name and path. Start every path in **Files** with its repository]
+
 **Spec:** [path to the spec/design doc this plan implements. The plan
 argues from the spec, so the spec travels with it. Executors read both]
 
@@ -208,7 +210,7 @@ bd ready --parent <epic-id> --explain                                # confirm d
 
 **5. Proportion:** Compare the plan's length to the spec's. A plan several times longer than the spec it implements is a transcript of the program, not a plan. If code blocks are most of the document, replace bodies with signatures, test names and assertions, and check that each step is still unambiguous.
 
-If you find issues, fix them inline. No need to re-review, just fix and move on. If you find a spec requirement with no task, add the task.
+If you find issues, fix them inline, with no second review.
 
 ## User Review Gate
 
@@ -234,7 +236,7 @@ fi
 # If none available: just report the path
 ```
 
-Then immediately ask via your structured question tool (content below; shape shown in Claude Code schema, adapt it to your tool):
+Then immediately ask via your structured question tool (same shape rule):
 
 <!-- Canonical 3-option stress-test gate: keep identical to brainstorming/references/after-the-design.md -->
 
