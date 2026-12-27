@@ -11,11 +11,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Security
 
-- **Opening a project with Pi can no longer run that project's own `bd`.** 0.17.0 closed this hole for the other agents, and missed Pi. It affects Pi users on 0.10.0 to 0.17.0, when `PATH` has an empty or relative entry, or a folder inside the project. The Pi extension now starts no program. Your agent runs `bd prime` itself to load your tasks and memories.
+- **The Pi extension no longer runs a `bd` that a project supplies.** 0.17.0 closed this hole for the start hook and the other plugins, and missed Pi. It affects Pi users on 0.7.2 to 0.17.0, when `PATH` has an empty or relative entry, or a folder inside the project. The extension now starts no program. Your agent runs `bd prime` itself to load your tasks and memories, so keep project folders out of `PATH`.
 
 ### Fixed
 
-- Pi: the first skill now stays with the agent for the whole session. Before, it was gone after your first message.
+- Pi: the first skill now stays with the agent for the whole session. Before, it was gone after your first message, or when a file that quotes it was read.
 
 ## [0.17.0] - 2026-12-27
 

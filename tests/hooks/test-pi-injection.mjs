@@ -39,10 +39,19 @@ for (const f of [join(proj, 'bd'), join(proj, 'bin', 'bd')]) {
 process.chdir(proj);
 const hostPath = process.env.PATH;
 
+// The fake Pi offers `on` alone, and notes any other call: pi.exec starts a
+// program too, and an extension can catch the error that a missing one throws.
+let otherCalls = [];
 const load = async () => {
   const handlers = {};
+  otherCalls = [];
   const mod = await import(`${pathToFileURL(ext).href}?n=${Math.random()}`);
-  mod.default({ on: (name, fn) => { handlers[name] = fn; } });
+  mod.default(new Proxy({ on: (name, fn) => { handlers[name] = fn; } }, {
+    get(target, key) {
+      if (!(key in target)) otherCalls.push(String(key));
+      return target[key];
+    },
+  }));
   return async (name, event = {}) => handlers[name]?.(event);
 };
 const user = (text) => ({ role: 'user', content: [{ type: 'text', text }], timestamp: 1 });
@@ -59,6 +68,7 @@ for (const entry of ['bin', join(proj, 'bin'), '.', '']) {
     const ran = existsSync(marker);
     rmSync(marker, { force: true });
     assert.equal(ran, false, 'the planted bd ran');
+    assert.deepEqual(otherCalls, [], 'the extension used more of the Pi API than `on`');
     assert.equal(boots(r).length, 1, 'no bootstrap');
   });
 }
@@ -66,13 +76,21 @@ for (const entry of ['bin', join(proj, 'bin'), '.', '']) {
 await check('every prompt carries the bootstrap, with one timestamp', async () => {
   const emit = await load();
   await emit('session_start');
-  const first = boots(await emit('context', { messages: [user('one')] }));
-  await emit('agent_end');
-  await new Promise((done) => setTimeout(done, 20));
-  const second = boots(await emit('context', { messages: [user('one'), user('two')] }));
-  assert.equal(first.length, 1, 'prompt 1 has no bootstrap');
-  assert.equal(second.length, 1, 'prompt 2 has no bootstrap');
-  assert.deepEqual(second[0], first[0], 'the bootstrap changed between requests, which breaks prompt caching');
+  const seen = [];
+  for (const prompt of ['one', 'two']) {
+    await emit('agent_start');
+    for (const turn of [1, 2]) { // a tool call makes a second request
+      await emit('turn_start');
+      const found = boots(await emit('context', { messages: [user(prompt)] }));
+      assert.equal(found.length, 1, `prompt ${prompt}, request ${turn} has no bootstrap`);
+      seen.push(found[0]);
+      await emit('turn_end');
+      await new Promise((done) => setTimeout(done, 5));
+    }
+    await emit('agent_end');
+    await emit('agent_settled');
+  }
+  for (const boot of seen) assert.deepEqual(boot, seen[0], 'the bootstrap changed between requests, which breaks prompt caching');
 });
 
 await check('a request that already holds the bootstrap gets no second one', async () => {
@@ -80,6 +98,19 @@ await check('a request that already holds the bootstrap gets no second one', asy
   await emit('session_start');
   const { messages } = await emit('context', { messages: [user('one')] });
   assert.equal(await emit('context', { messages }), undefined);
+});
+
+await check('text that only quotes the bootstrap does not switch it off', async () => {
+  const emit = await load();
+  await emit('session_start');
+  const quote = `<EXTREMELY_IMPORTANT>\n${MARK}`;
+  for (const message of [
+    { role: 'toolResult', content: [{ type: 'text', text: quote }] },
+    user(`What does "${quote}" mean?`),
+  ]) {
+    const r = await emit('context', { messages: [user('one'), message] });
+    assert.ok(r, `a ${message.role} message switched it off`);
+  }
 });
 
 await check('after a compaction, the bootstrap follows the summary', async () => {
