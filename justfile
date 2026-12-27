@@ -49,7 +49,7 @@ lint:
 
 # Opt-in (extra deps)
 server:
-    cd tests/brainstorm-server && npm install --no-audit --no-fund && npm test && bash windows-lifecycle.test.sh && bash teardown.test.sh
+    cd tests/brainstorm-server && npm install --no-audit --no-fund && npm test && bash start-server.test.sh && bash windows-lifecycle.test.sh && bash teardown.test.sh
 
 # Launcher containment rows under busybox ash, mksh, dash, bash (pinned Alpine container)
 shells:

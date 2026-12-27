@@ -306,11 +306,13 @@ def register(ctx):
     # pre_llm_call returning {"context": ...} is the documented injection path
     # (on_session_start return values are ignored, and ctx.inject_message
     # refuses from that hook -- upstream verified empirically 2026-07-23). The
-    # context is appended to the first turn's user message.
+    # context is appended to the first turn's user message. A helper agent runs
+    # with platform="subagent" and an empty history, so its first turn would get
+    # the lead agent's instructions too.
     def pre_llm_call(session_id=None, user_message=None,
                      conversation_history=None, is_first_turn=None,
                      model=None, platform=None, **kwargs):
-        if is_first_turn:
+        if is_first_turn and platform != "subagent":
             return {"context": bootstrap}
         return None
 

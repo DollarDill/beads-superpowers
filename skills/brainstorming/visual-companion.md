@@ -96,6 +96,13 @@ On Windows, the script auto-detects and switches to foreground mode (which block
 bash scripts/start-server.sh --project-dir /path/to/project --open
 ```
 
+**Cursor:**
+```bash
+# Cursor's agent shell reaps background processes. The script detects it and
+# stays in the foreground, so start it with Cursor's background shell option.
+bash scripts/start-server.sh --project-dir /path/to/project --open
+```
+
 **Gemini CLI:**
 ```bash
 # Use --foreground and set is_background: true on your shell tool call

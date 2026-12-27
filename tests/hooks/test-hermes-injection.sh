@@ -244,6 +244,9 @@ check(isinstance(out, dict) and "context" in out,
 check(out["context"] == STUB,
       "injected text equals composer payload EXACTLY (no re-wrap)")
 check(fn(is_first_turn=False) is None, "pre_llm_call returns None after turn 1")
+check(fn(is_first_turn=True, platform="subagent") is None,
+      "a helper agent gets no instructions for the lead agent")
+check(fn(is_first_turn=True, platform="cli") == out, "the lead agent still gets them, with a platform named")
 shutil.rmtree(tmp)
 
 # --- composer absent -> disclosing fallback, policy-free ---

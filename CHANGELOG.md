@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - An agent that is told to run a plan now makes a branch before its first edit, and no longer only hears not to use `main`.
 - The checks that a plan asks for after its last task are now run, before the last review.
 - A plan's tasks no longer get a second reviewer each.
+- The mockup server stops with a message when a flag has no value, where it used to hang. It also starts from a relative folder, and stays up in Cursor.
+- Hermes: a helper agent no longer gets the instructions for the agent that leads.
 - Before a worktree is deleted, the list of unsaved files now shows the ignored ones too. If you do not answer, the worktree stays.
 
 ### Changed
