@@ -151,6 +151,8 @@ upstream_ver=$(grep '"version"' /tmp/superpowers-upstream/package.json | grep -o
 echo "Upstream: v$upstream_ver | Our baseline: v7.0.1"
 ```
 
+Give each line of the release notes in that range a verdict: take, have, differ on purpose, later, or does not apply. Users feel the small improvements too, not only the fixes.
+
 Note **every** tag between our baseline and the newest one — the delta may span several releases,
 and Check 5.3's diff range must cover all of them.
 
@@ -229,34 +231,58 @@ Done when: Checks 5.1–5.5 are run and every CHANGED skill is categorised (Safe
 
 ### Phase 6: Upstream Beads Drift
 
-Check if beads has new capabilities our skills should use.
+Audit beads from its source, in the same way as Phase 5. Release titles and `bd --help` show what a command is. They do not show what changed, what was fixed, or what beads builds next.
 
-**Check 6.1 — Beads version (resolve UPSTREAM first, THEN the local binary):**
-
-The local binary reports what is **installed here**, never what **shipped**. Probing it first
-makes this phase report zero drift by construction whenever the install is stale — the same
-defect class as `beads-superpowers-ivcop` in Phase 5. Measured 2026-08-15: local `bd` was
-v1.1.2 while upstream had shipped v1.2.0, v1.2.1 and v1.2.2, so a local-first Phase 6 would
-have reported "no drift" and missed a schema-bricking hazard entirely.
+**Bright line:** this phase is not done until the clone was compared, and the open designs were read. On 2026-12-28 an audit read only the release notes and the help text. It missed that `bd create --graph` was fixed, and that beads was rebuilding its memory.
 
 ```bash
-# 1. What actually shipped, newest first:
-gh api repos/gastownhall/beads/releases --jq '.[0:6][] | "\(.tag_name)  \(.published_at)  \(.name)"'
-# 2. What is installed here:
+# FULL history: the checks below compare tags. --filter keeps the download small.
+git clone --filter=blob:none https://github.com/gastownhall/beads.git /tmp/beads-upstream
+```
+
+**Check 6.1: Versions. Ask upstream first, then the local binary.**
+
+The local binary says what is installed here, never what shipped. If you ask it first, an old install reports no drift.
+
+```bash
+gh api repos/gastownhall/beads/releases --jq '.[0:8][] | "\(.tag_name)  \(.published_at)  pre=\(.prerelease)"'
 bd version
 ```
 
-State explicitly when the local binary is older than the latest release, and **read the release
-notes across `baseline..latest`** before concluding anything. A version bump is not evidence of
-a capability change: v1.2.2 re-released the v1.1.2 code verbatim after v1.2.0/v1.2.1 were
-published by accident, so its higher number carries **no** new features. Conversely, do not
-assume a fix has landed just because the number moved (`beads-superpowers-oxemv.2`).
+Say so when the local binary is older than the latest release. Read `CHANGELOG.md` in the clone for every version between our baseline and the newest, release candidates too. A higher number is not proof of a new feature: v1.2.2 shipped the v1.1.2 code again.
 
-**Check 6.2 — New or changed bd commands:**
+**Check 6.2: Every command and flag that changed.** Beads keeps its whole command tree in one file:
+
 ```bash
-bd --help 2>&1 | head -60
-# Look for new commands not in our skills' Quick Reference tables
+OLD=v1.4.0   # our baseline (the Upstream Sources table above)
+NEW=<newest release tag from Check 6.1>
+T=cmd/bd/testdata/command_tree/tree.golden
+git -C /tmp/beads-upstream diff -U0 "$OLD".."$NEW" -- "$T" | grep -E '^[+-](bd |  (persistent-)?flag )'
+git -C /tmp/beads-upstream diff "$OLD".."$NEW" -- cmd/bd/prime.go cmd/bd/memory.go   # what our start hook depends on
 ```
+
+Then test each `bd` command and flag in our shipped text against the help of the newest release.
+
+**Check 6.2a: Our old workarounds.** List each place where a skill, a memory or a decision says that bd cannot do something, or that a feature is broken. Try each one again in an empty project, with the newest release. A workaround that is no longer needed is a finding.
+
+```bash
+grep -rn -i -E 'broken|cannot|does not support|do not ride|never use|not discoverable' skills/ hooks/ | grep -i 'bd '
+bd memories bd-mechanics
+```
+
+**Check 6.2b: What beads builds next.** Search for each area that we depend on: memory, types, labels, links, the graph, `bd prime`, claims, worktrees.
+
+```bash
+for q in memory types labels graph prime claim worktree; do
+  echo "== $q"
+  gh search issues --repo gastownhall/beads --include-prs --match title --sort updated --limit 15 "$q" \
+    --json number,title,state,updatedAt --jq '.[] | "\(.number) \(.state) \(.updatedAt[0:10]) \(.title)"'
+done
+```
+
+Read each proposal and tracker that touches us, and follow its links: design work can sit in another repository or a fork. For each, record its state (proposal, preview, merged or released), its last activity, and what it would break here. Look in the clone to see if a release holds it. Never call a preview released.
+
+**Check 6.2c: A new user's project.** Run each `bd` command that a skill relies on in an empty project, never only in this repository. Our database holds settings that a new one does not, such as custom types.
 
 **Check 6.3 — bd prime format:**
 ```bash
@@ -272,7 +298,7 @@ bd prime 2>&1 | head -20
 - Changes to gate/molecule/formula system → assess skill impact
 - **Version-stamped schema kernels:** on any bd version bump, `grep -rn -E 'verified (at bd v|shape, bd v)' skills/ hooks/` and re-verify each stamped schema paragraph against the new binary (`--help` + `--dry-run` probe); update the stamp or file a fix bead.
 
-Done when: bd version, new/changed commands, and `bd prime` format are compared against baseline, and Check 6.4's watch areas are assessed for skill impact.
+Done when: the clone was compared from our baseline to the newest release, each old workaround was tried again, the open designs that touch us are listed with their state, our commands ran in an empty project, and Check 6.4's watch areas are assessed for skill impact.
 
 ---
 
@@ -481,7 +507,7 @@ echo "=== Quick Audit Complete ==="
 ## Cleanup
 
 ```bash
-rm -rf /tmp/superpowers-upstream
+rm -rf /tmp/superpowers-upstream /tmp/beads-upstream
 ```
 
 **Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
