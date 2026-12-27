@@ -17,24 +17,42 @@
 
 ## Install
 
-On Claude Code, with [bd](https://github.com/gastownhall/beads) 1.4.0 or newer:
+1. Install [bd](https://github.com/gastownhall/beads) 1.4.0 or newer, the task tracker behind the memory:
 
-```bash
-brew install beads
-claude plugin marketplace add DollarDill/beads-superpowers
-claude plugin install beads-superpowers@beads-superpowers-marketplace
-cd your-project && bd init --skip-agents
-```
+   ```bash
+   brew install beads
+   ```
 
-[Every other agent, updates and removal](INSTALL.md)
+2. Add the plugin to your agent:
+
+   | Agent | Run this |
+   |---|---|
+   | Claude Code | `claude plugin marketplace add DollarDill/beads-superpowers`<br>`claude plugin install beads-superpowers@beads-superpowers-marketplace` |
+   | Codex | `codex plugin marketplace add DollarDill/beads-superpowers`<br>`codex plugin install beads-superpowers@beads-superpowers-marketplace` |
+   | OpenCode | Add `"beads-superpowers@git+https://github.com/DollarDill/beads-superpowers.git"` to `plugin` in `opencode.json` |
+
+3. Set up each project:
+
+   ```bash
+   cd your-project
+   bd init --skip-agents
+   ```
+
+[Nine more agents, updates, removal and quick fixes](INSTALL.md)
 
 ## Try it
 
-Start a new session, and ask for a change:
+Start each session with `getting-up-to-speed`. On Claude Code, that is:
+
+```text
+/beads-superpowers:getting-up-to-speed
+```
+
+The agent reports where the project stands, then waits. Ask for a change:
 
 > Add a `--json` flag to the export command
 
-The agent shows you a short design and waits for your yes. Then it writes a failing test, makes it pass, and shows you the proof. Next week, type `where are we`, and it picks up from there.
+It shows you a short design and waits for your yes. Then it writes a failing test, makes it pass, and shows you the proof.
 
 ## What you get
 
@@ -46,12 +64,49 @@ The agent shows you a short design and waits for your yes. Then it writes a fail
 | "Done", with no proof | The command that proves it |
 | A blank start in each session | Your tasks, decisions and lessons |
 
+## How a piece of work flows
+
+You start the session, get up to speed and ask for a change. From there, the agent moves from skill to skill by itself, and stops where it needs your yes.
+
+![You get up to speed, then ask for a change. The agent agrees the design with you, stress-tests it if you want, and plans the work. It builds, reviews, proves the result, updates the docs and finishes. A small change goes from the agreed design straight to a tested build, then to the proof](docs/assets/skill-flow.svg)
+
+If something breaks on the way, `systematic-debugging` finds the cause before anyone writes a fix.
+
+## The skills
+
+<!-- Every distributed skill appears here except using-superpowers, which opens each session. -->
+
+| When you | Skill | What the agent does |
+|---|---|---|
+| **Design** | `brainstorming` | Agrees the design with you before any code |
+| | `stress-test` | Challenges the design or plan, point by point |
+| | `research-driven-development` | Researches a question, and saves what it finds |
+| **Plan and build** | `writing-plans` | Splits the work into small tasks, each with a check |
+| | `subagent-driven-development` | Gives each task to a fresh agent, then reviews it |
+| | `executing-plans` | Runs the whole plan in one session |
+| | `test-driven-development` | Writes a failing test, then the code |
+| | `dispatching-parallel-agents` | Runs separate tasks at the same time |
+| | `using-git-worktrees` | Keeps the work on its own branch and folder |
+| **Fix** | `systematic-debugging` | Finds the root cause before the fix |
+| | `diagnosing-superpowers` | Explains why a session went wrong |
+| **Check and finish** | `requesting-code-review` | Has a fresh agent review the change |
+| | `receiving-code-review` | Checks review comments before acting on them |
+| | `verification-before-completion` | Proves that it works before it says "done" |
+| | `document-release` | Brings the docs in line with the change |
+| | `finishing-a-development-branch` | Merges or opens a pull request, then cleans up |
+| **Remember** | `memory-curator` | Tidies the stored lessons |
+| | `project-init` | Sets up or repairs the task database |
+| **Start yourself** | `getting-up-to-speed` | Reports where the project stands. Run it first in each session |
+| | `session-handoff` | Writes a handoff for the next session |
+| | `bd-worktree` | Opens a second workspace for another session |
+
+[What starts each skill, in detail](docs/en/reference/skills.md)
+
 ## Find your way
 
 | I want to | Read |
 |---|---|
 | Do a task | [Guides](docs/en/guides/build-a-feature.md) |
-| Know what each skill does | [Skills](docs/en/reference/skills.md) |
 | See how it is built | [Architecture](docs/en/architecture/context.md) |
 | Fix a problem | [Problems and fixes](docs/en/reference/problems-and-fixes.md) |
 | Ask a question or share an idea | [Discussions](https://github.com/DollarDill/beads-superpowers/discussions) |

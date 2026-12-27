@@ -2,7 +2,7 @@
 
 You need a coding agent, a git project, and [bd](https://github.com/gastownhall/beads) 1.4.0 or newer.
 
-![Install bd, add the plugin for your agent, set up each project, then ask the agent where you are](docs/assets/install.svg)
+![Install bd, add the plugin for your agent, set up each project, then run getting-up-to-speed](docs/assets/install.svg)
 
 > [!WARNING]
 > Remove [obra/superpowers](https://github.com/obra/superpowers) first if you have it. The two plugins use the same skill names.
@@ -62,7 +62,15 @@ Your tasks stay on this machine. To use them on another one, [share the database
 
 ## 4. Check that it works
 
-Start a new session and type `where are we`. The agent loads the `getting-up-to-speed` skill and answers with your project's state.
+Start a new session and run the `getting-up-to-speed` skill. On Claude Code:
+
+```text
+/beads-superpowers:getting-up-to-speed
+```
+
+On another agent, ask it to use the `getting-up-to-speed` skill. You get a report of where the project stands.
+
+Run it at the start of every session.
 
 ## Update
 
