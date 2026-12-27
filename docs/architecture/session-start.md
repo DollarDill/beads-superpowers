@@ -43,6 +43,6 @@ On Claude Code, it runs again when you resume, clear or compact a session.
 
 - Run `just hooks` after any change here. For D2, run `just shells` too.
 - A longer first skill leaves less room for memories. `tests/hooks/test-bootstrap-budget.sh` fails first.
-- The path rule lives in four places: D2, D3, and the OpenCode and Hermes plugins. Change all four together.
+- The path rule lives in four places: D2, D3, and the OpenCode and Hermes plugins. Change all four together. The Pi extension needs no rule, because it starts no program.
 
 Up: [the main parts](containers.md)

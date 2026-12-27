@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,26 +14,24 @@ const bootstrapSkillPath = resolve(skillsDir, "using-superpowers", "SKILL.md");
 let cachedBootstrap: string | null | undefined;
 
 export default function superpowersPiExtension(pi: ExtensionAPI) {
-	let injectBootstrap = true;
+	let bootstrapTimestamp = Date.now();
 
 	pi.on("resources_discover", async () => ({
 		skillPaths: [skillsDir],
 	}));
 
 	pi.on("session_start", async () => {
-		injectBootstrap = true;
+		bootstrapTimestamp = Date.now();
 	});
 
 	pi.on("session_compact", async () => {
-		injectBootstrap = true;
+		bootstrapTimestamp = Date.now();
 	});
 
-	pi.on("agent_end", async () => {
-		injectBootstrap = false;
-	});
-
+	// Pi sends what a context handler returns, but never saves it. So every
+	// request needs the bootstrap again, with the same timestamp: a new one
+	// would break the provider's prompt cache.
 	pi.on("context", async (event) => {
-		if (!injectBootstrap) return;
 		if (event.messages.some(messageContainsBootstrap)) return;
 
 		const bootstrap = getBootstrapContent();
@@ -43,7 +40,7 @@ export default function superpowersPiExtension(pi: ExtensionAPI) {
 		const bootstrapMessage = {
 			role: "user" as const,
 			content: [{ type: "text" as const, text: bootstrap }],
-			timestamp: Date.now(),
+			timestamp: bootstrapTimestamp,
 		};
 
 		const insertAt = firstNonCompactionSummaryIndex(event.messages);
@@ -57,6 +54,9 @@ export default function superpowersPiExtension(pi: ExtensionAPI) {
 	});
 }
 
+// Starts no program, bd included: this runs inside the user's project, where a
+// program name can resolve to a file that the project planted. The first skill
+// tells the agent to run `bd prime` itself.
 function getBootstrapContent(): string | null {
 	if (cachedBootstrap === undefined) {
 		try {
@@ -78,14 +78,7 @@ ${piToolMapping()}
 		}
 	}
 
-	if (!cachedBootstrap) return null;
-
-	let beads = "";
-	try {
-		beads = execSync("bd prime 2>/dev/null", { encoding: "utf8", timeout: 10000 });
-	} catch { /* bd absent or not a beads workspace */ }
-
-	return cachedBootstrap + (beads ? `\n<beads-context>\n${beads}\n</beads-context>` : "");
+	return cachedBootstrap;
 }
 
 function stripFrontmatter(content: string): string {

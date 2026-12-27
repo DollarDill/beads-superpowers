@@ -37,7 +37,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 
 ## Rules that always hold
 
-- **Never weaken a security control.** `hooks/` must never run a program from inside the user's project. Four places hold that path rule: `hooks/run-hook.cmd`, `hooks/session-start`, `.opencode/plugins/beads-superpowers.js` and `.hermes-plugin/__init__.py`. Change all four together.
+- **Never weaken a security control.** `hooks/` must never run a program from inside the user's project. Four places hold that path rule: `hooks/run-hook.cmd`, `hooks/session-start`, `.opencode/plugins/beads-superpowers.js` and `.hermes-plugin/__init__.py`. Change all four together. The Pi extension starts no program at all: keep it so.
 - **Never print a secret.** Examples check that a value exists, and do not show it.
 - **Skills name no agent and no model.** Write "ask the user", not the name of one tool. Write "most capable", not a model's name.
 - **Skills track work with `bd`.** Never add `TodoWrite` or a Markdown task list.
