@@ -1,24 +1,34 @@
 ---
 sidebar:
   order: 1
-description: What beads-superpowers is, and where to go next for install, workflow, design rationale, and reference.
+description: beads-superpowers makes your coding agent agree the design, test first, prove its work and remember yesterday. Start here.
 ---
-
-<!-- Role: landing - orient and route in under a minute. Does NOT belong here: any fact that can rot (counts, versions, capability lists) - every claim lives on the page that owns it. -->
 
 # beads-superpowers
 
-beads-superpowers gives AI coding agents composable skills that enforce process discipline - TDD, systematic debugging, design before code, code review - plus a persistent issue tracker that carries context across sessions. The skills come from [Superpowers](https://github.com/obra/superpowers); the tracker from [Beads](https://github.com/gastownhall/beads).
+beads-superpowers makes your coding agent work like a careful engineer. It agrees the design with you, tests first, proves its work, and remembers yesterday.
 
-## Where to start
+![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads](../assets/architecture/context.svg)
 
-- **[Getting Started](getting-started.md)** - install the plugin and `bd`, per harness, then run your first session.
-- **[Example Workflow](workflow.md)** - the orchestrator that routes a request through the pipeline, from triage to finish.
-- **[Philosophy](philosophy.md)** - why the plugin behaves the way it does: the design decisions behind it, not the day-to-day mechanics.
-- **[Memory & Sessions](memory.md)** - what happens to memory across a session's life: injection, curation, the knowledge store.
-- **[Methodology](methodology.md)** - the problem each upstream project solved, and how the two combine into one mechanism.
-- **[Skills Reference](skills.md)** - the full per-skill reference: what each skill does and when it triggers.
-- **[Research](research.md)** - the literature and the project's own measurements behind each design choice.
-- **[Tips & Tricks](tips.md)** - day-to-day operational tips: the `bd` cheat sheet and fixes for common issues.
+## Start here
 
-Ready to try it? [Getting Started](getting-started.md) covers install and your first `bd init`.
+1. [Install it](../../INSTALL.md).
+2. In your project, start a session and run `getting-up-to-speed`.
+3. [Make a small change](guides/make-a-small-change.md).
+
+## Find your page
+
+| You want to | Read |
+|---|---|
+| Build something new | [Build a feature](guides/build-a-feature.md) |
+| Know why a session went badly | [Find what went wrong](guides/find-what-went-wrong.md) |
+| Move to a newer bd | [Upgrade the task database](guides/upgrade.md) |
+| See your tasks on every machine | [Share one database](guides/share-one-database.md) |
+| Remove the old `curl` install | [Leave the old installer](guides/leave-the-old-installer.md) |
+| Fix a problem | [Problems and fixes](reference/problems-and-fixes.md) |
+| Look up a skill | [Skills](reference/skills.md) |
+| Change how it behaves | [Settings](reference/settings.md) |
+| Know what it remembers | [How the memory works](understand/memory.md) |
+| Know why it has these rules | [Why it works](understand/why-it-works.md) |
+| See how it is built | [Architecture](architecture/context.md) |
+| Know what changed | [What's new in 0.17.0](releases/v0-17-0.md) |

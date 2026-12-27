@@ -143,6 +143,8 @@ For larger work, the agent stops for you at five points. [Build a feature](docs/
 | Move to a newer bd | [Upgrade the task database](docs/en/guides/upgrade.md) |
 | See my tasks on every machine | [Share one database](docs/en/guides/share-one-database.md) |
 | Remove the old `curl` install | [Leave the old installer](docs/en/guides/leave-the-old-installer.md) |
+| Know what it remembers | [How the memory works](docs/en/understand/memory.md) |
+| Know why it has these rules | [Why it works](docs/en/understand/why-it-works.md) |
 | See how it is built | [Architecture](docs/en/architecture/context.md) |
 | Change how it behaves | [Settings](docs/en/reference/settings.md) |
 | Fix a problem | [Problems and fixes](docs/en/reference/problems-and-fixes.md) |
