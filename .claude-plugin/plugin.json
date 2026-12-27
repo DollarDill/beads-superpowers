@@ -1,0 +1,22 @@
+{
+  "name": "beads-superpowers",
+  "description": "Superpowers skills + Beads issue tracking for Claude Code, Codex, OpenCode, and 9 more AI coding agents. Composable skills + persistent task memory.",
+  "version": "0.17.0",
+  "author": {
+    "name": "Dillon Frawley",
+    "email": "dillon@algocents.com"
+  },
+  "homepage": "https://algocents.com/beads-superpowers/",
+  "repository": "https://github.com/DollarDill/beads-superpowers",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "tdd",
+    "debugging",
+    "collaboration",
+    "best-practices",
+    "workflows",
+    "beads",
+    "issue-tracking"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "beads-superpowers-marketplace",
+  "owner": {
+    "name": "Dillon Frawley",
+    "email": "dillon@algocents.com"
+  },
+  "plugins": [
+    {
+      "name": "beads-superpowers",
+      "description": "Superpowers skills + Beads issue tracking for Claude Code, Codex, OpenCode, and 9 more AI coding agents: TDD, debugging, code review, and persistent task memory.",
+      "version": "0.17.0",
+      "source": "./",
+      "author": {
+        "name": "Dillon Frawley",
+        "email": "dillon@algocents.com"
+      }
+    }
+  ]
+}

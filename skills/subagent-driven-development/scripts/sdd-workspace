@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Resolve and ensure the per-plan working-tree directory SDD uses for its
+# short-lived artifacts: task briefs, implementer reports, and review packages.
+# Print the directory's absolute path.
+#
+# The workspace lives in the working tree (not under .git/) because Claude Code
+# treats .git/ as a protected path and denies agent writes there. It self-ignores
+# via a '*' .gitignore at the base: these skills ship to users' repos, where
+# .internal/ is NOT guaranteed to be gitignored — the self-ignore keeps scratch
+# out of git regardless, and one base-level file covers every plan beneath it.
+#
+# Scoped per plan so two plans in one working tree cannot share brief filenames.
+# Fails loudly on a missing PLAN_FILE: a silent fallback to a shared directory
+# would reintroduce exactly the collision this scoping closes.
+#
+# Single source of truth for the workspace location, so task-brief and
+# review-package cannot drift to different directories.
+#
+# Usage: sdd-workspace PLAN_FILE
+set -euo pipefail
+
+if [ $# -ne 1 ]; then
+  echo "usage: sdd-workspace PLAN_FILE" >&2
+  exit 2
+fi
+
+plan=$1
+[ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+
+# Physical path, spelled the way pwd -P spells the plan path below: on Git
+# Bash, rev-parse prints C:/Users/... while pwd prints /c/Users/..., and the
+# repo-relative marker check needs both in the same form.
+# Resolved in two checked steps: a nested $(git ...) inside cd loses git's
+# failure status on bash 3.2 and would run on outside a repo.
+if ! top=$(git rev-parse --show-toplevel); then
+  echo "not inside a git repository: sdd-workspace needs a repo root" >&2
+  exit 128
+fi
+root=$(CDPATH='' cd -- "$top" && pwd -P)
+base="$root/.internal/sdd"
+mkdir -p "$base"
+# Create-only: a repo may commit its own .gitignore here (e.g. to version
+# progress.md ledgers); overwriting it would revert that on every run.
+[ -e "$base/.gitignore" ] || printf '*\n' > "$base/.gitignore"
+
+slug=$(basename "$plan")
+slug=${slug%.md}
+dir="$base/$slug"
+
+# Normalize the plan path (physical directory, so relative/absolute/../
+# spellings of one plan compare equal) and express it as the marker value:
+# repo-relative when the plan lives under the repo root, absolute otherwise.
+plan_dir=$(CDPATH='' cd -- "$(dirname "$plan")" && pwd -P)
+plan_abs="$plan_dir/$(basename "$plan")"
+case "$plan_abs" in
+  "$root"/*) plan_id=${plan_abs#"$root"/} ;;
+  *)         plan_id=$plan_abs ;;
+esac
+
+# True when the workspace at $1 is (or becomes) this plan's: an existing
+# marker must name this plan; a missing marker means a new workspace or a
+# pre-marker legacy one, and either way the plan claims it by writing one.
+owns() {
+  if [ -e "$1/plan-path" ]; then
+    [ "$(cat "$1/plan-path")" = "$plan_id" ]
+  else
+    mkdir -p "$1"
+    printf '%s\n' "$plan_id" > "$1/plan-path"
+  fi
+}
+
+if ! owns "$dir"; then
+  parent=$(basename "$plan_dir")
+  dir="$base/$slug-$parent"
+  if ! owns "$dir"; then
+    n=2
+    while ! owns "$base/$slug-$parent-$n"; do n=$((n + 1)); done
+    dir="$base/$slug-$parent-$n"
+  fi
+fi
+
+CDPATH='' cd -- "$dir" && pwd
