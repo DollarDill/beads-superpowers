@@ -38,7 +38,26 @@
    bd init --skip-agents
    ```
 
-[Nine more agents, updates, removal and quick fixes](INSTALL.md)
+### Supported agents
+
+Every agent gets all the skills. They differ in how your tasks and lessons reach a new session.
+
+| Agent | Your memories in a new session | We run full tests on it |
+|---|---|---|
+| Claude Code | Loaded for you | Yes |
+| OpenCode | Loaded for you, except on Windows | Yes |
+| Codex | The agent loads them with `bd prime` | Yes |
+| Cursor | Loaded for you | No |
+| GitHub Copilot CLI | Loaded for you, from version 1.0.11 | No |
+| Hermes Agent | Loaded for you, except on Windows | No |
+| Factory Droid | Uses the Claude Code setup. Not confirmed | No |
+| Devin CLI | The agent loads them with `bd prime` | No |
+| Gemini CLI | The agent loads them with `bd prime` | No |
+| Kimi Code | The agent loads them with `bd prime` | No |
+| Pi | The agent loads them with `bd prime` | No |
+| Antigravity | The agent loads them with `bd prime` | No |
+
+[Install commands for every agent, updates, removal and quick fixes](INSTALL.md)
 
 ## Try it
 
@@ -66,9 +85,9 @@ It shows you a short design and waits for your yes. Then it writes a failing tes
 
 ## How a piece of work flows
 
-You start the session, get up to speed and ask for a change. From there, the agent moves from skill to skill by itself, and stops where it needs your yes.
+You start with `getting-up-to-speed`, then ask for a change. From there, the agent moves from skill to skill, and stops where it needs you.
 
-![You get up to speed, then ask for a change. The agent agrees the design with you, stress-tests it if you want, and plans the work. It builds, reviews, proves the result, updates the docs and finishes. A small change goes from the agreed design straight to a tested build, then to the proof](docs/assets/skill-flow.svg)
+![You start a session and run getting-up-to-speed, then ask for a change. The agent agrees the design with you, stress-tests it if you want, and plans the work. It builds, reviews, proves the result, updates the docs and finishes. A small change goes from the agreed design straight to a tested build, then to the proof](docs/assets/skill-flow.svg)
 
 If something breaks on the way, `systematic-debugging` finds the cause before anyone writes a fix.
 
