@@ -8,7 +8,7 @@ description: Keep one list of tasks and memories across your machines, in a priv
 
 Use this to see the same tasks and memories on every machine. You end with a private repository that holds them, apart from your code.
 
-![This machine pushes tasks to a private task repository, and code to the code repository. Your other machine clones the code, which holds the address of the task repository, then copies the tasks](../../assets/guides/share-one-database.svg)
+![This machine pushes tasks to a private task repository, and code to the code repository. Your other machine clones the code, which holds the address of the task repository, then copies the tasks](../assets/guides/share-one-database.svg)
 
 > [!WARNING]
 > Keep the task repository private. Its history keeps every task, even the ones you delete.
@@ -40,7 +40,7 @@ Anyone who can read your code can see this address. They cannot open the reposit
 
 ## On your other machine
 
-1. [Install bd and the plugin](../../../INSTALL.md), with the same version of bd.
+1. [Install bd and the plugin](../../INSTALL.md), with the same version of bd.
 2. Clone your project, then copy the tasks:
 
    ```bash

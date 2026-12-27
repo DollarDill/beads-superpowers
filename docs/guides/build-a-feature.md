@@ -8,7 +8,7 @@ description: Take a feature from an idea to a merged change, with the five point
 
 Use this for a new project, a new part of a system, or a change that touches many parts. The agent stops for you five times.
 
-![You say what you want. You agree the design, read the spec, read the plan and choose who builds. The agent builds each task with a failing test first, a fresh agent reviews the whole change, and you choose how to finish](../../assets/guides/build-a-feature.svg)
+![You say what you want. You agree the design, read the spec, read the plan and choose who builds. The agent builds each task with a failing test first, a fresh agent reviews the whole change, and you choose how to finish](../assets/guides/build-a-feature.svg)
 
 1. Start a session, and run `getting-up-to-speed`.
 2. Say what you want, who it is for, and why.

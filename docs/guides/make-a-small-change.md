@@ -8,7 +8,7 @@ description: Ask for a small change to code you already have, approve a short de
 
 Use this for a change to code that you already have: a new flag, a small endpoint, a fix in one file. You end with tested code, and the proof that it works.
 
-![You ask for a change. The agent shows a short design in the chat and waits for your yes. It writes a failing test, then the code, runs all of the tests, and asks how to finish. If the work is bigger, it moves to the longer flow](../../assets/guides/make-a-small-change.svg)
+![You ask for a change. The agent shows a short design in the chat and waits for your yes. It writes a failing test, then the code, runs all of the tests, and asks how to finish. If the work is bigger, it moves to the longer flow](../assets/guides/make-a-small-change.svg)
 
 1. Start a session, and run `getting-up-to-speed`. On Claude Code:
 

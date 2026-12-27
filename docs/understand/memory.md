@@ -8,7 +8,7 @@ description: What your agent remembers between sessions, what it loads by itself
 
 Your agent forgets everything when a session ends. The plugin keeps what matters in a database in your project, and gives the next session a small part of it.
 
-![A session saves a lesson to the memories. The next session opens with the few that fit, and looks up the rest. When many pile up, the tidy-up merges and sorts them after you approve, and moves findings, designs and decisions to the notes](../../assets/understand/memory.svg)
+![A session saves a lesson to the memories. The next session opens with the few that fit, and looks up the rest. When many pile up, the tidy-up merges and sorts them after you approve, and moves findings, designs and decisions to the notes](../assets/understand/memory.svg)
 
 ## Three things are kept
 

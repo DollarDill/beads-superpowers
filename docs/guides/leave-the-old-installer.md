@@ -8,7 +8,7 @@ description: Remove what the old curl installer left on your machine, close its 
 
 Use this if you ever installed with the `curl` script. Its hook has [a security hole](https://github.com/DollarDill/beads-superpowers/security/advisories/GHSA-4qx7-gc7f-vq99) that no update can reach. You end with the plugin, which has the fix.
 
-![Remove the old hook, list the old skill folders, delete only the ones marked as ours, then install the plugin](../../assets/guides/leave-the-old-installer.svg)
+![Remove the old hook, list the old skill folders, delete only the ones marked as ours, then install the plugin](../assets/guides/leave-the-old-installer.svg)
 
 If the script said that it used the plugin system, it left nothing behind. Skip to step 4.
 
@@ -139,7 +139,7 @@ Then delete these, if you have them:
 
 ## 4. Install the plugin
 
-[Add the plugin for your agent](../../../INSTALL.md#2-add-the-plugin), then start a new session.
+[Add the plugin for your agent](../../INSTALL.md#2-add-the-plugin), then start a new session.
 
 ## Check it worked
 

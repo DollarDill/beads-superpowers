@@ -71,7 +71,7 @@ The agent reports where the project stands, then waits. Ask for a change:
 
 > Add a `--json` flag to the export command
 
-It shows you a short design and waits for your yes. Then it writes a failing test, makes it pass, and shows you the proof. [The steps, one by one](docs/en/guides/make-a-small-change.md)
+It shows you a short design and waits for your yes. Then it writes a failing test, makes it pass, and shows you the proof. [The steps, one by one](docs/guides/make-a-small-change.md)
 
 ## What you get
 
@@ -89,7 +89,7 @@ You start with `getting-up-to-speed`, then ask for a change. From there, the age
 
 ![You start a session and run getting-up-to-speed, then ask for a change. The agent agrees the design with you, stress-tests it if you want, and plans the work. It builds, reviews, proves the result, updates the docs and finishes. A small change goes from the agreed design straight to a tested build, then to the proof](docs/assets/skill-flow.svg)
 
-For larger work, the agent stops for you at five points. [Build a feature](docs/en/guides/build-a-feature.md) walks through them.
+For larger work, the agent stops for you at five points. [Build a feature](docs/guides/build-a-feature.md) walks through them.
 
 ### When something goes wrong
 
@@ -131,23 +131,23 @@ For larger work, the agent stops for you at five points. [Build a feature](docs/
 | | `session-handoff` | Writes a handoff for the next session |
 | | `bd-worktree` | Opens a second workspace for another session |
 
-[What starts each skill, in detail](docs/en/reference/skills.md)
+[What starts each skill, in detail](docs/reference/skills.md)
 
 ## Find your way
 
 | I want to | Read |
 |---|---|
-| Change something small | [Make a small change](docs/en/guides/make-a-small-change.md) |
-| Build something new | [Build a feature](docs/en/guides/build-a-feature.md) |
-| Know why a session went badly | [Find what went wrong](docs/en/guides/find-what-went-wrong.md) |
-| Move to a newer bd | [Upgrade the task database](docs/en/guides/upgrade.md) |
-| See my tasks on every machine | [Share one database](docs/en/guides/share-one-database.md) |
-| Remove the old `curl` install | [Leave the old installer](docs/en/guides/leave-the-old-installer.md) |
-| Know what it remembers | [How the memory works](docs/en/understand/memory.md) |
-| Know why it has these rules | [Why it works](docs/en/understand/why-it-works.md) |
-| See how it is built | [Architecture](docs/en/architecture/context.md) |
-| Change how it behaves | [Settings](docs/en/reference/settings.md) |
-| Fix a problem | [Problems and fixes](docs/en/reference/problems-and-fixes.md) |
+| Change something small | [Make a small change](docs/guides/make-a-small-change.md) |
+| Build something new | [Build a feature](docs/guides/build-a-feature.md) |
+| Know why a session went badly | [Find what went wrong](docs/guides/find-what-went-wrong.md) |
+| Move to a newer bd | [Upgrade the task database](docs/guides/upgrade.md) |
+| See my tasks on every machine | [Share one database](docs/guides/share-one-database.md) |
+| Remove the old `curl` install | [Leave the old installer](docs/guides/leave-the-old-installer.md) |
+| Know what it remembers | [How the memory works](docs/understand/memory.md) |
+| Know why it has these rules | [Why it works](docs/understand/why-it-works.md) |
+| See how it is built | [Architecture](docs/architecture/context.md) |
+| Change how it behaves | [Settings](docs/reference/settings.md) |
+| Fix a problem | [Problems and fixes](docs/reference/problems-and-fixes.md) |
 | Ask a question or share an idea | [Discussions](https://github.com/DollarDill/beads-superpowers/discussions) |
 | Report a bug | [Issues](https://github.com/DollarDill/beads-superpowers/issues), or <dillon@algocents.com> |
 

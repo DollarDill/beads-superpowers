@@ -8,7 +8,7 @@ description: How an approved plan becomes reviewed code, who may change what, an
 
 No agent approves its own work. One builds a task, another reviews it, and the session keeps the list.
 
-![The session takes a task from Beads and writes a brief. A builder reads the brief, builds in a separate copy and writes a report. A reviewer reads the report and the diff, and gives the session a verdict. The session asks you what it cannot settle](../../assets/architecture/plan-run.svg)
+![The session takes a task from Beads and writes a brief. A builder reads the brief, builds in a separate copy and writes a report. A reviewer reads the report and the diff, and gives the session a verdict. The session asks you what it cannot settle](../assets/architecture/plan-run.svg)
 
 | Piece | Job | Code |
 |---|---|---|

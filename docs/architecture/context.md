@@ -8,7 +8,7 @@ description: What beads-superpowers is, and the people and systems around it, in
 
 Your coding agent does the work. beads-superpowers gives it a method to follow, and Beads gives it a memory that lasts between sessions.
 
-![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads. beads-superpowers reads memories from Beads, and can show you mockups](../../assets/architecture/context.svg)
+![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads. beads-superpowers reads memories from Beads, and can show you mockups](../assets/architecture/context.svg)
 
 | | What it is | What it does here |
 |---|---|---|

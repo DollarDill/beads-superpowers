@@ -8,7 +8,7 @@ description: Move from an older bd to 1.4.0 or newer without losing your tasks, 
 
 Use this when you have bd 1.3 or older, or when you see "bd refuses this project's database". You end with bd 1.4.0 or newer, and all of your tasks.
 
-![Back up with the old bd, install the new bd, change the database, then check it. If you share the database, your other machines take a new copy. If it fails, go back with the old bd and the backup](../../assets/guides/upgrade.svg)
+![Back up with the old bd, install the new bd, change the database, then check it. If you share the database, your other machines take a new copy. If it fails, go back with the old bd and the backup](../assets/guides/upgrade.svg)
 
 > [!WARNING]
 > The change is one-way. Only a backup takes you back.

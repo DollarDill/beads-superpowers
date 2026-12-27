@@ -10,7 +10,7 @@ Use this when a session took too long, cost too much, ignored your plan, or skip
 
 For a bug in your own code, paste the error instead. The agent then looks for the cause in the code.
 
-![You ask why. The agent asks what you expected, reads the record of the session, and writes a report. If you want to report a bug, it cleans a copy, you approve every word, and it opens a GitHub issue](../../assets/guides/find-what-went-wrong.svg)
+![You ask why. The agent asks what you expected, reads the record of the session, and writes a report. If you want to report a bug, it cleans a copy, you approve every word, and it opens a GitHub issue](../assets/guides/find-what-went-wrong.svg)
 
 1. Ask, in the same session or a new one:
 

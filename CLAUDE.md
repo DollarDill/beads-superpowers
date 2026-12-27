@@ -93,7 +93,7 @@ A plugin for Claude Code, Codex, and OpenCode (verified; Codex: skills, no Sessi
 - `.opencode/` — OpenCode plugin (`plugins/beads-superpowers.js`, upstream-parity base + beads graft) + `INSTALL.md`. Git-install only via the opencode.json plugin spec; copies made by pre-0.12 releases are removed by hand (`.opencode/INSTALL.md`).
 - `.hermes-plugin/` — Hermes Agent plugin: `plugin.yaml` (the only **YAML** manifest — registered in `.version-bump.json`'s `prose[]`, not `files[]`, which is jq-only) + `__init__.py` (upstream-parity base + beads graft). The only best-effort harness with a **runtime component**: its `pre_llm_call` hook execs `hooks/session-start --emit-plain` (through the `hooks/run-hook.cmd` launcher; on native Windows it starts no child and injects a static fallback pointer) and injects the result, the same delta the OpenCode plugin carries in JS. All selection/degradation policy stays in the composer — never reimplemented here. Anti-fork guard: `tests/hooks/test-hermes-injection.sh`.
 - `example-workflow/` — Ready-to-use project template: `agents/yegge.md` (lean router — triages requests and routes to skills). `yegge.md` is copied manually into `~/.claude/agents/` (opt-in; not installed by default).
-- `docs/` — Docs content only: `docs/en/` (English pages) + shared `docs/assets/`. Source of truth for the site's prose. The site itself is built and published from the private the-factory-website repo (`tenants/beads-superpowers/`), not from this repo (ADR-0050).
+- `docs/` — Docs content only: the pages, plus their pictures in `docs/assets/`. Source of truth for the site's prose. The site itself is built and published from the private the-factory-website repo (`tenants/beads-superpowers/`), not from this repo (ADR-0050).
 - `docs/decisions/` — Architecture Decision Records (ADRs). Local working docs (gitignored).
 - `.internal/` — Working docs (gitignored): specs from brainstorming, plans from writing-plans, research output, audits, reference docs, `.internal/sdd/` (SDD scratch), and `.internal/brainstorm/` (brainstorm server sessions).
 - `tests/` — deterministic suites (hooks, manifests, skills contracts, docs snippet contracts, launcher containment under several shells, brainstorm-server Node tests) run via the `just` surface. Checks no suite can prove (auth-gated or interactive) are listed in `tests/MANUAL-VERIFICATION.md`. (The 4 LLM-driven suites were removed in the 2026-07 fat audit — successor: the per-skill `evals/` cases below.)
@@ -201,7 +201,7 @@ This plugin uses `bd` (beads) for ALL task tracking.
 
 ### Key Anti-Patterns
 
-- Putting workflow descriptions in skill `description` fields (causes Claude to follow description instead of reading full skill — see "What we learned ourselves" in docs/en/understand/why-it-works.md)
+- Putting workflow descriptions in skill `description` fields (causes Claude to follow description instead of reading full skill — see "What we learned ourselves" in docs/understand/why-it-works.md)
 - Softening bright-line rules ("consider" instead of "MUST")
 - Adding platform-specific code to skills (skills are pure Markdown)
 
@@ -273,7 +273,7 @@ predate the 0.17.0 launcher fix (GHSA-4qx7-gc7f-vq99).
 **Release process (no GHA):** run the `document-release` docs audit **on dev** (release cuts bypass the finishing-branch Step 3.5 docs gate) → `just evalgate` (must pass — it blocks the cut) → the pre-cut scored run over the whole suite (the Build & Test run line, from a worktree with no other checkout inside), split into a Write/Edit run and a run of the rest, each with its own `--json <path>`, then `bash scripts/check-eval-discovery.sh --union <path>...` → `./scripts/bump-version.sh <ver>` + update CHANGELOG, committed **on dev** →
 `git switch main && git merge --ff-only dev` (fails loudly if anything ever landed on main directly — that's the invariant working) → tag `v<ver>` on main → `git push --tags` → **publish the GitHub Release**:
 `gh release create v<ver> --title "v<ver>" --latest --notes-file <customer-page>` → `git switch dev`.
-The customer page is `docs/en/releases/v<X-Y-Z>.md`: at most 300 words and one figure, for a plugin user, not a contributor. Write it for every release. For the notes file, drop its frontmatter and H1. At the cut, point its image at `https://raw.githubusercontent.com/DollarDill/beads-superpowers/v<ver>/docs/assets/releases/v<X-Y-Z>.svg`: a relative image shows neither on the release page nor on the website. The changelog stays the full record.
+The customer page is `docs/releases/v<X-Y-Z>.md`: at most 300 words and one figure, for a plugin user, not a contributor. Write it for every release. For the notes file, drop its frontmatter and H1. At the cut, point its image at `https://raw.githubusercontent.com/DollarDill/beads-superpowers/v<ver>/docs/assets/releases/v<X-Y-Z>.svg`: a relative image shows neither on the release page nor on the website. The changelog stays the full record.
 Publishing the GitHub Release is NOT optional — the README's release badge and "latest release" link read it. Docs deploy is no longer part of this repo's release process — the site publishes from the private the-factory-website repo (ADR-0050).
 
 Fixes on dev reach users only at release — cut patch releases promptly. main receives nothing except ff-only merges from dev; hotfixes ride dev as patch releases.

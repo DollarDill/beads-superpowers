@@ -8,7 +8,7 @@ description: What you can change in beads-superpowers, where each setting lives,
 
 You can use beads-superpowers without changing a setting. This page lists what you can change, and where.
 
-![What you say in the chat applies to this request and wins. Your instruction file applies to every session, project settings to this project, and shell variables to this machine](../../assets/reference/settings.svg)
+![What you say in the chat applies to this request and wins. Your instruction file applies to every session, project settings to this project, and shell variables to this machine](../assets/reference/settings.svg)
 
 ## Your own rules
 

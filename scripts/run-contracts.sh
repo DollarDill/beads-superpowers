@@ -14,7 +14,7 @@ t=tests/shells/test-select-runtime.sh
 echo "── $t"
 if bash "$t"; then echo "   PASS"; else echo "   FAIL"; rc=1; fi
 
-# Migration snippets in docs/en/guides/leave-the-old-installer.md, run against fixtures.
+# Migration snippets in docs/guides/leave-the-old-installer.md, run against fixtures.
 t=tests/docs/test-installer-migration-snippets.sh
 echo "── $t"
 if bash "$t"; then echo "   PASS"; else echo "   FAIL"; rc=1; fi

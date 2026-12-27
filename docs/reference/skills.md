@@ -8,7 +8,7 @@ description: Every skill in beads-superpowers, what starts it, what you get, and
 
 A skill is a set of steps that your agent follows for one kind of work. Find yours below, by what you want to do.
 
-![Design skills pass a design to the plan and build skills, which pass code to the check and finish skills, which pass lessons to the remember skills. The fix skills pass the cause of a problem to the build skills. You start three skills yourself](../../assets/reference/skills.svg)
+![Design skills pass a design to the plan and build skills, which pass code to the check and finish skills, which pass lessons to the remember skills. The fix skills pass the cause of a problem to the build skills. You start three skills yourself](../assets/reference/skills.svg)
 
 ## How a skill starts
 

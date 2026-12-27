@@ -8,7 +8,7 @@ description: How beads-superpowers opens a session, what it checks before it run
 
 Session start runs before you type a word, in a project that it cannot trust yet. So it runs no program from your project, and it never stops your session.
 
-![The agent calls the safe launcher, which runs session start. It cleans the path, stops a second run, checks the database, picks the memories that fit, adds the first skill, and returns the opening text](../../assets/architecture/session-start.svg)
+![The agent calls the safe launcher, which runs session start. It cleans the path, stops a second run, checks the database, picks the memories that fit, adds the first skill, and returns the opening text](../assets/architecture/session-start.svg)
 
 | Piece | Job |
 |---|---|

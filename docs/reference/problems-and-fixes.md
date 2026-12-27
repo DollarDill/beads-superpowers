@@ -8,14 +8,14 @@ description: The messages and symptoms you can meet with beads-superpowers, what
 
 Find what you see, then do what the last column says.
 
-![Start from what you see. No skills leads to table B, missing memories to table C, a failed sync to table D, and odd work by the agent to table E](../../assets/reference/problems-and-fixes.svg)
+![Start from what you see. No skills leads to table B, missing memories to table C, a failed sync to table D, and odd work by the agent to table E](../assets/reference/problems-and-fixes.svg)
 
 ## B. It does not load
 
 | You see | It means | Do this |
 |---|---|---|
-| No skills in the list | The plugin is missing or out of date | [Update it](../../../INSTALL.md#update), then start a new session |
-| An update changes nothing | Your agent kept the old copy | Remove the plugin, then [install it again](../../../INSTALL.md#2-add-the-plugin) |
+| No skills in the list | The plugin is missing or out of date | [Update it](../../INSTALL.md#update), then start a new session |
+| An update changes nothing | Your agent kept the old copy | Remove the plugin, then [install it again](../../INSTALL.md#2-add-the-plugin) |
 | Two skills with the same name | [obra/superpowers](https://github.com/obra/superpowers) is installed too | Remove one of the two |
 | "beads context is injected twice" | bd has its own start-up hook | `bd setup claude --remove`. Add `--global` if it stays. On Cursor, delete the `bd cursor-hook` lines from `.cursor/hooks.json`, in your project or your home folder |
 | The first skill loads twice | The old `curl` installer left a hook | [Remove it](../guides/leave-the-old-installer.md) |
@@ -27,7 +27,7 @@ Find what you see, then do what the last column says.
 
 | You see | It means | Do this |
 |---|---|---|
-| `bd: command not found`, or "beads not found" | bd is not installed | [Install bd](../../../INSTALL.md#1-install-bd) |
+| `bd: command not found`, or "beads not found" | bd is not installed | [Install bd](../../INSTALL.md#1-install-bd) |
 | "no beads database found" | This project is not set up | `bd init --skip-agents`. On a second machine, [copy the database](../guides/share-one-database.md) instead |
 | "bd refuses this project's database" | The database is older than bd | [Upgrade it](../guides/upgrade.md) |
 | "database is at v74, binary knows up to v66" | bd is older than the database | Install a newer bd |
@@ -68,4 +68,4 @@ Never fix a database with `bd init --force`. It can delete your tasks.
 
 Search [the issues](https://github.com/DollarDill/beads-superpowers/issues), or open a new one. Add your agent, your system, and the output of `bd version`.
 
-For a security problem, follow [SECURITY.md](../../../SECURITY.md). Do not open an issue.
+For a security problem, follow [SECURITY.md](../../SECURITY.md). Do not open an issue.

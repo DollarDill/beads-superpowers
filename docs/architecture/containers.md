@@ -8,7 +8,7 @@ description: The five parts of beads-superpowers, what each one does, and how a 
 
 The skills are plain text, and they hold the method. The other parts exist to put the right text in front of your agent, safely.
 
-![The agent finds the plugin through an adapter. The adapter calls the safe launcher, which runs session start. Session start reads the first skill and your memories, and returns the opening text. The agent then loads skills, starts the browser companion and tracks work in Beads](../../assets/architecture/containers.svg)
+![The agent finds the plugin through an adapter. The adapter calls the safe launcher, which runs session start. Session start reads the first skill and your memories, and returns the opening text. The agent then loads skills, starts the browser companion and tracks work in Beads](../assets/architecture/containers.svg)
 
 | Part | Job | Built with | Code |
 |---|---|---|---|

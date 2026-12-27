@@ -8,7 +8,7 @@ description: The five ways that coding agents go wrong, the rule that answers ea
 
 A coding agent is quick, and it fails in ways that repeat. Each rule in this plugin answers one of them.
 
-![Five failures, each with its rule. Coding before anyone agrees: agree the design first. Saying done with no proof: show the proof. Forgetting: keep tasks and lessons. Two agents guessing differently: give the plan one owner. Talking itself out of a rule: write rules with no way out](../../assets/understand/why-it-works.svg)
+![Five failures, each with its rule. Coding before anyone agrees: agree the design first. Saying done with no proof: show the proof. Forgetting: keep tasks and lessons. Two agents guessing differently: give the plan one owner. Talking itself out of a rule: write rules with no way out](../assets/understand/why-it-works.svg)
 
 It joins two projects. [Superpowers](https://github.com/obra/superpowers) has the method, and forgets when the session ends. [Beads](https://github.com/gastownhall/beads) remembers, and has no method.
 

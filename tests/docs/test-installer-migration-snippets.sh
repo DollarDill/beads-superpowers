@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # test-installer-migration-snippets.sh — the two commands in
-# docs/en/guides/leave-the-old-installer.md, extracted verbatim from the doc and run
+# docs/guides/leave-the-old-installer.md, extracted verbatim from the doc and run
 # against fixtures. Users run them on their own machines, so they are pinned here:
 #   list-ours        — read-only: marks each candidate skill dir ours / not ours
 #   settings-cleanup — backup-first: removes only our hook entries from settings.json
 # Every fixture HOME has a space in its path (paths must be quoted).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-DOC="${MIGRATION_DOC:-$ROOT/docs/en/guides/leave-the-old-installer.md}"   # override: run against a mutated copy
+DOC="${MIGRATION_DOC:-$ROOT/docs/guides/leave-the-old-installer.md}"   # override: run against a mutated copy
 fail=0
 T=$(mktemp -d) || exit 1
 trap 'rm -rf "$T"' EXIT
