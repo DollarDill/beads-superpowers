@@ -15,8 +15,6 @@
 
 ![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads](docs/assets/architecture/context.svg)
 
-**New in 0.17.0:** a security fix, faster small changes, and an agent that can tell you why a session went wrong. [See what changes for you](docs/en/releases/v0-17-0.md).
-
 ## Install
 
 On Claude Code, with [bd](https://github.com/gastownhall/beads) 1.4.0 or newer:
