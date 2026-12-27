@@ -76,7 +76,7 @@ pin 'Read `references/example-workflow.md` (in this skill'"'"'s directory) befor
 # shellcheck disable=SC2016  # backticks are literal pinned skill text, not command substitution
 pin 'Read `references/when-to-use.md` (in this skill'"'"'s directory) before choosing inline execution**'
 # shellcheck disable=SC2016  # backticks are literal pinned skill text, not command substitution
-pin 'Read `references/ledger-setup.md` (in this skill'"'"'s directory) before creating a fresh ledger**: create the epic, then `bd import -` every task'
+pin 'Read `references/ledger-setup.md` (in this skill'"'"'s directory) before creating a fresh ledger**: one file and one `bd create --graph` make the epic, every task and their order'
 # shellcheck disable=SC2016  # backticks are literal pinned skill text, not command substitution
 pin 'Read `references/preflight.md` (in this skill'"'"'s directory) before the pre-flight scan**'
 # beads-superpowers-2f4ml.20.21 — with no shell, 4/6 runs read plan + spec and stopped, never reaching the

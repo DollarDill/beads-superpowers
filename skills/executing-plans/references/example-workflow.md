@@ -7,7 +7,7 @@ You: I'm using the executing-plans skill to implement this plan inline.
 
 [test-driven-development loaded]
 [Setup: feature branch verified; workspace .internal/sdd/feature-plan/ resolved; sibling plan directories left alone]
-[No open epic anchored "Plan: .internal/plans/feature-plan.md", so fresh: epic created, 5 tasks imported, ordering wired]
+[No open epic anchored "Plan: .internal/plans/feature-plan.md", so fresh: epic, 5 tasks and their order created from one file]
 [Read plan once; spec read]
 [Pre-flight scan: 2 shared-interface rows, clean; appended to the epic's notes]
 

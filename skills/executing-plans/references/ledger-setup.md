@@ -1,34 +1,40 @@
 # Fresh Ledger Setup
 
-Read this when no epic for this plan exists yet and you are creating the ledger: the epic, the one-call task import, and the `blocks` ordering.
+Read this when no epic for this plan exists yet and you are creating the ledger: the epic, its tasks and their order, from one file.
 
-**Fresh:** create the epic, then import the tasks:
+**1. Write the whole plan to `ledger.json` in the plan's workspace.** One node for the epic, one for each task, and one edge for each task that waits for another:
 
-   ```bash
-   # 1. Create the epic (→ note its id). Plan: and Spec: are the resume anchors.
-   bd create "Epic: <plan-name>" -t epic -p 2 -d "<goal>
-Plan: <plan file path>
-Spec: <spec file path or 'none reachable'>
+```json
+{
+  "nodes": [
+    {"key": "epic", "type": "epic", "priority": 2, "title": "Epic: <plan-name>",
+     "description": "<goal>\nPlan: <plan file path>\nSpec: <spec file path or 'none reachable'>\n\n## Success Criteria\n- <measurable outcome from the plan's Goal>"},
+    {"key": "t1", "type": "task", "priority": 2, "parent_key": "epic", "title": "Task 1: <title>",
+     "description": "<summary>\n\n## Acceptance Criteria\n- <outcome>"},
+    {"key": "t2", "type": "task", "priority": 2, "parent_key": "epic", "title": "Task 2: <title>",
+     "description": "<summary>\n\n## Acceptance Criteria\n- <outcome>"}
+  ],
+  "edges": [
+    {"from_key": "t2", "to_key": "t1"}
+  ]
+}
+```
 
-## Success Criteria
-- <measurable outcome from the plan's Goal>"
+- `Plan:` and `Spec:` are how a later session finds this epic. Keep each on a line of its own.
+- An edge reads "`from_key` waits for `to_key`". Give it no `type`: bd accepts a misspelled one without a word, and the order is then lost.
+- `key` is a name inside this file. bd makes the real IDs.
 
-   # 2. Author the tasks as JSONL: one issue per line, id OMITTED (auto-assigned;
-   #    a supplied colliding id would overwrite that bead and reset its omitted fields).
-   #    Parent each to the epic; embed the bd lint-required '## Acceptance Criteria' in
-   #    'description'. Read `bd import --help` on first use; `bd export | jq -c 'select(.id=="<id>")'` round-trips
-   #    a real bead as a schema template.
-   cat <<'EOF' | bd import -
-{"title":"Task 1: <title>","issue_type":"task","priority":2,"description":"<summary>\n\n## Acceptance Criteria\n- <outcome>","dependencies":[{"depends_on_id":"<epic-id>","type":"parent-child"}]}
-{"title":"Task 2: <title>","issue_type":"task","priority":2,"description":"<summary>\n\n## Acceptance Criteria\n- <outcome>","dependencies":[{"depends_on_id":"<epic-id>","type":"parent-child"}]}
-EOF
-   ```
+**2. Check it, then create it.** bd drops a field that it does not know and only warns, so a warning stops the plan too:
 
-   Confirm the import output shows no `Skipped dependency`.
+```bash
+F="<plan workspace>/ledger.json"
+if CHECK=$(bd create --graph "$F" --dry-run 2>&1) && ! grep -qi '^warning' <<<"$CHECK"; then
+  bd create --graph "$F" --json
+else
+  printf '%s\n' "$CHECK" >&2; echo "Nothing was created. Fix the file and run this again." >&2; false
+fi
+```
 
-   > **Wire task ordering (`blocks`) after the import.** `parent-child` rides the import, but inter-task `blocks` deps do not. Capture the ids **scoped to the parent**, then wire ordering atomically:
-   > ```bash
-   > bd ready --parent <epic-id> --json   # → the child task ids
-   > printf 'dep add <task-2-id> <task-1-id> blocks\n' | bd batch
-   > ```
-   > Note: `bd batch create` does not support `--description`/`--parent`/`--acceptance`, which is why task *creation* uses `bd import`, not `bd batch`.
+It saves everything or nothing, and prints the ID of each key. NEVER create the tasks one at a time to get past an error: fix the file.
+
+**3. Look at the order once:** `bd ready --parent <epic-id>` lists only the tasks that wait for nothing.

@@ -108,6 +108,9 @@ m3_strip() {  # strip every same-skill mention (leave ../<skill>/references alon
   mkdir -p "$FIX/$WD/references"
   sed -E -i.bak 's#(^|[^/])references/[a-z0-9-]+\.md#\1REMOVED#g' "$FIX/$WD/SKILL.md"
   rm -f "$FIX/$WD/SKILL.md.bak"
+  # other skills point into the folder that was just emptied: drop those too, or C1 fires with C3
+  sed -E -i.bak "s#\.\./${WD#skills/}/references/[a-z0-9-]+\.md#REMOVED#g" "$FIX"/skills/*/SKILL.md
+  rm -f "$FIX"/skills/*/SKILL.md.bak
   printf '# moved files for %s\n' "${WD#skills/}" > "$FIX/$REG/${WD#skills/}.txt"
 }
 

@@ -377,6 +377,8 @@ elif ! cp -f "$REPO_ROOT/tests/skills/test-sdd-structure.sh" "$SB17/tests/skills
   echo "SELFTEST FAIL: mutation-17 setup copy guard script failed (rig broken, not a caught mutation)"; rc=1
 elif ! mkdir -p "$SB17/skills/using-superpowers" || ! cp -rf "$REPO_ROOT/skills/using-superpowers/references" "$SB17/skills/using-superpowers/references"; then
   echo "SELFTEST FAIL: mutation-17 setup copy using-superpowers references failed (rig broken, not a caught mutation)"; rc=1
+elif ! mkdir -p "$SB17/skills/executing-plans" || ! cp -Rf "$REPO_ROOT/skills/executing-plans/references" "$SB17/skills/executing-plans/references"; then
+  echo "SELFTEST FAIL: mutation-17 setup copy executing-plans references failed (rig broken, not a caught mutation)"; rc=1
 else
   rm -f "$SB17/skills/subagent-driven-development/references/breaker-trip.md"
   expect_red "sdd structure: dangling breaker-trip.md pointer" \
@@ -401,6 +403,8 @@ elif ! cp -f "$REPO_ROOT/tests/skills/test-sdd-structure.sh" "$SB18/tests/skills
   echo "SELFTEST FAIL: mutation-18 setup copy guard script failed (rig broken, not a caught mutation)"; rc=1
 elif ! mkdir -p "$SB18/skills/using-superpowers" || ! cp -rf "$REPO_ROOT/skills/using-superpowers/references" "$SB18/skills/using-superpowers/references"; then
   echo "SELFTEST FAIL: mutation-18 setup copy using-superpowers references failed (rig broken, not a caught mutation)"; rc=1
+elif ! mkdir -p "$SB18/skills/executing-plans" || ! cp -Rf "$REPO_ROOT/skills/executing-plans/references" "$SB18/skills/executing-plans/references"; then
+  echo "SELFTEST FAIL: mutation-18 setup copy executing-plans references failed (rig broken, not a caught mutation)"; rc=1
 else
   n=$(grep -c '' "$SB18/skills/subagent-driven-development/SKILL.md"); for _ in $(seq "$n" 499); do echo >> "$SB18/skills/subagent-driven-development/SKILL.md"; done
   expect_red "sdd structure: SKILL.md over the 500-line budget" \

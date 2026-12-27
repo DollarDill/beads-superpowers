@@ -157,9 +157,9 @@ git commit -m "feat: add specific feature"
 
 **Beads integration:** When executing this plan, the executing skill creates an epic bead for the plan and a child task bead for each Task N. The `- [ ]` checkboxes remain in the markdown for human readability, but task-level tracking uses beads (`bd create`, `bd update --claim`, `bd close --reason`). Dependencies between tasks should be declared with `bd dep add`.
 
-**Atomic creation:** the executing skill creates the epic + tasks via `bd import` (JSONL): `bd create` the epic, then `bd import -` the tasks (each with a `parent-child` dep to the epic and rich fields), then `bd batch` any inter-task `blocks` ordering. It does not create them one by one in a loop. The exact kernel lives in the executing skill (subagent-driven-development / executing-plans).
+**Atomic creation:** the executing skill creates the epic, its tasks and their order from one file with `bd create --graph`. It does not create them one by one in a loop. The exact format is in `executing-plans/references/ledger-setup.md`.
 
-**Required bead-body sections:** `bd lint` (Self-Review step 0) requires `## Success Criteria` in the epic bead's description and `## Acceptance Criteria` in each task bead's description. Include them at creation time: embed them in each bead's `description` in the import JSONL (or use the `acceptance_criteria` field). The epic's Success Criteria derive from the plan's **Goal**; each task's copy from its **Acceptance Criteria** block.
+**Required bead-body sections:** `bd lint` (Self-Review step 0) requires `## Success Criteria` in the epic bead's description and `## Acceptance Criteria` in each task bead's description. Include them at creation time: embed them in each bead's `description` in that file (or use the `acceptance_criteria` field). The epic's Success Criteria derive from the plan's **Goal**; each task's copy from its **Acceptance Criteria** block.
 
 ## What a Step Contains
 

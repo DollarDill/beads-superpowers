@@ -13,8 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Four more agents: OpenCode 2, Muse, Qwen Code and Grok Build.** [The install page](INSTALL.md#2-add-the-plugin) has the commands. We installed each one in the real agent, and checked what its model is given.
 - OpenCode 2 needs the setting `plugins`, with an "s". Each session gets the memories of its own project, even when one service holds several.
-
 - **One plan can change several repositories.** The plan names each one. Each gets a branch of the same name, one last review reads them all, and the end reports each one on its own line.
+- **A plan goes into the task list with one command.** The epic, its tasks and their order come from one file. If a link is wrong or a field is unknown, nothing is saved.
 
 ### Fixed
 

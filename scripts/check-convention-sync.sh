@@ -124,7 +124,8 @@ KERNEL_MAP=(
   'skills/finishing-a-development-branch/SKILL.md|Work is NOT complete until'
   'skills/finishing-a-development-branch/SKILL.md|This will permanently delete:'
   'skills/using-git-worktrees/SKILL.md|A skipped, dismissed, or auto-resolved answer is not consent'
-  'skills/executing-plans/SKILL.md|bd import -'
+  'skills/executing-plans/SKILL.md|bd create --graph'
+  'skills/executing-plans/references/ledger-setup.md|NEVER create the tasks one at a time'
   'skills/finishing-a-development-branch/SKILL.md|document-release must have run on this branch'
   'skills/test-driven-development/SKILL.md|print this line on its own, with the path of the file you are working from'
 )

@@ -1,19 +1,16 @@
 # Example Workflow
 
-Read this when you want a worked run of this skill end to end: epic import, dispatch, review, a fix round, close.
+Read this when you want a worked run of this skill end to end: ledger, dispatch, review, a fix round, close.
 
 ```
 You: I'm using Subagent-Driven Development to execute this plan.
 
 [Read plan file once: .internal/plans/feature-plan.md]
 [Extract all 5 tasks with full text and context]
-[Create epic + tasks via bd import (parent-child rides the import; blocks wired after):]
-[  bd create "Epic: <name>" -t epic -p 2 -d "<goal>, then 'Plan: <plan path>' and 'Spec: <spec path>' lines, then '## Success Criteria' on its own line"  -> note epic id]
-[  Author tasks as JSONL, one per line, id OMITTED, each with a parent-child dep to the epic]
-[    and "## Acceptance Criteria" in description; pipe to: bd import -]
-[    (schema: bd import --help / bd export | jq -c 'select(.id=="<id>")'; confirm output has no "Skipped dependency")]
-[  Wire task ordering (blocks): bd ready --parent <epic-id> --json -> child ids, then]
-[  printf 'dep add <t3> <t1> blocks\ndep add <t3> <t2> blocks\n' | bd batch]
+[Create the epic, all 5 tasks and their order from one file, as ledger setup in `../executing-plans/` shows:]
+[  write ledger.json in the plan's workspace: a node for the epic, with its "Plan:" and "Spec:" lines, a node for each task, an edge for each task that waits]
+[  bd create --graph ledger.json --dry-run -> no error, no warning]
+[  bd create --graph ledger.json --json -> the ID of each key]
 
 Task 1: Hook installation script
 

@@ -34,6 +34,8 @@ Use when you have an implementation plan whose tasks are mostly independent and 
 
 **Read `references/preflight.md` (in this skill's directory) before Task 1**: ask about unsettled conflicts once, up front.
 
+**Read `../executing-plans/references/ledger-setup.md` before you create the beads**: one file, one command.
+
 **Branch before the first dispatch.** Run `git branch --show-current`. On `main` or `master`, your next action is beads-superpowers:using-git-worktrees. "Implement it" asks for the work, not for commits on main. Never start on a main/master branch without your human partner's explicit consent.
 
 ## The Process (Sequential Mode)
