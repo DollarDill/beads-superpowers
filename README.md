@@ -89,7 +89,17 @@ You start with `getting-up-to-speed`, then ask for a change. From there, the age
 
 ![You start a session and run getting-up-to-speed, then ask for a change. The agent agrees the design with you, stress-tests it if you want, and plans the work. It builds, reviews, proves the result, updates the docs and finishes. A small change goes from the agreed design straight to a tested build, then to the proof](docs/assets/skill-flow.svg)
 
-If something breaks on the way, `systematic-debugging` finds the cause before anyone writes a fix.
+### When something goes wrong
+
+![A failing test or a bug starts systematic-debugging, which finds the cause and then the fix. A bad session leads to diagnosing-superpowers and a report with proof. A review comment starts receiving-code-review, which gives a fix or a reason not to. A failing task database starts project-init, which repairs it](docs/assets/skills-trouble.svg)
+
+### When the work grows
+
+![A question starts research-driven-development and leaves findings that are kept. Separate problems start dispatching-parallel-agents. Work that needs its own space starts using-git-worktrees. You run bd-worktree for a second session on the same task list](docs/assets/skills-scale.svg)
+
+### When a session ends
+
+![You run session-handoff, and the next session picks up from it. When lessons pile up, memory-curator offers to merge and remove old ones](docs/assets/skills-memory.svg)
 
 ## The skills
 
