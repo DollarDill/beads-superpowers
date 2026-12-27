@@ -1,1 +1,138 @@
-CLAUDE.md
+# beads-superpowers: guide for agents
+
+A plugin for coding agents. It joins the method of [superpowers](https://github.com/obra/superpowers) (skills in plain Markdown) with the memory of [beads](https://github.com/gastownhall/beads) (`bd`, a task database). Users run it in their own projects, so treat each change as a change to someone's production setup.
+
+**Version:** 0.17.0
+
+Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for Claude Code. Edit only this file.
+
+- People who contribute start with [CONTRIBUTING.md](CONTRIBUTING.md).
+- How the parts fit together: [Architecture](docs/architecture/context.md).
+- What each skill does: [Skills](docs/reference/skills.md).
+
+## How to work here
+
+- Say what you assume. If a request has two meanings, ask which one.
+- Write the least code that solves the problem. Add no option, layer or feature that nobody asked for.
+- Change only what the request needs. Match the style around it. Report dead code that you find, and leave it.
+- Turn the request into a check that can fail, and loop until it passes. A bug fix starts with a test that shows the bug.
+
+## What is where
+
+| Path | What it holds |
+|---|---|
+| `skills/<name>/SKILL.md` | One skill each. Detail that is not always needed goes in `references/` beside it |
+| `skills/<name>/evals/` | Tests that put a real agent in a situation. Test data, never read as part of the skill |
+| `skills/*/*-prompt.md` | The prompts for helper agents. Each lives in the skill that sends it |
+| `hooks/session-start` | The one hook. It opens a session with the first skill and the memories that fit |
+| `hooks/run-hook.cmd` | Starts that hook safely, on Windows too |
+| `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/` and the other dot folders | One manifest for each agent. `.opencode/`, `.hermes-plugin/` and `.pi/` also hold code |
+| `.agents/plugins/marketplace.json` | Codex finds the plugin through this file. It has no version |
+| `.claude/skills/auditing-upstream-drift/` | A skill for the maintainer. It does not ship |
+| `example-workflow/agents/yegge.md` | An optional lead agent that users copy by hand |
+| `docs/` | The user docs. The website builds from them in another repository |
+| `docs/decisions/`, `.internal/` | Local working files. Git ignores them |
+| `tests/`, `scripts/`, `justfile` | The checks, and the commands that run them |
+
+## Rules that always hold
+
+- **Never weaken a security control.** `hooks/` must never run a program from inside the user's project. Four places hold that path rule: `hooks/run-hook.cmd`, `hooks/session-start`, `.opencode/plugins/beads-superpowers.js` and `.hermes-plugin/__init__.py`. Change all four together.
+- **Never print a secret.** Examples check that a value exists, and do not show it.
+- **Skills name no agent and no model.** Write "ask the user", not the name of one tool. Write "most capable", not a model's name.
+- **Skills track work with `bd`.** Never add `TodoWrite` or a Markdown task list.
+- **A rule that matters lives in `skills/` or the hook.** `yegge.md` is optional, so a rule that is only there is a rule that the product does not have.
+- **Never state `bd` syntax from memory:** on first use of a command or flag this session, read `bd <cmd> --help`.
+- One bead owner per plan: the session by default; implementers and reviewers never touch beads. A WHOLE plan may be delegated to one orchestrator subagent (where the harness supports nested subagents), which then owns its beads until it returns; the session touches none meanwhile.
+- **Use flags that never wait for an answer:** `cp -f`, `mv -f`, `rm -f`.
+
+## Change a skill
+
+1. Read the closest existing skill, and match its shape.
+2. Say in `description` when to use the skill, and never what its steps are. An agent that reads the steps there [follows them and skips the skill](docs/understand/why-it-works.md#what-we-learned-ourselves).
+3. Keep bright lines firm. Write "MUST" and "NEVER", not "consider".
+4. Keep the Iron Laws, the Red Flags and the tables of excuses. You can merge the corrections, but keep each excuse word for word: the agent recognizes its own phrase.
+5. Keep `SKILL.md` under 19,000 bytes. At 20,000, an agent loses the end of it when its session is compacted.
+6. Some lines must stay the same in several skills. `scripts/check-convention-sync.sh` names them.
+7. Refer to another skill as `beads-superpowers:<skill>`.
+8. Add or update its evals, then run `just guards` and `just contracts`.
+
+To remove a skill, delete its whole folder, with the files that git ignores.
+
+## Run the checks
+
+There is no CI. Run these yourself.
+
+| Command | What it checks | When |
+|---|---|---|
+| `just check` | Guards, hooks, manifests and contracts | Before you ask for a merge |
+| `just guards` | The fast rules. `scripts/run-guards.sh` lists them | After any change |
+| `just contracts` | The lines and rules that each skill must keep | After a change to a skill |
+| `just hooks` | The start hook. It takes minutes, as each `bd` call waits for the database | After a change to `hooks/` or `using-superpowers` |
+| `just selftest` | That the guards can fail | After a change to a guard |
+| `just shells` | The launcher under four shells. Needs Docker or Podman | After a change to `run-hook.cmd` |
+| `just server` | The mockup server in `brainstorming` | After a change to it |
+
+A check says SKIP when a tool is missing. What no test can prove is in [tests/MANUAL-VERIFICATION.md](tests/MANUAL-VERIFICATION.md).
+
+## Run the evals
+
+Evals start real agents and cost money. Ask before you run them.
+
+Each case is a folder: `prompt.md`, `case.yaml`, `graders/` and an optional `scaffold.sh`. Copy the closest one. A scaffold runs as you, outside the sandbox, so it may only use `mkdir -p` and `cat > <file> <<'TAG'`.
+
+```bash
+claude plugin eval . --tag <tag> --scaffold --judge-model opus --no-publish --json <result>
+bash scripts/check-eval-discovery.sh <result>
+```
+
+- Run from a worktree with no other checkout inside. Any `evals` folder below the root would run too.
+- Never grant Bash. Add `--allow-tools Write Edit` only for the cases that declare them. Their tags are `grant-write`, `<prefix>-grant-write` and `<prefix>-agent-write`.
+- The judge must be a different model from the agent under test.
+- To compare a skill with an older version: `just evalbase <ref> <skill>`. It runs the code in `<ref>`, so name only a commit that you trust.
+- To read results in skill-creator's viewer, add `--keep-temp` to the run. Then use `python3 -I scripts/eval-to-skill-creator.py <result> --out <dir>`. Check `contamination.json` before you share it.
+- Use skill-creator to draft cases, never to run them. Its own runner works in your real checkout.
+- Do not use skill-creator to measure or improve a `description` while this plugin is installed. The installed skill answers first, and correct triggers count as misses.
+
+## Branches
+
+- Work lands on `dev`. `main` holds releases only, and moves only by `git merge --ff-only dev`.
+- `dev` must always be fit to release. Work that would break that for more than a session or two stays on `feature/<topic>`, and merges once, complete.
+
+## Release
+
+Do steps 1 to 5 on `dev`.
+
+1. Check the docs against the code with `document-release`.
+2. Run `just check`, `just selftest` and `just evalgate`. The last one needs three kinds of case for each changed skill: `core-fire`, `core-nofire` and `core-behaviour`.
+3. Run every eval in two parts: the cases that write files, and the rest. Then check that no case was missed: `bash scripts/check-eval-discovery.sh --union <result> <result>`.
+4. Write `docs/releases/v<X-Y-Z>.md` for users: at most 300 words and one picture. The changelog stays the full record.
+5. Set the version everywhere: `./scripts/bump-version.sh <version>`. `.version-bump.json` lists each place. Never edit one by hand.
+6. `git switch main && git merge --ff-only dev`. If it fails, someone changed `main` directly. Find out why.
+7. Tag `v<version>` on `main`, then push `main`, `dev` and the tag.
+8. Publish the release: `gh release create v<version> --title "v<version>" --latest --notes-file <notes>`. The notes are the page from step 4, without its frontmatter and title, and with the picture's address changed to `https://raw.githubusercontent.com/DollarDill/beads-superpowers/v<version>/docs/assets/releases/v<X-Y-Z>.svg`.
+
+A fix reaches users only through a release.
+
+## Traps
+
+- **Codex must have `"hooks": {}` in its manifest.** Without it, Codex loads the hook that was written for Claude Code. A `plugin.json` at the root has the same effect.
+- **Claude Code finds `skills/` and `hooks/` by itself.** Naming them in `plugin.json` makes the plugin invalid.
+- **Never run `npx skills add` inside this repository.** It replaces the real skills with links.
+- **Your installed copy of the plugin goes stale** when you edit a skill. Start a session with `claude --plugin-dir .` to test your change.
+- **`bd worktree create <name>` puts the folder beside your files.** Give the path: `bd worktree create .worktrees/<name>`.
+- **Worktrees share one task database, and wait for each other.** To run tests in several at once, give each its own copy: `cp -c -R <main>/.beads <worktree>/.beads` on macOS. Never write with `bd` in such a copy. Do not use `BEADS_DIR`, which leaks into the tests.
+- **The task database never goes in this repository.** It has a private remote of its own, as its history keeps every deleted task.
+- **Never put `open` in the same command as `bd`.** It hangs.
+- **`` !`command` `` runs only in a `SKILL.md` or a command file,** and nowhere else.
+
+## Upstream Sources
+
+What we follow, and the version that we last took in. The `auditing-upstream-drift` skill checks for newer ones.
+
+| Source | Version | What we take |
+|---|---|---|
+| [obra/superpowers](https://github.com/obra/superpowers) | v7.0.1 | Skills and hooks |
+| [gastownhall/beads](https://github.com/gastownhall/beads) | v1.4.0 | Commands, and the text of `bd prime` |
+| [garrytan/gstack](https://github.com/garrytan/gstack), `document-release` | 2026-07-17 | The base of `document-release` |
+| [mattpocock/skills](https://github.com/mattpocock/skills), `productivity/grilling` | 2026-07-17 | The base of `stress-test` |
+| [mattpocock/skills](https://github.com/mattpocock/skills), `productivity/handoff` | 2026-07-17 | The base of `session-handoff` |

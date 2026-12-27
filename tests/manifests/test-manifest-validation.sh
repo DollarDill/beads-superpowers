@@ -50,11 +50,11 @@ done
 # Claude-format hooks/hooks.json; absent, [] or a path re-enables it.
 codex_ok=1
 if ! jq -e '.hooks == {}' .codex-plugin/plugin.json >/dev/null 2>&1; then
-  echo 'CODEX KILL SWITCH: .codex-plugin/plugin.json "hooks" must be exactly {} — absent, [] or a path makes Codex auto-discover the Claude-format hooks/hooks.json (see CLAUDE.md, "Codex runs no SessionStart hook")'
+  echo 'CODEX KILL SWITCH: .codex-plugin/plugin.json "hooks" must be exactly {} — absent, [] or a path makes Codex auto-discover the Claude-format hooks/hooks.json (see AGENTS.md, "Traps")'
   codex_ok=0; fail=1
 fi
 if [ ! -f hooks/hooks.json ]; then
-  echo 'CODEX KILL SWITCH: hooks/hooks.json missing — the {} pin exists because this file is auto-discoverable (see CLAUDE.md, "Codex runs no SessionStart hook")'
+  echo 'CODEX KILL SWITCH: hooks/hooks.json missing — the {} pin exists because this file is auto-discoverable (see AGENTS.md, "Traps")'
   codex_ok=0; fail=1
 fi
 [ "$codex_ok" = 1 ] && echo "codex kill switch OK"

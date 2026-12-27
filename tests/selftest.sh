@@ -295,7 +295,7 @@ done
 # preserving relative paths; the real tree is never touched. Setup failures
 # are rig breakage, NOT a caught mutation.
 SB13=$(mktemp -d)
-if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks CLAUDE.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB13"); then
+if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks AGENTS.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB13"); then
   echo "SELFTEST FAIL: mutation-13 setup copy failed (rig broken, not a caught mutation)"; rc=1
 else
   grep -v -- "hits are pointers, not knowledge" "$SB13/skills/brainstorming/SKILL.md" > "$SB13/skills/brainstorming/SKILL.md.tmp" \
@@ -312,7 +312,7 @@ rm -rf "$SB13"
 # must fail RED (proves assert_line_identical catches full-line drift, not just the signature
 # slice). Same fixture-isolation as Mutation 13; the real tree is never touched.
 SB14=$(mktemp -d)
-if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks CLAUDE.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB14"); then
+if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks AGENTS.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB14"); then
   echo "SELFTEST FAIL: mutation-14 setup copy failed (rig broken, not a caught mutation)"; rc=1
 else
   # Reword the non-signature 'near-duplicate' tail of the CB-4 line at ONE site.
@@ -335,7 +335,7 @@ rm -rf "$SB14"
 # Mutation 15: CB-3 Capture-gate block — a NON-signature line reworded at one site must fail
 # RED (proves assert_block_identical catches block drift beyond the signature line).
 SB15=$(mktemp -d)
-if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks CLAUDE.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB15"); then
+if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks AGENTS.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB15"); then
   echo "SELFTEST FAIL: mutation-15 setup copy failed (rig broken, not a caught mutation)"; rc=1
 else
   # Reword the non-signature 'Both' option description inside the Capture-gate JSON at ONE site.
@@ -357,7 +357,7 @@ rm -rf "$SB15"
 # Mutation 16: strip the CB-3 start-anchor line at ALL CB-3 sites — extraction yields empty at
 # every site; the guard must NOT pass vacuously. Must fail RED (anti-vacuous guard).
 SB16=$(mktemp -d)
-if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks CLAUDE.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB16"); then
+if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks AGENTS.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB16"); then
   echo "SELFTEST FAIL: mutation-16 setup copy failed (rig broken, not a caught mutation)"; rc=1
 else
   for s in brainstorming writing-plans stress-test systematic-debugging; do
@@ -512,5 +512,20 @@ else
   else echo "SELFTEST FAIL: mutation-20 plant failed (rig broken)"; rc=1; fi
 fi
 rm -rf "$SB20"
+
+# Mutation 21: check-agents-import.sh fails when CLAUDE.md holds its own text, or
+# when AGENTS.md is a link.
+SB21=$(mktemp -d)
+if ! cp -f "$REPO_ROOT/AGENTS.md" "$REPO_ROOT/CLAUDE.md" "$SB21/"; then
+  echo "SELFTEST FAIL: mutation-21 setup copy failed (rig broken, not a caught mutation)"; rc=1
+else
+  expect_green "agents import: unmutated copy (control)" bash "$REPO_ROOT/scripts/check-agents-import.sh" "$SB21"
+  echo "- a second copy of a rule" >> "$SB21/CLAUDE.md"
+  expect_red "agents import: CLAUDE.md holds instructions" bash "$REPO_ROOT/scripts/check-agents-import.sh" "$SB21"
+  echo "@AGENTS.md" > "$SB21/CLAUDE.md"
+  mv -f "$SB21/AGENTS.md" "$SB21/real.md"; ln -s real.md "$SB21/AGENTS.md"
+  expect_red "agents import: AGENTS.md is a link" bash "$REPO_ROOT/scripts/check-agents-import.sh" "$SB21"
+fi
+rm -rf "$SB21"
 
 exit "$rc"

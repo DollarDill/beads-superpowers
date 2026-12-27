@@ -16,14 +16,14 @@ git switch -c feat/my-improvement
 - **Branches:** `feat/<name>` or `fix/<name>` off `dev`
 - **Commits:** Conventional prefixes (`feat:`, `fix:`, `docs:`, `chore:`), small and focused
 - **Task tracking (maintainer-side):** this repo runs on [`bd` (beads)](https://github.com/gastownhall/beads). The beads database is private — **you don't need `bd` to contribute.** External PRs are judged on code and tests; bead IDs in commit messages are maintainer discipline, not a requirement for you.
-- **Skills:** Markdown only. Don't soften bright-line rules, don't remove anti-rationalization tables or Iron Laws. See "Modifying Skills" in `CLAUDE.md`.
+- **Skills:** Markdown only. Don't soften bright-line rules, don't remove anti-rationalization tables or Iron Laws. See "Change a skill" in `AGENTS.md`.
 - **Docs:** Not yours to carry. Write your PR in English against the files you're changing; the maintainer handles the `docs/` site pages. If a change makes a docs page wrong, mentioning it in the PR is plenty.
 
 ## Making changes
 
-**Upstream:** This plugin builds on superpowers and beads. [Upstream Sources](CLAUDE.md#upstream-sources) lists the version of each that we follow.
+**Upstream:** This plugin builds on superpowers and beads. [Upstream Sources](AGENTS.md#upstream-sources) lists the version of each that we follow.
 
-**Skills:** Read the closest existing skill first and match its tone and structure. Use `bd` commands in skill content for task tracking (never TodoWrite). Update `CHANGELOG.md` when you're done. Skill behaviour evals live beside each skill in `skills/<skill>/evals/`; CLAUDE.md's "Iterating on a skill" gives the authoring loop. Before a release, every skill changed since the last release needs core-fire, core-nofire and core-behaviour cases (`just evalgate`, which compares against `origin/main`), so add or update them, or say in the PR that you couldn't.
+**Skills:** Read the closest existing skill first and match its tone and structure. Use `bd` commands in skill content for task tracking (never TodoWrite). Update `CHANGELOG.md` when you're done. Skill behaviour evals live beside each skill in `skills/<skill>/evals/`; AGENTS.md's "Run the evals" says how to run them. Before a release, every skill changed since the last release needs core-fire, core-nofire and core-behaviour cases (`just evalgate`, which compares against `origin/main`), so add or update them, or say in the PR that you couldn't.
 
 **Hooks and scripts:** The session-start hook is bash on Unix, batch on Windows (polyglot via `run-hook.cmd`).
 

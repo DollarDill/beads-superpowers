@@ -440,7 +440,7 @@ if [ -d "$T/fsprobe/$KS" ]; then
 else
   echo "SKIP case-folded symlink check: this filesystem does not fold U+212A to k"
 fi
-# A root-level symlink outside the touched paths (this repo's AGENTS.md) is fine.
+# A root-level symlink outside the touched paths is fine.
 mkref rootlink "" AGENTS.md CLAUDE.md
 EVALBASE_RUNS=1 run rootlink x 'c*'
 if [ "$rc" -eq 0 ] && [ "$(claude_calls)" = 2 ]; then ok "ref with a root-level symlink (AGENTS.md): not refused"

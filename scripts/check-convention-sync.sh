@@ -52,7 +52,7 @@ CB4_SITES=(
 CB6_SIG="One bead owner per plan"
 CB6_SITES=(
   skills/using-superpowers/SKILL.md
-  CLAUDE.md
+  AGENTS.md
 )
 # CB-8 (leases, bd v1.3.1): byte-identical whole line at both plan-execution sites; the
 # never-reclaim sentence is additionally presence-checked at all three (incl. finishing).
@@ -109,7 +109,7 @@ KB_SITES=(
 KERNEL_MAP=(
   'skills/getting-up-to-speed/SKILL.md|is FORBIDDEN here'
   'hooks/session-start|bd <cmd> --help` on first use'
-  'CLAUDE.md|on first use of a command or flag this session'
+  'AGENTS.md|on first use of a command or flag this session'
   'skills/session-handoff/SKILL.md|never weaken it'
   'skills/memory-curator/SKILL.md|Never persist secrets, credentials, tokens, keys, or PII'
   'skills/memory-curator/SKILL.md|Never forget first'

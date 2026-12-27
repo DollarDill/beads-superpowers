@@ -21,7 +21,7 @@ run "model genericization (.claude)" bash scripts/check-model-genericization.sh 
 run "skill ref namespacing"  bash scripts/check-skill-ref-namespace.sh
 run "skill ref namespacing (.claude)" bash scripts/check-skill-ref-namespace.sh .claude/skills
 run "adr gitignored"        bash scripts/check-adr-gitignored.sh
-run "agents symlink"        bash scripts/check-agents-symlink.sh
+run "agents import"         bash scripts/check-agents-import.sh
 run "kb label vocab"        bash scripts/check-kb-labels.sh
 run "kb doc reconciliation" bash scripts/check-kb-doc-reconciliation.sh
 run "guardrail floor"       bash scripts/check-guardrail-floor.sh

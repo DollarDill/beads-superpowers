@@ -43,7 +43,7 @@
   ],
   "prose": [
     {
-      "path": "CLAUDE.md",
+      "path": "AGENTS.md",
       "prefix": "**Version:** "
     },
     {

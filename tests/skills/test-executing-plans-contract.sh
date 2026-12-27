@@ -55,7 +55,7 @@ pin 'git merge-base <target-branch> HEAD'
 for stale in "$ROOT/skills/requesting-code-review/SKILL.md|review after each task or at natural checkpoints" \
              "$ROOT/README.md|executes in batches with human checkpoints" \
              "$ROOT/README.md|Batch plan execution in a single session with checkpoints" \
-             "$ROOT/CLAUDE.md|Batch execution in single session"; do
+             "$ROOT/AGENTS.md|Batch execution in single session"; do
   if grep -qF -- "${stale#*|}" "${stale%%|*}"; then echo "FAIL: stale executing-plans description in ${stale%%|*}: ${stale#*|}"; fail=1; fi
 done
 # CHANGE-DETECTOR (convert: plugin-eval executing-plans case, s9xyx) — requesting-code-review states the real cadence

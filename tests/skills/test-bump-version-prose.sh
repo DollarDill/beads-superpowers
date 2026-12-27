@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # tests/skills/test-bump-version-prose.sh — repo-script behavior test (rides the
 # contracts runner). Pins bump-version.sh prose-surface coverage (bd-r4bb):
-#   1. .version-bump.json declares CLAUDE.md as a prose entry ({path, prefix}).
-#   2. A bump rewrites the CLAUDE.md "**Version:** X.Y.Z" line (sandboxed).
+#   1. .version-bump.json declares AGENTS.md as a prose entry ({path, prefix}).
+#   2. A bump rewrites the AGENTS.md "**Version:** X.Y.Z" line (sandboxed).
 #   3. --check detects prose drift (nonzero exit when prose disagrees).
 #   4. .internal is audit-excluded (gitignored history must never be flagged).
 set -uo pipefail
@@ -14,11 +14,11 @@ bad()  { echo "FAIL: $1"; fail=1; }
 
 command -v jq >/dev/null || { echo "SKIP: jq not available"; exit 0; }
 
-# --- 1. config declares CLAUDE.md prose entry ---
-if jq -e '.prose[] | select(.path == "CLAUDE.md" and .prefix == "**Version:** ")' "$CONFIG" >/dev/null 2>&1; then
-  ok "config declares CLAUDE.md prose entry"
+# --- 1. config declares AGENTS.md prose entry ---
+if jq -e '.prose[] | select(.path == "AGENTS.md" and .prefix == "**Version:** ")' "$CONFIG" >/dev/null 2>&1; then
+  ok "config declares AGENTS.md prose entry"
 else
-  bad "config missing prose entry for CLAUDE.md (prefix '**Version:** ')"
+  bad "config missing prose entry for AGENTS.md (prefix '**Version:** ')"
 fi
 
 # --- 4. .internal audit-excluded ---
@@ -38,12 +38,12 @@ while IFS= read -r p; do
   cp -f "$ROOT/$p" "$TMP/$p"
 done < <(jq -r '(.files[].path), (.prose[]?.path)' "$CONFIG")
 
-# --- 2. bump rewrites the CLAUDE.md Version line ---
+# --- 2. bump rewrites the AGENTS.md Version line ---
 if bash "$TMP/scripts/bump-version.sh" 9.9.9 >/dev/null 2>&1 \
-   && grep -q '^\*\*Version:\*\* 9\.9\.9$' "$TMP/CLAUDE.md"; then
-  ok "bump rewrites CLAUDE.md Version line"
+   && grep -q '^\*\*Version:\*\* 9\.9\.9$' "$TMP/AGENTS.md"; then
+  ok "bump rewrites AGENTS.md Version line"
 else
-  bad "bump did not rewrite CLAUDE.md Version line to 9.9.9"
+  bad "bump did not rewrite AGENTS.md Version line to 9.9.9"
 fi
 
 # --- 3. --check detects prose drift ---
@@ -55,9 +55,9 @@ else
 fi
 # ...then fail once the prose line drifts.
 # -i.bak works on both GNU and BSD sed (beads-superpowers-maues)
-sed -i.bak 's/^\*\*Version:\*\* 9\.9\.9$/**Version:** 0.0.1/' "$TMP/CLAUDE.md" && rm -f "$TMP/CLAUDE.md.bak"
+sed -i.bak 's/^\*\*Version:\*\* 9\.9\.9$/**Version:** 0.0.1/' "$TMP/AGENTS.md" && rm -f "$TMP/AGENTS.md.bak"
 if bash "$TMP/scripts/bump-version.sh" --check >/dev/null 2>&1; then
-  bad "--check missed prose drift (CLAUDE.md at 0.0.1, manifests at 9.9.9)"
+  bad "--check missed prose drift (AGENTS.md at 0.0.1, manifests at 9.9.9)"
 else
   ok "--check detects prose drift"
 fi

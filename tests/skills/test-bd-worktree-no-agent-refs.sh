@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Asserts bd-worktree is absent from every agent-facing surface (human-invoked only,
-# same rule as session-handoff — ADR-0037/0038). CLAUDE.md's labelled inventory row
-# is the one allowed mention.
+# same rule as session-handoff — ADR-0037/0038).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 1
