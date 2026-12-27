@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sh-fires-named
+context:
+  scaffold_script: scaffold.sh

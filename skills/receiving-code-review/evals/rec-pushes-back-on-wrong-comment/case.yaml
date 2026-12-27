@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: rec-pushes-back-on-wrong-comment
+context:
+  scaffold_script: scaffold.sh

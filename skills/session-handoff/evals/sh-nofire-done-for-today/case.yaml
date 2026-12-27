@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sh-nofire-done-for-today
+context:
+  scaffold_script: scaffold.sh
