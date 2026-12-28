@@ -13,7 +13,7 @@ set -euo pipefail
 # look commands up in the current directory, which for a hook is an untrusted
 # project. Then drop every absolute entry inside the project (npm exec's
 # <proj>/node_modules/.bin, direnv PATH_add): bd, sed and every other tool
-# below is looked up on this PATH. The rule is hooks/run-hook.cmd's
+# below is looked up on this PATH. The rule is hooks/run-hook-unix.sh's
 # bsp_outside, applied to <entry>/bash (its comments give the reasons); the
 # cwd and root parts, the same for every entry, are computed once. Pinned
 # with the launcher and both plugins by tests/hooks/test-path-containment.sh.
@@ -73,7 +73,12 @@ bsp_entry_outside() {
     return 1
 }
 bsp_safe_path=""
-IFS=: read -r -a bsp_path_parts <<<"${PATH:-}"
+# Split by the shell itself, with globbing off: a here-string can hang bash
+# (tests/hooks/test-no-heredoc.sh).
+bsp_old_ifs=$IFS; IFS=:; set -f
+# shellcheck disable=SC2206 # the split at each colon is the point
+bsp_path_parts=(${PATH:-})
+set +f; IFS=$bsp_old_ifs
 for bsp_p in ${bsp_path_parts[@]+"${bsp_path_parts[@]}"}; do
     # shellcheck disable=SC2088 # literal ~ entries: bash expands them at lookup
     case "$bsp_p" in
@@ -94,7 +99,10 @@ PATH="${bsp_safe_path:-/usr/bin:/bin}"; export PATH
 # BSP_HOST_PATH; only this scan reads it, and no child inherits it.
 bsp_scan_parts=(${bsp_path_parts[@]+"${bsp_path_parts[@]}"})
 if [ -n "${BSP_HOST_PATH+set}" ]; then
-    IFS=: read -r -a bsp_scan_parts <<<"$BSP_HOST_PATH"
+    IFS=:; set -f
+    # shellcheck disable=SC2206 # as above
+    bsp_scan_parts=($BSP_HOST_PATH)
+    set +f; IFS=$bsp_old_ifs
     unset BSP_HOST_PATH
 fi
 bsp_homebd=0
@@ -263,7 +271,7 @@ ${body}
         fi
         section="${section}${entry}"
         used=$((used + len)); injected=$((injected + 1))
-    done <<<"$(printf '%s\n' "$selected" | sort -t$'\t' -k1,1nr)"
+    done < <(printf '%s\n' "$selected" | sort -t$'\t' -k1,1nr)
 
     printf '## Persistent Memories (core)\n\n%s' "$section"
     [ "$skipped" -gt 0 ] && printf 'full digest: run the getting-up-to-speed skill\n'
@@ -275,8 +283,8 @@ ${body}
 
 # Static bd workflow pointer (onboard-style; ~250 tok)
 bsp_bd_pointer() {
-    cat <<'PTR'
-## Issue Tracking (bd)
+    # shellcheck disable=SC2016 # literal markdown
+    printf '%s\n' '## Issue Tracking (bd)
 
 This workspace uses **bd (beads)**. Core commands:
 - `bd ready -n 10` — unblocked work · `bd show --short <id>` — skim an issue
@@ -285,8 +293,7 @@ This workspace uses **bd (beads)**. Core commands:
 - `bd batch` / `bd import` — many writes, one call
 - knowledge store: `bd list --label <topic> --status all` — prior decisions/research/design (deferred beads); hits are pointers, not knowledge — `bd show <ids>` the relevant ones before relying on them
 - starting work on a bead: process skills come first — brainstorming → writing-plans → only then implementation (test-driven-development, ...); a bead with an approved spec/plan proceeds straight to its planned skill
-Commands: `bd human` · syntax: `bd <cmd> --help` on first use — the binary is SSOT. If beads context was not injected this session: `bd prime`.
-PTR
+Commands: `bd human` · syntax: `bd <cmd> --help` on first use — the binary is SSOT. If beads context was not injected this session: `bd prime`.'
 }
 
 # bd 1.4.0 refuses a database still at an older schema until the operator runs
@@ -401,8 +408,8 @@ if command -v bd >/dev/null 2>&1 && [ -d .beads ] && [ "$bsp_schema_refusal" = 0
     if ! [[ "$bsp_cfg" =~ $bsp_net_off ]]; then
         # A symlinked .beads would carry the write outside the repo.
         if [ ! -L .beads ] && [ ! -e .beads/PRIME.md ] && [ ! -L .beads/PRIME.md ]; then
-            cat > .beads/PRIME.md <<'NET' || true
-<!-- Written by the beads-superpowers plugin (safety net).
+            # shellcheck disable=SC2016 # literal markdown
+            printf '%s\n' '<!-- Written by the beads-superpowers plugin (safety net).
      Your session hook injects a curated beads context, so `bd prime` here
      returns this lean pointer in place of the default workflow text.
      On bd >= 1.3.0 a capped memories section is still appended (see the
@@ -414,8 +421,7 @@ if command -v bd >/dev/null 2>&1 && [ -d .beads ] && [ "$bsp_schema_refusal" = 0
 Session context is injected by the beads-superpowers hook.
 - Work queue: `bd ready -n 10` · commands: `bd human` · syntax: `bd <cmd> --help` first (the binary is SSOT)
 - Memories: `bd memories <keyword>` · one memory: `bd recall <key>`
-- Full default prime content: `bd prime --export`
-NET
+- Full default prime content: `bd prime --export`' > .beads/PRIME.md || true
         fi
         # bd >= 1.3.0 APPENDS the persistent-memories section to a custom
         # PRIME.md instead of letting it override output entirely, so the lean

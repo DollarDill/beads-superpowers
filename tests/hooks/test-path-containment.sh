@@ -6,7 +6,7 @@
 # the PATH each plugin hands its own `bd memories` fallback (Hermes and
 # OpenCode). All must apply one containment rule, so they share the rows.
 #
-# The rule (hooks/run-hook.cmd's bsp_outside): an absolute entry is dropped when
+# The rule (hooks/run-hook-unix.sh's bsp_outside): an absolute entry is dropped when
 # it has a . or .. component, literally starts with the cwd (logical, physical
 # or canonical), lies physically inside the cwd tree or the project root
 # (CLAUDE_PROJECT_DIR, else CURSOR_PROJECT_DIR, else the highest .git ancestor
@@ -187,7 +187,7 @@ norm() { printf '%s' "$1" | tr ' ' '\n' | sort | tr '\n' ' ' | sed 's/^ *//; s/ 
 # no composer, so each plugin takes its own `bd memories` fallback.
 PR="$TMP/plugin"
 mkdir -p "$PR/hooks"
-cp -f "$ROOT/hooks/run-hook.cmd" "$PR/hooks/run-hook.cmd"
+cp -f "$ROOT/hooks/run-hook.cmd" "$ROOT/hooks/run-hook-unix.sh" "$PR/hooks/"
 printf '#!/bin/sh\necho probe-ran\n' >"$PR/hooks/probe-ok"
 chmod +x "$PR/hooks/run-hook.cmd" "$PR/hooks/probe-ok"
 mkdir -p "$TMP/hfx" "$TMP/ocfx/.opencode/plugins"

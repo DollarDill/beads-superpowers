@@ -47,7 +47,7 @@ just check                              # always
 npx markdownlint-cli2 "**/*.md"         # if you changed Markdown
 just selftest                           # if you changed a check
 just agents                             # if you changed how an agent loads the plugin. Needs Docker
-just shells                             # if you changed hooks/run-hook.cmd. Needs Docker or Podman
+just shells                             # if you changed hooks/run-hook.cmd or run-hook-unix.sh. Needs Docker or Podman
 ```
 
 A check says SKIP when a tool is missing. That is fine: say so in the pull request.

@@ -25,7 +25,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 | `evals/<name>/` | Tests that put a real agent in a situation. Test data, never read as part of the skill |
 | `skills/*/*-prompt.md` | The prompts for helper agents. Each lives in the skill that sends it |
 | `hooks/session-start` | The one hook. It opens a session with the first skill and the memories that fit |
-| `hooks/run-hook.cmd` | Starts that hook safely, on Windows too |
+| `hooks/run-hook.cmd` | Starts that hook safely, on Windows too. Its Unix half is `hooks/run-hook-unix.sh` |
 | `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/` and the other dot folders | One manifest for each agent. `.opencode/`, `.hermes-plugin/` and `.pi/` also hold code |
 | `index.js`, `qwen-extension.json` | The way in for OpenCode 2 and for Qwen Code |
 | `.agents/plugins/marketplace.json` | Codex finds the plugin through this file. It has no version |
@@ -38,7 +38,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 
 ## Rules that always hold
 
-- **Never weaken a security control.** `hooks/` must never run a program from inside the user's project. Four places hold that path rule: `hooks/run-hook.cmd`, `hooks/session-start`, `.opencode/plugins/beads-superpowers.js` and `.hermes-plugin/__init__.py`. Change all four together.
+- **Never weaken a security control.** `hooks/` must never run a program from inside the user's project. Four places hold that path rule: `hooks/run-hook-unix.sh`, `hooks/session-start`, `.opencode/plugins/beads-superpowers.js` and `.hermes-plugin/__init__.py`. Change all four together.
 - **Never print a secret.** Examples check that a value exists, and do not show it.
 - **Skills name no agent and no model.** Write "ask the user", not the name of one tool. Write "most capable", not a model's name.
 - **Skills track work with `bd`.** Never add `TodoWrite` or a Markdown task list.
@@ -72,7 +72,7 @@ just contracts   # the lines and rules that each skill must keep. After a change
 just hooks       # the start hook. After a change to hooks/ or using-superpowers. Takes minutes, as bd waits for its database
 just selftest    # that the guards can fail. After a change to a guard
 just agents      # five real agents, offline, with a fake model. After a change to an adapter or the start hook. Needs Docker
-just shells      # the launcher under four shells. After a change to run-hook.cmd. Needs Docker or Podman
+just shells      # the launcher under four shells. After a change to run-hook.cmd or run-hook-unix.sh. Needs Docker or Podman
 just server      # the mockup server in brainstorming. After a change to it
 ```
 

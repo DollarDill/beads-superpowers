@@ -14,6 +14,13 @@ for src in startup resume clear compact; do
   fi
 done
 
+# Copilot on Windows runs a hook through PowerShell, which reads a quoted path as
+# text unless & comes first
+if grep -Fq '"powershell": "& \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start"' "$ROOT/hooks/hooks.json"; then
+  echo "PASS: hooks/hooks.json has a form of the command that PowerShell can run"
+else
+  echo "FAIL: hooks/hooks.json has no form of the command that PowerShell can run"; fail=1
+fi
 if grep -Fq '"shell": "bash"' "$ROOT/hooks/hooks.json"; then
   echo "PASS: hooks/hooks.json declares shell:bash (Windows: git-bash, not cmd.exe)"
 else

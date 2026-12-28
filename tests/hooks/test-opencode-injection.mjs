@@ -84,7 +84,9 @@ function buildFixture(withHook, envBash = false) {
     writeFileSync(join(hooksDir, "session-start"), stub, { mode: 0o755 })
     // The plugin starts the composer through the real launcher, which picks
     // a bash outside the project.
-    writeFileSync(join(hooksDir, "run-hook.cmd"), readFileSync(join(repoRoot, "hooks/run-hook.cmd")), { mode: 0o755 })
+    for (const f of ["run-hook.cmd", "run-hook-unix.sh"]) {
+      writeFileSync(join(hooksDir, f), readFileSync(join(repoRoot, "hooks", f)), { mode: 0o755 })
+    }
   }
 
   return { root, pluginPath }

@@ -36,7 +36,7 @@ chmod +x "$TRUE/node_modules/.bin/"*
 # A plugin root holding the real hooks, both plugins and the bootstrap skill.
 PR="$TMP/pr"
 mkdir -p "$PR/hooks" "$PR/skills" "$PR/.hermes-plugin" "$PR/.opencode/plugins"
-cp -f "$ROOT/hooks/session-start" "$ROOT/hooks/run-hook.cmd" "$PR/hooks/"
+cp -f "$ROOT/hooks/session-start" "$ROOT/hooks/run-hook.cmd" "$ROOT/hooks/run-hook-unix.sh" "$PR/hooks/"
 ln -s "$ROOT/skills/using-superpowers" "$PR/skills/using-superpowers"
 cp -f "$ROOT/.hermes-plugin/__init__.py" "$PR/.hermes-plugin/__init__.py"
 cp -f "$ROOT/.opencode/plugins/beads-superpowers.js" "$PR/.opencode/plugins/beads-superpowers.js"

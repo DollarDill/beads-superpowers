@@ -74,7 +74,7 @@ const isChildSession = async (lookup, id) => {
 const createComposer = (projectDir) => {
 
   // hooks/session-start's in-project PATH-entry drop, for this process. The
-  // rule is hooks/run-hook.cmd's bsp_outside, applied to <entry>/bash: an
+  // rule is hooks/run-hook-unix.sh's bsp_outside, applied to <entry>/bash: an
   // entry is dropped when it has a . or .. component, passes through the cwd
   // as written, or lies physically inside the cwd tree or the project root
   // (CLAUDE_PROJECT_DIR, else CURSOR_PROJECT_DIR, else the highest .git

@@ -147,8 +147,8 @@ def build_fixture(layout, with_hooks=True, n_skills=2, env_bash=False):
         os.chmod(p, 0o755)
         # The plugin starts the composer through the real launcher, which
         # picks a bash outside the project.
-        shutil.copy(os.path.join(root, "hooks", "run-hook.cmd"),
-                    os.path.join(hd, "run-hook.cmd"))
+        for launcher in ("run-hook.cmd", "run-hook-unix.sh"):
+            shutil.copy(os.path.join(root, "hooks", launcher), os.path.join(hd, launcher))
     return tmp, plugin_dir
 
 

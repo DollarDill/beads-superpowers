@@ -21,7 +21,7 @@ SHIP=(
   .kimi-plugin/plugin.json .muse-plugin/plugin.json
   .opencode/INSTALL.md .opencode/plugins/beads-superpowers.js
   .pi/extensions/superpowers.ts
-  hooks/hooks-cursor.json hooks/hooks.json hooks/run-hook.cmd hooks/session-start
+  hooks/hooks-cursor.json hooks/hooks.json hooks/run-hook.cmd hooks/run-hook-unix.sh hooks/session-start
 )
 die() { echo "build-dist: $*" >&2; exit 1; }
 

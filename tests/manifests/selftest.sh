@@ -20,7 +20,7 @@ FILES=(
   gemini-extension.json GEMINI.md qwen-extension.json
   .grok-plugin/plugin.json .muse-plugin/plugin.json
   .agents/plugins/marketplace.json
-  hooks/hooks.json hooks/hooks-cursor.json hooks/run-hook.cmd
+  hooks/hooks.json hooks/hooks-cursor.json hooks/run-hook.cmd hooks/run-hook-unix.sh
   skills
   .pi/extensions/superpowers.ts
 )

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Asserts hooks/run-hook.cmd (the polyglot launcher) dispatches on Unix with an
 # empty PATH, propagates exit codes, never execs a bash planted in the working
-# directory, never re-execs itself, and that its Windows cmd half (through the
-# first CMDBLOCK line) still matches the pinned upstream v7.0.1 bytes. The Unix
-# half after that line is ours.
+# directory, never re-execs itself, and that its Windows cmd half still matches the
+# pinned upstream v7.1.0 bytes. The Unix half, hooks/run-hook-unix.sh, is ours.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-PINNED_CMD_HALF=d658e97f7ca991e08af5dc4687977a0d397aaa348fea3622eac6f7dac72cc8ce
+PINNED_CMD_HALF=df20fb08576516d4b49daecba947879766cd8b120a5c8583e4209933cb77ac4b
 fail=0
 TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
@@ -27,7 +26,7 @@ mksh_bin=$(command -v mksh) || { mksh_bin=""; echo "SKIP: every mksh row (mksh n
 
 root="$TMP/plugin"
 mkdir -p "$root/hooks"
-cp -f "$ROOT/hooks/run-hook.cmd" "$root/hooks/run-hook.cmd"
+cp -f "$ROOT/hooks/run-hook.cmd" "$ROOT/hooks/run-hook-unix.sh" "$root/hooks/"
 printf '#!/bin/sh\necho probe-ran\n' > "$root/hooks/probe-ok"
 printf '#!/bin/sh\necho probe-ran\nexit 7\n' > "$root/hooks/probe-exit"
 chmod +x "$root/hooks/run-hook.cmd" "$root/hooks/probe-ok" "$root/hooks/probe-exit"
@@ -36,22 +35,20 @@ report() { # desc | ok(0/1) | detail
   if [ "$2" = 0 ]; then echo "PASS: $1"; else echo "FAIL: $1"; echo "  $3"; fail=1; fi
 }
 
-# The cmd half is every byte up to and including the first line that is
-# exactly CMDBLOCK.
+# The cmd half is every byte from the "@echo off" line to the end. Each line above
+# it must start with a colon, or cmd would run it.
 cmd_half_sha='
 import hashlib, sys
-half = b""
-for line in open(sys.argv[1], "rb").read().splitlines(keepends=True):
-    half += line
-    if line.rstrip(b"\r\n") == b"CMDBLOCK":
-        break
-else:
-    sys.exit("no CMDBLOCK line")
-print(hashlib.sha256(half).hexdigest())
+top, found, half = open(sys.argv[1], "rb").read().partition(b"@echo off\n")
+if not found:
+    sys.exit("no @echo off line")
+if not all(line.startswith(b":;") for line in top.splitlines()):
+    sys.exit("a line above @echo off is not a cmd label")
+print(hashlib.sha256(found + half).hexdigest())
 '
 if command -v python3 >/dev/null 2>&1; then
   actual=$(python3 -I -c "$cmd_half_sha" "$ROOT/hooks/run-hook.cmd" 2>&1)
-  if [ "$actual" = "$PINNED_CMD_HALF" ]; then report "cmd-half sha256 pin (upstream v7.0.1)" 0 ""; else report "cmd-half sha256 pin (upstream v7.0.1)" 1 "got $actual"; fi
+  if [ "$actual" = "$PINNED_CMD_HALF" ]; then report "cmd-half sha256 pin (upstream v7.1.0)" 0 ""; else report "cmd-half sha256 pin (upstream v7.1.0)" 1 "got $actual"; fi
 else
   report "cmd-half sha256 pin (python3 not found)" 1 "python3 is required to compute the sha256"
 fi

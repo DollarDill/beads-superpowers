@@ -27,7 +27,7 @@ const plugin = async (stub = stubOk) => {
   mkdirSync(join(root, "hooks"))
   cpSync(join(repo, ".opencode/plugins/beads-superpowers.js"), join(root, ".opencode/plugins/beads-superpowers.js"))
   cpSync(join(repo, "skills"), join(root, "skills"), { recursive: true })
-  cpSync(join(repo, "hooks/run-hook.cmd"), join(root, "hooks/run-hook.cmd"))
+  for (const f of ["hooks/run-hook.cmd", "hooks/run-hook-unix.sh"]) cpSync(join(repo, f), join(root, f))
   if (stub) writeFileSync(join(root, "hooks/session-start"), stub, { mode: 0o755 })
   else cpSync(join(repo, "hooks/session-start"), join(root, "hooks/session-start"))
   process.env.COUNT = join(root, "count")
