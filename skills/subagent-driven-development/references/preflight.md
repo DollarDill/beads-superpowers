@@ -8,6 +8,7 @@ reachable spec gets a ledger note saying so, because rulings made without one ar
 scan for conflicts:
 
 - tasks that contradict each other or the plan's Global Constraints
+- a task that contradicts itself: the tests it specifies against the code it specifies, or a file it creates against how it uses that file later
 - anything the plan explicitly mandates that the review rubric treats as a defect (a test that asserts nothing, verbatim duplication of a logic block)
 
 Conflicts the spec unambiguously settles: rule on them, record each as `Ruling: …; settled by …; …` in the ledger, and proceed.

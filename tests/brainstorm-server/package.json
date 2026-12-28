@@ -2,7 +2,7 @@
   "name": "brainstorm-server-tests",
   "version": "1.0.0",
   "scripts": {
-    "test": "node server.test.js && node ws-protocol.test.js && node auth.test.js"
+    "test": "node helper.test.js && node server.test.js && node ws-protocol.test.js && node auth.test.js"
   },
   "dependencies": {
     "ws": "^8.23.4"

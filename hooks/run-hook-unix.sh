@@ -151,7 +151,9 @@ for bsp_p in $PATH; do
 done
 set +f
 IFS=$bsp_old_ifs
+# shellcheck disable=SC3028 # only bash sets $BASH; in any other shell it is empty and refused
 if [ -z "$bsp_bash" ] && bsp_outside "${BASH:-}"; then
+  # shellcheck disable=SC3028
   bsp_bash=$BASH
 fi
 if [ -z "$bsp_bash" ]; then

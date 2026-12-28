@@ -50,10 +50,11 @@ Done when: the platform and base branch are both determined.
 ### Step 1: Pre-flight and Diff Analysis
 1. Verify you are on a feature branch (not base branch)
 2. Gather what changed: `git diff <base>..HEAD` and `git log --oneline <base>..HEAD`
-3. Discover all `.md` files: `find . -name '*.md' -not -path './.git/*' -not -path './.worktrees/*'`
-4. Categorise changes: new features, behaviour changes, removals, infrastructure
+3. Discover all doc files: `git ls-files --cached --others --exclude-standard '*.md' '*.mdx' '*.rst' '*.adoc'`
+4. Run `git status --short`. Edits to a doc that are there before you begin are your human partner's: never commit, revert or fold them into yours
+5. Categorise changes: new features, behaviour changes, removals, infrastructure
 
-Done when: the diff is gathered, all `.md` files are discovered, and every change is categorised.
+Done when: the diff is gathered, all doc files are discovered, and every change is categorised.
 
 ### Step 1.5: Coverage Map (Diataxis Blast-Radius Audit)
 
@@ -78,7 +79,7 @@ This step catches **missing** docs (shipped public surface that was never docume
 3. **Calibrate gaps.** The grid *shows* all four cells, but only **judgment-confirmed gaps** become debt: a new user-facing surface with **zero** coverage anywhere, OR one missing the **one quadrant that surface type genuinely needs** (e.g. a new flag with no Reference, or a new workflow with no How-to). Flag Tutorial/Explanation only when the change is significant enough to warrant them. An empty cell the entity doesn't need is **not** a gap.
 4. **It informs, never generates.** The coverage map flags gaps for beads and the PR body. It does **not** auto-write doc pages. A missing Reference row or CHANGELOG entry is an auto-update (Step 3). A missing How-to, Tutorial or Explanation is debt: do NOT write it, not even as a short section in an existing guide or a patch in your reply. A diff rarely shows enough to write one that is true. Offer its `docs-debt` bead (Step 9).
 5. **Diagram-drift sub-check (flag-only).** Scope to **entity-bearing diagrams**: architecture / component / data-flow diagrams whose labels name code entities (e.g. `ARCHITECTURE.md`, or `docs/*.md` Mermaid). Extract entity names, cross-reference the diff, and flag any the diff **renamed or removed**. Prose/workflow flowcharts (e.g. process `dot` graphs) are in scope only when a renamed skill/command/step is itself the label. Never auto-edit a diagram.
-6. **Empty-check gate (conservative early exit).** After building the coverage map, check whether the diff is **unambiguously doc-irrelevant**: (a) `git diff <base>..HEAD --name-only -- '*.md'` is empty (zero docs changed) **and** (b) the coverage map found **no** new user-facing surface. If both hold, emit "All documentation is up to date" and exit without an empty commit. **When in doubt, do not exit: run the full audit (Steps 2–9).** A false skip ships undocumented surface, which is strictly worse than a redundant audit.
+6. **Empty-check gate (conservative early exit).** After building the coverage map, check whether the diff is **unambiguously doc-irrelevant**: (a) `git diff <base>..HEAD --name-only -- '*.md' '*.mdx' '*.rst' '*.adoc'` is empty (zero docs changed) **and** (b) the coverage map found **no** new user-facing surface. If both hold, emit "All documentation is up to date" and exit without an empty commit. **When in doubt, do not exit: run the full audit (Steps 2–9).** A false skip ships undocumented surface, which is strictly worse than a redundant audit.
 
 Done when: every new public-surface item is grid-checked against the four quadrants, or the empty-check gate confirms the diff is doc-irrelevant.
 
@@ -109,10 +110,10 @@ Use your structured question tool for risky changes. Provide context, recommenda
 
 ### Step 5: CHANGELOG Voice Polish
 **Critical rules:**
-- Never clobber entries: polish wording only, preserve all content
+- Never clobber entries: polish wording only, preserve all content. NEVER replace an entry that someone wrote: say what it lacks
 - Use Edit tool with exact string matches. Never use Write to overwrite CHANGELOG.md
 - Ensure each bullet leads with what the user can *do*, not implementation details
-- Flag commit-message-style entries for rewrite to user-forward language
+- Flag commit-message-style entries in the health summary, with the user-forward wording that you suggest
 - Strip internal references. Human-facing CHANGELOG/README entries do NOT carry `ADR-NNNN` or `bd-xxxx` tags, which point at nothing for a reader. Those belong in commit messages and `docs/decisions/` (gitignored). Describe the change, not its tracking ID.
 
 **Sell-test (0–3 rubric).** Always score each entry:
@@ -121,11 +122,11 @@ Use your structured question tool for risky changes. Provide context, recommenda
 - **+1 Why care:** user impact or pain removed
 - **+1 How to use:** a command, flag, or link
 
-Thresholds: **<2 → rewrite** the entry; **3 → gold** (preserve as-is or minor wording only). Lead with what the user can now *do* ("You can now…"), not "Refactored…".
+Thresholds: **<2 → report** the entry and the points that it lacks, and let your human partner decide; **3 → gold** (preserve as-is or minor wording only). Lead with what the user can now *do* ("You can now…"), not "Refactored…".
 
 **Optional contributor split (format-compatible).** Only when a project keeps developer-only notes (migration steps, deprecation) in its CHANGELOG, move them to a clearly separated sub-list, at a heading level and placement that respects the project's existing convention. For **Keep a Changelog** (the common case), that is a nested bullet or sub-list, **never** a competing `###` that collides with the `### Added/Changed/Fixed` level. The rubric never restructures a CHANGELOG to force the split. It stays Edit-only (polish, never clobber or regenerate).
 
-Done when: every CHANGELOG entry is scored, and any entry scoring below 2 is rewritten without clobbering existing content.
+Done when: every CHANGELOG entry is scored, and any entry scoring below 2 is in the health summary with what it lacks.
 
 ### Step 6: Cross-Doc Consistency
 1. Check README/CLAUDE.md/ARCHITECTURE alignment
@@ -150,7 +151,7 @@ Done when: completed items are marked, stale descriptions are updated, and inlin
 Done when: a bump verdict (proceed, escalate, PATCH/MINOR, or an explicit defer-to-release-time) is confirmed via the structured question tool.
 
 ### Step 9: Commit and Output
-1. Stage modified doc files by name (never `git add -A`)
+1. Stage only the doc files that you changed, by name (never `git add -A`). If one also holds edits that were there before you began, ask before you stage it
 2. Create a single commit: `docs: update project documentation (bd-<id>)`
 3. Push to the branch
 4. Update the PR body with a `## Documentation` section if PR exists

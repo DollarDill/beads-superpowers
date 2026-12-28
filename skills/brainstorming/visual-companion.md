@@ -298,6 +298,8 @@ The full event stream shows the user's exploration path: they may click multiple
 
 If `$STATE_DIR/events` doesn't exist, the user didn't interact with the browser, so use only their terminal text.
 
+`.card-image` stacks its parts from top to bottom, so a mockup with a bar and a body fits. A user can also pick with Tab, then Enter or Space.
+
 ## Design Tips
 
 - **Scale fidelity to the question:** wireframes for layout, polish for polish questions
@@ -310,7 +312,8 @@ If `$STATE_DIR/events` doesn't exist, the user didn't interact with the browser,
 ## Cleaning Up
 
 ```bash
-bash scripts/stop-server.sh $SESSION_DIR
+# The session folder is the parent of state_dir, from the start message
+bash scripts/stop-server.sh /path/to/project/.internal/brainstorm/12345-1706000000
 ```
 
 If the session used `--project-dir`, mockup files persist in `.internal/brainstorm/` for later reference. Only `/tmp` sessions get deleted on stop.
