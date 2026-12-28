@@ -14,9 +14,9 @@ Skills speak in actions ("dispatch a subagent", "create a todo", "read a file").
 | Find files by name | `terminal` with `find` |
 | Fetch a URL / read a webpage | `web_extract(urls=[...])` |
 | Search the web | `web_search(query=...)` |
-| Dispatch a subagent | `delegate_task(goal=..., context=..., toolsets=[...], role="leaf")` |
+| Dispatch a subagent | `delegate_task(goal=..., context=..., role="leaf")` |
 | Task tracking ("create a todo", "mark complete") | task tracking uses the `bd` (beads) CLI via the shell. Do NOT use TodoWrite |
-| Invoke a skill | `skill_view("skill-name")` |
+| Invoke a skill | `skill_view("beads-superpowers:skill-name")` |
 
 ## Task tracking
 
@@ -31,18 +31,18 @@ When a skill mentions "your instructions file," on Hermes Agent this is **`AGENT
 Hermes Agent has a `skills` toolset with `skill_view` and `skills_list`. This plugin registers every skill with the native loader at load time, so:
 
 ```text
-skill_view("brainstorming")
-skill_view("test-driven-development")
+skill_view("beads-superpowers:brainstorming")
+skill_view("beads-superpowers:test-driven-development")
 ```
 
-If a namespaced lookup returns "not found", retry with the bare name. See the Skill Name Resolution section of `using-superpowers`.
+The full name is needed: Hermes looks for a bare name only among the skills in its own folder. Retry with the bare name only if the full one returns "not found", as when the skills were copied there by hand. See the Skill Name Resolution section of `using-superpowers`.
 
 ## Subagent dispatch
 
 Use `delegate_task` to spawn isolated subagents for parallel or sequential workstreams:
 
 ```text
-delegate_task(goal="...", context="...", toolsets=[...], role="leaf")
+delegate_task(goal="...", context="...", role="leaf")
 ```
 
 If `delegate_task` is unavailable, do the work inline rather than inventing tool calls.

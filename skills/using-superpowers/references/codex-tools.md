@@ -66,7 +66,11 @@ BRANCH=$(git branch --show-current)
 - `BRANCH` empty → detached HEAD (cannot branch/push/PR from sandbox)
 
 See `using-git-worktrees` Step 0 and `finishing-a-development-branch`
-Step 1 for how each skill uses these signals.
+Step 2 for how each skill uses these signals.
+
+In the Codex App, a worktree that a command makes (`bd worktree create`) does not move the
+task: the App's diff, branch and pull request controls keep showing the parent checkout, while
+your commands write elsewhere. Tell your human partner so before the first write.
 
 ## Codex App Finishing
 
