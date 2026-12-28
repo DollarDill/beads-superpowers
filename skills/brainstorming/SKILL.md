@@ -250,17 +250,17 @@ how big the work is in plain words. They can override it.
 | Size | The design | After their yes |
 |------|------------|-----------------|
 | A change you showed whole | The change as shown | Make it |
-| A small change to something that exists, or a new tool that fits in one file | A few lines in chat | File ONE task bead with the approved design in its description, then build it test-first |
-| A project: anything larger, or any tool that deletes data, handles secrets, or sends anything to another system | The full written design | beads-superpowers:writing-plans |
+| A small change to something that exists, or a new tool that fits in one file | A few lines in chat | File ONE task bead with the approved design as its description, then build it |
+| A project: anything larger, or any tool that deletes or overwrites data it did not make, handles secrets, or sends anything to another system | The full written design | beads-superpowers:writing-plans |
 
 When in doubt, take the larger size. If it grows mid-task, stop, say so, and step up.
 
 If this is really several independent projects, say so, agree on an
 order, and brainstorm them one at a time.
 
-**Read `references/after-the-design.md` (in this skill's directory) before writing the spec**: for a project, where it goes, the builder check, the review gate with its stress-test offer, and the hand-off to writing-plans. `bd create "Brainstorming: <topic>" -t task` starts the record of the talk.
+**Read `references/after-the-design.md` (in this skill's directory) before writing the spec**: a project's spec, its builder check, its review gate and the hand-off to writing-plans. `bd create "Brainstorming: <topic>" -t task` starts the record of the talk.
 
-**Read `references/designing-units.md` (in this skill's directory) before splitting the design into units**: one purpose per unit, clear interfaces, focused files.
+**Read `references/designing-units.md` (in this skill's directory) before splitting the design into units**: one purpose per unit.
 
 <HARD-GATE>
 Nothing gets built until your human partner approves the design: the
@@ -271,8 +271,10 @@ dependencies, creating projects, and invoking an implementation skill.
 Reading and exploring are fine.
 
 A reply approves the stage actually presented. Approval of an idea does not
-approve a document that does not exist yet.
-NEVER take a skipped or auto-resolved question as a yes. A spike they said yes to may be
+approve a document that does not exist.
+"Go ahead and build it" in their request asks for the work: it approves no
+design. NEVER take that, or a skipped or
+auto-resolved question, as a yes. A spike they said yes to may be
 built; it stays labeled throwaway, and keeping what it produced is a new
 request that comes back through this gate.
 </HARD-GATE>
@@ -301,7 +303,7 @@ A browser tab for mockups and diagrams. **Offer it just-in-time**, never
 upfront: the first time the look itself is theirs to decide. **This offer MUST be its own message.** If they
 decline, stay in text and don't offer again unless they raise it.
 
-**Read `visual-companion.md` (in this skill's directory) before offering the companion**. It holds the offer question and the per-question browser-or-terminal test.
+**Read `visual-companion.md` (in this skill's directory) before offering the companion**. It holds the offer and the browser-or-terminal test.
 
 > When filing a bead for discovered/follow-up work, stamp it per **Agent-Filed Bead Discipline** (`verification-before-completion`).
 

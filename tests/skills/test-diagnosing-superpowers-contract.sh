@@ -687,7 +687,7 @@ pin "$S" 'Never run `bd dolt` or any bd write except the step beads'
 for lbl in '`current observation`' '`historical evidence`' '`unavailable: different project`' '`unavailable`'; do pin "$S" "$lbl"; done
 # Step beads (replace upstream "Create a todo per step").
 pin "$S" '`diagnosing-superpowers <session-id>`'
-pin "$S" '`bd import`'
+pin "$S" '`bd create --graph`'
 for t in '1 Problem intake' '2 Locate' '3 Triage' '4 Report' '5 GitHub issues' '6 Export' '7 Similar sessions'; do pin "$S" "\`$t\`"; done
 pin "$S" '`done` or `skipped: condition not met`'
 pin "$S" '`partner-named location, see case file`'

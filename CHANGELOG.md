@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OpenCode 2 needs the setting `plugins`, with an "s". Each session gets the memories of its own project, even when one service holds several.
 - **One plan can change several repositories.** The plan names each one. Each gets a branch of the same name, one last review reads them all, and the end reports each one on its own line.
 - **A plan goes into the task list with one command.** The epic, its tasks and their order come from one file. If a link is wrong or a field is unknown, nothing is saved.
-- **A small new tool needs one yes.** If it fits in one file, the agent shows a short design in chat and builds it after your yes, with no spec and no plan. A tool that deletes data, handles secrets or sends anything to another system keeps the longer path.
+- **A small new tool needs one yes.** If it fits in one file, the agent shows a short design in chat and builds it after your yes, with no spec and no plan. A tool that deletes or overwrites data that you already have, handles secrets or sends anything to another system keeps the longer path.
 - You can design work that is not software, such as a talk or a renovation.
 - The mockup page works with the keyboard: Tab, then Enter or Space.
 - A pull request uses your project's own template if it has one, and lists what the reviews put off.

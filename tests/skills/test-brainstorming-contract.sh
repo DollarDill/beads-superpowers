@@ -11,10 +11,11 @@ D="$(dirname "$F")"
 pin 'Nothing gets built until your human partner approves the design'
 pin 'A reply approves the stage actually presented.'
 pin 'the written spec for a project, and then its plan'
-pin 'NEVER take a skipped or auto-resolved question as a yes.'
+pin '"Go ahead and build it" in their request asks for the work: it approves no'
+pin 'auto-resolved question, as a yes.'
 # Owner, 2026-12-28: a new tool in one file gets a short design and one yes, unless it can do harm
 pin 'or a new tool that fits in one file | A few lines in chat | File ONE task bead'
-pin 'any tool that deletes data, handles secrets, or sends anything to another system | The full written design'
+pin 'any tool that deletes or overwrites data it did not make, handles secrets, or sends anything to another system | The full written design'
 ! grep -qE 'Build it, and say what you built' "$F" || { echo "FAIL: a one-file tool is built with no yes"; fail=1; }
 # Production-Grade Doctrine
 pin 'NEVER weaken, bypass, or remove a security control.'

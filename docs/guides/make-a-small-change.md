@@ -29,7 +29,7 @@ Use this for a change to code that you already have: a new flag, a small endpoin
 
 The agent says in plain words how big the work is. You can overrule it.
 
-- A new tool that fits in one file counts as small: a short design, and one yes. If it deletes data, handles secrets or sends anything to another system, it does not.
+- A new tool that fits in one file counts as small: a short design, and one yes. If it deletes or overwrites data that you already have, handles secrets or sends anything to another system, it does not.
 - A new project or a new part of the system follows the longer path: [build a feature](build-a-feature.md).
 - If the work turns out bigger halfway, the agent stops and tells you.
 - A typo or a rename needs no design.
