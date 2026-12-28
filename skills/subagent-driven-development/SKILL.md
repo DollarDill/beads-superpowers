@@ -99,7 +99,7 @@ When a parallel task fails review: **Do not merge** its task branch into the epi
 
 ## Model Selection
 
-Use the least powerful model that can handle each role to conserve cost and increase speed.
+Use the least powerful model that can handle each role.
 
 **Always specify the model explicitly when dispatching a subagent.** An omitted model inherits your session's model (often the most expensive), which silently defeats this section. Where your harness has a separate reasoning-effort setting, set it in the same call: model alone can reset effort to that model's default. **Batching and waiting:** several small same-shape tasks go in ONE dispatch, not one each, and never poll a wait interface with short timeouts. See [references/dispatch-efficiency.md](references/dispatch-efficiency.md).
 
@@ -145,7 +145,7 @@ open, the breaker trips: follow `references/breaker-trip.md`.
 **Completion criterion:** every open finding has a bead ID, the task bead is
 `blocked`, and the round history is surfaced to the user.
 
-Implementer status handling (BLOCKED / NEEDS_CONTEXT and friends): see `references/breaker-trip.md`.
+Implementer status (BLOCKED, NEEDS_CONTEXT): see `references/breaker-trip.md`.
 
 > **Blocker-bead stamp:** `bd create "[spec] <title>" -t task --parent <epic-id> --notes "Severity:/Confidence:/Evidence:"`. See `verification-before-completion` → Agent-Filed Bead Discipline.
 
@@ -155,7 +155,7 @@ Implementer status handling (BLOCKED / NEEDS_CONTEXT and friends): see `referenc
 
 ## File Handoffs
 
-**Read `references/handoffs.md` (in this skill's directory) before dispatching**: hand over files; dispatch as `general-purpose`.
+**Read `references/handoffs.md` (in this skill's directory) before dispatching**: hand over files; run each script by its absolute path, from the worktree you build in; dispatch as `general-purpose`.
 
 ## Example Workflow
 

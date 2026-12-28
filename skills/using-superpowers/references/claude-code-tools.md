@@ -14,13 +14,13 @@ Dispatch ONE orchestrator subagent on a capability tier no lower than the standa
 - "You are the orchestrating agent for this plan: you own its beads (epic and children) for this run; the session will not touch them until you return";
 - "Use beads-superpowers:subagent-driven-development end to end, including its Model Selection, Rulings and Escalation, breaker and final review. Every stop applies to you unchanged; a security finding is never rulable and never parkable";
 - "Stop after the final review and its fixes. Do not invoke beads-superpowers:finishing-a-development-branch, merge, push, or tear down the plan workspace. Return to the session, which verifies before any merge";
-- "Your final message carries the exhaustive 'Rulings I made' list verbatim, with cost-if-wrong per line."
+- "Your final message carries two exhaustive lists: 'Rulings I made', with cost-if-wrong per line, and 'Deferred minors'."
 
 Do this only for a whole plan. Nesting a single task's dispatch buys nothing and adds a seat.
 
 ## When the delegate returns: verify before you trust
 
-Relay its "Rulings I made" list to your human partner unsummarised. Then verify the ledger against the repository before any merge:
+Relay both lists to your human partner unsummarised. Then verify the ledger against the repository before any merge:
 
 ```bash
 bd list --parent <epic-id> --status all          # every task closed? any 'human' labels?

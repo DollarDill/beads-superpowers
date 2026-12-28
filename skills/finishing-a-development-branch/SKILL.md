@@ -166,6 +166,9 @@ git branch -d <feature-branch>
 
 #### Option 2: Push and Create PR
 
+- **The project's form wins.** If it has a pull request template (`pull_request_template.md` in the root, `docs/` or `.github/`, or `.gitlab/merge_request_templates/`), fill that in as the body. Use the body below only where it has none.
+- **Hand over what was put off.** Copy every deferred minor and parked finding that the plan run listed into the body, under "Deferred items". NEVER put an open security finding in a pull request that others can read: tell your human partner instead.
+
 ```bash
 # Push branch (IS_DETACHED was captured in Step 2)
 if [ "$IS_DETACHED" = "yes" ]; then
@@ -176,26 +179,20 @@ else
 fi
 
 # Create PR/MR via the forge's CLI (detected from the origin remote)
+BODY=$(cat <<'EOF'
+## Summary
+<2-3 bullets of what changed>
+
+## Test Plan
+- [ ] <verification steps>
+EOF
+)
 REMOTE_URL=$(git remote get-url origin)
 case "$REMOTE_URL" in
   *github.com*)
-    gh pr create --title "<title>" --body "$(cat <<'EOF'
-## Summary
-<2-3 bullets of what changed>
-
-## Test Plan
-- [ ] <verification steps>
-EOF
-)" ;;
+    gh pr create --title "<title>" --body "$BODY" ;;
   *gitlab*)
-    glab mr create --title "<title>" --description "$(cat <<'EOF'
-## Summary
-<2-3 bullets of what changed>
-
-## Test Plan
-- [ ] <verification steps>
-EOF
-)" ;;
+    glab mr create --title "<title>" --description "$BODY" ;;
   *)
     echo "Branch pushed to origin. Open a PR/MR via your forge's web UI or CLI." ;;
 esac
@@ -245,10 +242,12 @@ git branch -D <feature-branch>
 `GIT_DIR == GIT_COMMON` means a normal repo with no worktree to clean up: done. Otherwise check provenance before removing, using the `WORKTREE_PATH` captured in Step 2:
 
 ```bash
-# Only remove worktrees inside .worktrees/ (created by our tooling)
+# Only remove worktrees that our tooling made: inside .worktrees/, or inside
+# the folder that the project's instructions name for worktrees
+WORKTREE_DIR=""   # that folder's absolute path. Leave empty if they name none
 case "$WORKTREE_PATH" in
-  */.worktrees/*) bd worktree remove "$WORKTREE_PATH" ;;
-  *) echo "WARNING: This worktree is not inside .worktrees/. It may have been created externally. Skipping automatic removal." ;;
+  */.worktrees/*|"${WORKTREE_DIR:-/none}"/*) bd worktree remove "$WORKTREE_PATH" ;;
+  *) echo "WARNING: This worktree is outside our worktree folder. Skipping automatic removal." ;;
 esac
 ```
 
@@ -389,6 +388,7 @@ git status    # MUST show "up to date with origin"
 | Mistake | Problem | Fix |
 |---------|---------|-----|
 | **Skipping test verification** | Merge broken code, create failing PR | Always verify tests before offering options |
+| **"The tests passed earlier, so I can merge"** | A green run proves only the code that it ran on | Run them again after any later commit, rebase or merge |
 | **Open-ended questions** | "What should I do next?" → ambiguous | Use your structured question tool (3 options for normal/worktree context, 2 for detached HEAD) |
 | **Automatic worktree cleanup** | Remove worktree when might need it (Option 2, 3) | Only cleanup for Option 1 and confirmed discards |
 | **No confirmation for discard** | Accidentally delete work | Require typed "discard" confirmation |

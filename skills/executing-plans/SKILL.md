@@ -44,7 +44,7 @@ escalate. Fill-or-fail, not a judgment call.
 
 1. **REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development before any other tool call. A plan whose steps already say "write the failing test first" does not exempt you from reading it.
 2. Isolated workspace: use beads-superpowers:using-git-worktrees before your first edit. Run `git branch --show-current`: on `main` or `master`, this is your next action. "Implement it" is not consent to commit there. Never start on a main/master branch without your human partner's explicit consent.
-3. Plan workspace: `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` prints this plan's git-ignored directory under `.internal/sdd/`. Briefs, review packages and test logs live there. Another plan's directory is never yours to read or write.
+3. Plan workspace: `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` prints this plan's git-ignored directory under `.internal/sdd/`. Briefs, review packages and test logs live there. Run every script here by its absolute path, from the worktree you build in. Another plan's directory is never yours to read or write.
 4. Find or create the ledger. Locate an existing epic by its `Plan:` anchor, which lives in the description (`bd search` matches titles only): `bd list -t epic --status open --desc-contains "Plan: <plan file path>"`. **Resuming:** first `bd list --parent <epic-id> --status in_progress`. A task interrupted mid-flight is still claimed, and `bd ready` excludes it. Check its commits against `git log` before redoing anything, then finish it through the Task Loop from step 2. Then `bd ready --parent <epic-id>` is the remaining work. A closed child's completion line names its commit range: check it against `git log` before touching anything, and trust bd and git over your recollection.
    **Read `references/ledger-setup.md` (in this skill's directory) before creating a fresh ledger**: one file and one `bd create --graph` make the epic, every task and their order.
 
@@ -83,7 +83,7 @@ Commit as the plan's commit steps say, with the task bead id in the message. A t
 Before a task closes, all of the following are true, with evidence in this session, not inferred from the diff looking right:
 
 - Every test the brief names exists and ran in this task, and you read the output.
-- The final test run for the task passed (step 4). The log is the artifact.
+- The final test run for the task passed (step 4).
 - Every `Expected:` line in the brief was compared against real output.
 - Every deviation from the brief has a `Ruling:` line in the epic's notes, or an escalation.
 
@@ -91,9 +91,9 @@ Before a task closes, all of the following are true, with evidence in this sessi
 
 ### 4. Complete the task
 
-Run the test command the brief names for the whole task, redirected to the workspace: `<cmd> > <workspace>/task-<N>-tests.log 2>&1; tail -20 <workspace>/task-<N>-tests.log`. Only if it passed:
+Run the test command the brief names for the whole task, redirected to the workspace: `<cmd> > <workspace>/task-<N>-tests.log 2>&1; echo "exit $?"; tail -20 <workspace>/task-<N>-tests.log`. Only on `exit 0`:
 
-`bd close <task-id> --reason "complete (commits <base7>..<head7>, tests: <cmd> → <last result line>; rulings: <n>)"`
+`bd close <task-id> --reason "complete (commits <base7>..<head7>, tests: <cmd> → exit 0, <last result line>, log: task-<N>-tests.log; rulings: <n>)"`
 
 A red run closes nothing; the task is not complete. Then `bd ready --parent <epic-id>` and take the next task.
 
@@ -132,7 +132,6 @@ Before you delete anything, collect from the epic's notes every line containing 
 
 When the final review is clean and its fixes are committed, delete this plan's workspace directory: git and beads are the record now. Sibling directories belong to other plans; leave them alone. Then:
 
-- Announce: "I'm using the finishing-a-development-branch skill to complete this work."
 - **REQUIRED SUB-SKILL:** Use beads-superpowers:finishing-a-development-branch. It owns the **Land the Plane** session close (`bd close` → `bd dolt push` → `git push` → `git status`).
 
 ## When to Stop and Ask for Help
