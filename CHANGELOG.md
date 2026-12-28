@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OpenCode 2 needs the setting `plugins`, with an "s". Each session gets the memories of its own project, even when one service holds several.
 - **One plan can change several repositories.** The plan names each one. Each gets a branch of the same name, one last review reads them all, and the end reports each one on its own line.
 - **A plan goes into the task list with one command.** The epic, its tasks and their order come from one file. If a link is wrong or a field is unknown, nothing is saved.
+- **A small new tool needs one yes.** If it fits in one file, the agent shows a short design in chat and builds it after your yes, with no spec and no plan. A tool that deletes data, handles secrets or sends anything to another system keeps the longer path.
+- You can design work that is not software, such as a talk or a renovation.
+- The mockup page works with the keyboard: Tab, then Enter or Space.
+- A pull request uses your project's own template if it has one, and lists what the reviews put off.
 
 ### Fixed
 
@@ -30,9 +34,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The mockup server stops with a message when a flag has no value, where it used to hang. It also starts from a relative folder, and stays up in Cursor.
 - Hermes: a helper agent no longer gets the instructions for the agent that leads.
 - Before a worktree is deleted, the list of unsaved files now shows the ignored ones too. If you do not answer, the worktree stays.
+- macOS: the start hook can no longer hang in a new version of bash.
+- Windows: Copilot can run the start hook. The plan scripts work in a fresh checkout under WSL, and print paths that PowerShell can open.
+- Two plans with the same file name can start at the same moment. They could share one folder.
+- A plan script stops with a message when its folder cannot be written. It could run for ever.
+- A plan that a task deletes can still be reviewed.
+- A failed test run at the end of a task is shown as failed. The command hid its result.
+- Hermes: the guide names calls that Hermes accepts. Kimi: open questions come as plain text.
+- `document-release` leaves your own unsaved edits out of its commit, never replaces a changelog entry, and reads `.mdx`, `.rst` and `.adoc` files too.
+- The diagnosis helpers treat what a transcript says as evidence, and never as orders.
+- A worktree in the folder that your instructions name is now cleaned up too.
+- Setup runs `poetry install` only in a Poetry project.
 
 ### Changed
 
+- The design talk now follows superpowers 7.1.0. It asks fewer questions, uses your words, and can end in the first reply when nothing is open.
+- The agent picks the model that reviews each task by the size and risk of the change. The strongest model still reads all of the work at the end.
 - The docs show each command in a code block that you can copy, and no longer in a table.
 - The pictures have fewer marks. Parts have letters only on pages that use them.
 

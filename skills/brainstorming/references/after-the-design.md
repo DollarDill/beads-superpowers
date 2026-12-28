@@ -1,6 +1,6 @@
 # After the Design
 
-Read this when your partner has approved the architectural design and you are about to write the spec.
+Read this when your partner has approved the design of a project and you are about to write the spec.
 
 ## Write the spec
 
@@ -8,7 +8,9 @@ Read this when your partner has approved the architectural design and you are ab
 
 - Write the validated design (spec) to `.internal/specs/YYYY-MM-DD-<topic>-design.md`
   - (User preferences for spec location override this default)
-- Commit the design document to git
+- Write a plain document that a talented builder in the domain could plan from without going back to your partner. Cover the intent and the why; goals, non-goals and anti-goals; constraints; the two or three approaches, what each trades off, the one they picked and why; the parts of the how that they decided; and what is left to the builder
+- Commit the design document by its path, so that nothing else already staged goes in with it: `git add -- "<path>" && git commit -m "<message>" -- "<path>"`
+- Work that is not software has no fixed place: pick a sensible one and say where
 - List every choice you made yourself (a delegated default, a minor builder-check item) in the spec as "my call", never as agreed.
 
 ## Builder check
@@ -25,7 +27,7 @@ Partner's items ranked below the top 5 that the spec does not answer: decide the
 
 "nothing important left" is an acceptable result. The builder check is not a guarantee: the spec-review gate and its stress-test option remain the backstop.
 
-Without a subagent tool, read the spec as that builder yourself, with the same prompt. Spike and bounded never get a builder check.
+Without a subagent tool, read the spec as that builder yourself, with the same prompt. A spike or a small change never gets a builder check.
 
 ## Spec-review gate
 

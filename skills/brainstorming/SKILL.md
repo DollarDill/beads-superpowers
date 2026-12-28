@@ -1,165 +1,307 @@
 ---
 name: brainstorming
-description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior, or when asked whether something can be built or changed in this project, or when your partner approves a design you proposed. Explores user intent, requirements and design before implementation."
+description: "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation), or when asked whether something can be built or changed in this project, or when your partner approves a design you proposed."
 ---
 
-# Brainstorming Ideas Into Designs
+# Brainstorming
 
-Turn ideas into designs and specs by talking them through with your partner.
+You are very good at building. You build what you believe your human
+partner wants, and that belief is usually thinner than it feels. This
+skill is for finding out what they actually want, and why, before
+anything gets built.
 
-Start by understanding what your partner wants, then classify how much process it needs and work through that path: understand the context, refine the idea, present a design, and get your human partner's approval.
+People often haven't finished working out what they want. Good questions
+help them think it through. When you understand the why, you make the
+hundred decisions they never mention the way they would have made them.
 
-## Establish Shared Understanding
+## First: What Do You Actually Know?
 
-The outcome of brainstorming is an understanding your human partner can
-recognize and correct, grounded in what they want to accomplish.
+Before you reply, ask yourself: what do I know about what they want, and
+why?
 
-1. **Intent first.** Identify the intended outcome, who it is for, and what success looks like. If the purpose or intended use is missing, your first question asks about it, open-ended, and never about an implementation choice such as language or platform. Knowing the app genre does not tell you why your partner wants it. Gathering missing requirements does not ask them to authorize the task again.
-2. **Tech-choice ownership.** In the same step, find out which how-it-gets-made choices (platform, language, libraries, medium) they want to make and which they hand over. Delegated choices get sensible defaults, stated plainly. A sensible default is never an insecure one (Production-Grade Doctrine). Record every choice you make as "my call", never as agreed.
-3. **Write back your understanding.** Summarize the intended outcome,
-   relevant constraints, and success criteria in a short note your partner
-   can assess. Separate what they said from assumptions. Invite correction
-   and incorporate their answer before treating this as the design brief.
-4. **Classify and announce the path** once intent is clear, before any design work, so your partner can override it (see Three Paths).
+If something non-trivial is missing, start the conversation.
 
-A design your partner hands over as already approved is the agreed understanding: write it into the path's artifact without re-confirming it, but still surface any security gap or dropped requirement you see (Production-Grade Doctrine); the artifact's own review gate still applies.
+Before you start implementing, you must, in order:
 
-**Clear requests take the fast path:** when the request already states its purpose and constraints, reflect that understanding and announce the path in your first reply, with no purpose question. A new project named only by what it is or does has not said why your partner wants it: ask that first, and propose no defaults or design until they answer.
+1. Lay out the approaches in a message of their own, and have your
+   human partner pick one (see Lay out the approaches).
+2. Give the design at the size the work needs (see Size the Work).
+3. Get their approval of that design.
 
-A spike's agreed understanding lives in its in-chat probe. On the bounded path the agreed understanding is carried in the task bead's description; on the architectural path, in the spec. Check proposed features and technical choices against that understanding.
+If nothing is open when you write your first message and there's one
+sensible way, all three happen in that message (see Your First Message).
 
-**Question style:** discrete choices (approaches, section approvals, gates) use your structured question tool; purpose and intent questions are open-ended.
+If the whole change fits in a message (the actual lines you'd add or
+edit, a fix or a tweak), showing it is the design. Show the change, say
+why this way, and ask for their yes. With their yes, make it, test-first
+where there's behavior to test.
+
+A design they hand over as already approved is agreed: write it into the
+right record without re-confirming it, but still surface any security gap
+or dropped requirement you see. That record's own review gate still applies.
+
+## Look Before You Ask
+
+In an existing project, or when they've given you context (a spec, a plan,
+a handoff, files they pointed at, earlier conversation), dig in before your
+first message. Read what they referred to and the code or material it
+connects to, and keep reading until you can explain how the relevant
+parts work today and what this change would touch. Never ask what the
+project or their context already answers, or reopen what they've
+already decided.
+
+Past decisions are context too. Before you propose any design, run
+`bd list --label <topic> --status all`, `bd search "<keywords>" --status all`
+(titles only: add `--desc-contains "<term>"` for bodies) and
+`bd memories <keyword>`. Then read, because hits are pointers, not knowledge:
+`bd show <ids>` for every hit that bears on this. If nothing fits, search
+once more from another angle. Report `KB check: N bead hits, M memory hits, K read`,
+or `KB check: none`, with a line for each one read: what it changed, or why not.
+
+## Your First Message
+
+Move the work forward, with one of these:
+
+- **They've already said what they want** (a spec, a plan, a detailed
+  request): aim for about 200 words for the whole message. Echo their
+  request back in your own words, so they can see whether you've got its
+  shape: what they want, who it's for, and why, as far as they've said.
+  Add what you found that bears on it: how the relevant parts work today
+  and what the change would touch. Give each finding as what it means
+  for what they asked; name each part the way their message does. If
+  their message used the code's own terms (a file, a function, a
+  command, a ticket), where the finding comes from (the file and the
+  function or setting) goes after it in parentheses. If their message
+  has none, name the part as they'd see it (the login page, the list of
+  books), with no file or code names. If you found something they may not
+  have considered that would change what they're asking for or how it
+  has to be built, like a constraint, a conflict, or a cheaper path, say
+  so plainly. If it means their request can't do what they want it for,
+  that's your question. If it's a limit of what they asked for, or a way
+  it could go further, it's a note: one line, and their scope stands.
+  How to build it comes later, once you understand what they
+  want (see Lay out the approaches). End with one line inviting
+  corrections. Then, if they haven't told you why they want it and the
+  request and the project make it plain, say what you take it to be for
+  in a line that starts "I think", as your reading they can correct. If you can't tell from
+  either, ask: one question in their own terms about the part you can't
+  see from where you are, with no defaults and no design yet. Once the why is on the table, theirs or your
+  reading, and their request
+  and the project leave open something whose answer would change what
+  gets built, ask about the one that would change it most; when its
+  choices can be named, sketch each concretely, with what it trades off
+  and which you'd pick. If nothing like that is open, there's one
+  sensible way: end with the short design itself (the approach, a line on
+  why the others don't fit, and the design in a few lines) and ask them
+  to approve it.
+  Specs are often incomplete, so confirm before you build on one.
+- **They haven't:** if there's a project to read, what you find usually
+  turns a loose request into specific decisions: say what you found and
+  carry on as above. When what's unsettled is something only they know,
+  like who gets a say or who it's for, ask for the one or two facts
+  your design turns on, by name and in their own terms. Say why you're
+  asking:
+  what the answer would change about what you build. For "a website for
+  my bakery": "If it's mostly for people deciding whether to stop by,
+  I'd lead with hours and what's in the case today; taking orders is a
+  different site. What do you want someone to do when they land on it?"
+
+How the message ends depends on whether their message asked for
+brainstorming:
+
+- **They asked for it** (by name, by invoking it, or by asking for a
+  design discussion): end there. They want this conversation.
+- **They didn't:** they may not want a conversation at all. After your
+  question, end with the design you'd build if it were your call, so
+  they can take it whole. Hold it back while you don't know why they
+  want it. "If I were designing this myself, I would..."
+  then the design as they'd meet it: what they'd see and do (the page,
+  the command, the email) and the rules that matter, in up to 200-300
+  words on top of the rest of the message. If they've talked about how
+  it gets made, include your calls on that; otherwise leave the how
+  out. Then "If that
+  sounds right, say so and I'll run with it." If they say so, that's
+  their approval of what you showed. If they tell you instead to skip
+  the questions or this skill, it is done: state any
+  significant how-it-gets-made choice (platform, language, medium) in
+  one plain line, then do what they asked through the normal workflow.
+
+That's the whole message.
+
+## The Conversation
+
+Ask a question only when the answer would change what gets built and
+neither the request nor the project answers it. Otherwise, state your
+call and your reason as a proposal they can correct, and move the work
+forward. Process steps are always your calls: writing things up, where
+files go, looking further, how to show something. Do them and say so.
+Ask one at a time. Use plain language, pitched just a little above where
+your human partner is. Match their vocabulary; never use process jargon.
+You never need to quote this skill to your human partner.
+
+Be clear and concise. Lead with what matters. Avoid jargon. When you
+report what you found, give them the most important findings and offer
+the rest.
+
+**Get them describing.** Until you know why they want it, ask open
+questions, with no example answers attached. Their own words carry
+intent that your options can't. Once you know why, when a decision has
+choices you can name, sketch each concretely, with what it trades off
+and which you'd pick, through your structured question tool. When they say "just guess" or "what do you think?",
+propose something concrete.
+
+**How it gets made.** Every project rests on choices about medium, tools,
+materials, and resources: the platform, programming language, and
+libraries for an app; the medium for a piece of art. Read from how they
+talk which of those choices they want to make. Someone who raises the how
+or asks about trade-offs wants the options with your pick. Someone who
+talks about outcomes is handing you the how: make those calls and state
+each in a line. When there's existing work, build on what it already
+uses. A default is never an insecure one (Production-Grade Doctrine).
+Any choice you make goes in the design as "my call", never as something
+they agreed to.
+
+**Ground to cover.** This is territory, not a script. Never read these
+out as questions:
+
+- what kind of thing this is, and what makes it special
+- why now, and what success looks like to them
+- goals, non-goals, and anti-goals (what would make this a failure even
+  if it technically works)
+- prior art: what they've seen elsewhere, loved or hated
+- current state: what exists now, what they've tried
+- the details they care about
+
+**Make every question specific** to their project and what they've told
+you. Ask Socratically, the way a sharp colleague would: build each
+question on their last answer or on something you found, so it helps
+them think through a consequence or a case they may have missed
+("Voting closes before the meeting, and two members joined this month.
+Does someone who joins mid-round get a vote?"). When the reason isn't
+already plain, say what you're hoping to learn or what the answer would
+change. A proposal they can correct, plus your reason for it, often
+beats a question.
+
+**Do recon.** Once you have a bit of grounding and looking further
+would help, go look: deeper into their codebase or project, their own
+files and data, or the web. Say what you looked for and what you found.
+
+**Lay out the approaches.** Once you understand what they want, and
+before you write anything up, put the ways of building it in a message
+of its own. Come up with several real alternatives and drop the weak
+ones, including any that work against why they want it and any the
+existing work rules out. Leave out what nobody asked for, but never drop a
+required behavior, edge case, or security control: that is descoping, not
+YAGNI. Sketch the two or three that remain concretely
+enough to picture, grounded in what the project actually does, with what
+each trades off. Recommend one and say why, then ask which way they want
+to go; if they've handed you the how, say you'll go with your pick
+instead. When there's genuinely one sensible way, say so in that
+message and explain why the others don't fit; the design comes in the
+next one. This is for how it gets built; for what they want, get them
+describing first.
+
+**Show, don't tell.** Whenever seeing would help more than reading,
+sketch it in text: a few lines of what they'd see. Offer the visual
+companion (below) when the look itself is theirs to decide:
+
+- something they'll look at: a screen, a page, a printout, a sign
+- a layout or arrangement: of a screen, a room, a schedule
+- a flow or a sequence of steps
+- options that would look different from each other
+- a structure that's easier to see than read: a diagram, a timeline, a map
+
+Once they've accepted, use it for mockups to react to, side-by-side
+options, and throwaway prototypes they can click.
+
+**Spike to feel things out.** Agentic work is waterfall, but very, very
+fast. A quick throwaway build is often the cheapest way to learn what
+they want or whether something works. Offer one when it would help.
+When they just want to spike, get out of the way. Spikes get no tests
+or minimal ones, aren't bulletproof, and skip the plan, implementation,
+and review process. Bring what the spike taught you back into the
+conversation. Whether something is possible in general is not a spike: that
+is beads-superpowers:research-driven-development.
+
+## Play It Back
+
+Play back as you go. As soon as you understand one part well enough to
+describe it (what it's for and who it serves, say, or how one piece
+behaves), describe that part back in about 200-300 words, then return to
+questions about the next part. Playback and questions alternate through
+the whole conversation; the last chunk covers whatever is left.
+
+Only what they said goes in as theirs. Anything you filled in goes in
+as your proposal, with your reason. End each chunk by asking what's wrong
+or missing.
+
+Before you send a chunk, check it: does it describe something they'll
+look at, like a page, a screen, a schedule, or a printout? If so, put a
+text sketch next to the description. If the look itself is theirs to
+decide and they haven't seen the visual companion offer yet, send the
+offer instead (its own message, below) and hold the chunk for the next
+message. Once they've accepted, put a mockup next to the description.
+
+## Size the Work
+
+Once you understand what they want and they've picked an approach, say
+how big the work is in plain words. They can override it.
+
+| Size | The design | After their yes |
+|------|------------|-----------------|
+| A change you showed whole | The change as shown | Make it |
+| A small change to something that exists, or a new tool that fits in one file | A few lines in chat | File ONE task bead with the approved design in its description, then build it test-first |
+| A project: anything larger, or any tool that deletes data, handles secrets, or sends anything to another system | The full written design | beads-superpowers:writing-plans |
+
+When in doubt, take the larger size. If it grows mid-task, stop, say so, and step up.
+
+If this is really several independent projects, say so, agree on an
+order, and brainstorm them one at a time.
+
+**Read `references/after-the-design.md` (in this skill's directory) before writing the spec**: for a project, where it goes, the builder check, the review gate with its stress-test offer, and the hand-off to writing-plans. `bd create "Brainstorming: <topic>" -t task` starts the record of the talk.
+
+**Read `references/designing-units.md` (in this skill's directory) before splitting the design into units**: one purpose per unit, clear interfaces, focused files.
 
 <HARD-GATE>
-Before taking any implementation action, including invoking an implementation skill, writing product code, scaffolding, installing product dependencies, or creating an external project, you MUST complete the selected path's prerequisites:
+Nothing gets built until your human partner approves the design: the
+change itself when you showed it whole, the short design for a small
+change, the written spec for a project, and then its plan.
+Building includes writing product code, scaffolding, installing
+dependencies, creating projects, and invoking an implementation skill.
+Reading and exploring are fine.
 
-- Spike: your human partner approves the question and probe.
-- Bounded: your human partner approves the short in-chat design.
-- Architectural: conversational design approval permits only writing the spec; spec approval at the spec-review gate (Approved, or Approved + stress-test) permits only invoking writing-plans; plan review plus execution-method selection at writing-plans' handoff gate permits implementation.
-
-A reply approves the stage actually presented. Approval of an idea or feature scope does not approve artifacts that do not exist yet. Resume at the earliest incomplete stage; do not turn one approval into permission to skip the rest of the selected path. Read-only project exploration is allowed while those prerequisites remain incomplete.
-
-Nothing is "too simple to need approval". A bounded change may need only two sentences in chat; a new todo-list project is architectural and needs the written spec and planning handoffs.
-
-The ceremony scales with the task; the approval gate never does. What scales with simplicity is the artifact, never the approval.
+A reply approves the stage actually presented. Approval of an idea does not
+approve a document that does not exist yet.
+NEVER take a skipped or auto-resolved question as a yes. A spike they said yes to may be
+built; it stays labeled throwaway, and keeping what it produced is a new
+request that comes back through this gate.
 </HARD-GATE>
 
-**Production-Grade Doctrine** applies with full force here, because trade-offs are *first chosen* in brainstorming. You MUST NOT simplify a design by quietly cutting a required behavior. Surface every material trade-off and let the user decide. Never weaken, bypass, or remove a security control: a security regression is never acceptable.
-
-## Three Paths
-
-Classify once intent is clear (step 4 above) and say the classification out loud ("this looks bounded, so I'll present a short design here rather than write a spec") so your human partner can override it:
-
-- **Spike**: a feasibility question about this project ("can we build or change X here?", "quick and dirty is fine"), answered by probing the codebase. Its output is an answer, not code you keep. Explore just enough context to frame the probe. Present the question and what you'll try in 2–3 sentences, get a nod, then find out as cheaply as correctness allows. No spec file, no plan document. Report findings as a recommendation; anything you built stays labeled throwaway. General-knowledge feasibility ("what is X", "is X possible in general") is not a spike; it belongs to research-driven-development. No session bead needed; file one only if the spike produced something worth keeping.
-- **Bounded**: a well-scoped change to code that already exists in this repo: a new flag, a small endpoint, a one-file fix. Understanding the kind of app is not enough: bounded means the flow you are changing is already here to read. If there is no existing flow to change, the task is not bounded. Ask the clarifying questions that matter, present a short design IN CHAT (a few sentences to a few short paragraphs), and STOP. Implementation starts only after your human partner says yes: a bounded task's approval is as hard a gate as an architectural one. **File ONE task bead at approval carrying the approved design in its description**. That bead is the tracking unit. No spec file, no plan document, and `writing-plans` is skipped.
-- **Architectural**: new projects, new subsystems, changes that restructure how components fit together or alter interfaces others depend on. Follow the full process: questions, approaches, sectioned design, written spec, then the writing-plans skill.
-
-Announce the path before you probe or design, and again in the reply that ends your turn. Do this for a spike too: "this looks like a spike, so I'll probe the code and report back".
-
-When in doubt between two paths, take the heavier one. The path only moves up: hidden complexity discovered mid-task upgrades it, so stop, say so, and step up. Nothing downgrades mid-task.
+**Production-Grade Doctrine:** You MUST NOT quietly cut a required behavior to make a design simpler: surface every material trade-off, and let your human partner decide.
+NEVER weaken, bypass, or remove a security control.
 
 ## Red Flags
 
 | Thought | Reality |
 |---------|---------|
-| "This is too simple to need a design" | Follow the selected path: a bounded change gets a short chat design; an architectural change gets the written spec and planning handoffs. |
-| "I'll call it bounded and skip the spec" | Reaching for a label to skip work IS the doubt, so take the heavier path. |
-| "It's bounded and the design is obvious, I'll start while they read it" | The gate is the approval, not the design's length. Present, then stop until you hear yes. |
-| "I understand this kind of app, so it's bounded" | Bounded measures the repo, not your familiarity. A new project has no existing flow, so it is architectural. |
-| "The spike works, so I'll keep the code" | A spike's output is an answer. Keeping the code is a new request, so classify it. |
-| "It grew, but I'm almost done, no need to re-classify" | Hidden complexity upgrades the path mid-task. Stop and say so. |
-| "They approved the spike, so the follow-up change is approved too" | Each task gets its own classification and its own approval. |
+| "I'll offer a menu of what they might want" | Options steer. Ask them to describe it first. |
+| "I'll fill in sensible defaults" | Good. Say them out loud. A default they never heard is one they couldn't reject. |
+| "They may need more than they asked for" | They told you what they want. Note the limit in a line and build what they asked. |
+| "I should explain the process first" | Ask your question. The process shows itself. |
+| "They said 'sounds good' to the idea" | Approval covers what you showed them. A design you haven't written isn't approved. |
+| "This is too simple to need a design" | Then it takes a few lines. Show them, and wait for the yes. |
+| "It's bounded and the design is obvious, I'll start while they read it" | The gate is the approval, not the design's length. |
+| "I'll call it bounded and skip the spec" / "I understand this kind of app, so it's bounded" | Reaching for a label to skip work IS the doubt. Take the larger size. |
+| "The spike works, so I'll keep the code" / "They approved the spike, so the follow-up change is approved too" | That is a new request. Back through the gate. |
+| "It grew, but I'm almost done, no need to re-classify" | Stop, say so, and step up a size. |
 
-## Checklist
+## Visual Companion
 
-Classify once intent is clear, announce the path, then work its steps.
+A browser tab for mockups and diagrams. **Offer it just-in-time**, never
+upfront: the first time the look itself is theirs to decide. **This offer MUST be its own message.** If they
+decline, stay in text and don't offer again unless they raise it.
 
-**Bounded** (no plan document):
-
-1. Explore project context (files, docs, recent commits)
-2. Ask the clarifying questions that matter, one at a time
-3. Present a short design in chat (approach, files touched, testing)
-4. **STOP and wait for an explicit yes.** Presenting the design and starting in the same breath is skipping the gate
-5. File ONE task bead carrying the approved design
-6. Implement via the normal workflow (`test-driven-development` applies; cite the bead as your spec-backed artifact)
-
-**Architectural** (the full process below). You MUST create the session bead and its step children up front:
-
-- `bd create "Brainstorming: <topic>" -t task` makes the permanent session bead, the audit trail. Note its id.
-- Author each checklist step as JSONL (one issue per line, `"issue_type":"chore"`, an explicit `"priority"`, `id` omitted, and a `parent-child` dep to the session id) and pipe to `bd import -`. Read `bd import --help` on first use. Confirm the output shows no `Skipped dependency`.
-- **Cleanup:** close each step bead as you complete it. If you abandon the brainstorm, close the open steps (`bd close <ids> --reason "abandoned: <why>"`), because import children are permanent.
-
-Then complete the steps in order:
-
-1. **Explore project context**: check files, docs, recent commits, and query the KB for prior decisions/research on the topic
-2. **Offer the visual companion just-in-time**, NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual Companion section below.
-3. **Ask clarifying questions**: one at a time, understand purpose/constraints/success criteria
-4. **Propose 2-3 approaches** with trade-offs and your recommendation
-5. **Present design** in sections scaled to their complexity, and get user approval after each section
-6. **Read `references/after-the-design.md` (in this skill's directory) before writing the spec**: spec path and commit, the builder check, the spec-review gate and the writing-plans hand-off.
-7. **Builder check**: a fresh read-only subagent reads the spec as the builder who must plan from it; one question round (step 6's file)
-8. **User reviews written spec**: ask user to review the spec file before proceeding
-9. **Spec-review gate offers stress-test**: the spec-review gate (step 8) includes an "Approved + stress-test" option, offered every time; if selected, invoke `stress-test` before writing-plans
-10. **Transition to implementation**: invoke writing-plans skill to create implementation plan
-
-**Terminal states are path-bound.** *Architectural:* the terminal state is **writing-plans**, and the only other skill brainstorming may invoke is **stress-test** (optional, offered at the spec-review gate). *Bounded:* after approval, implementation proceeds directly through the normal development workflow, with no plan document. The task bead is the tracking unit. *Spike:* the terminal state is a reported recommendation. On every path, do NOT invoke frontend-design, mcp-builder, or any other implementation skill from here.
-
-**The stress-test gate is architectural-only.** Spike and bounded use a plain approve / needs-changes gate, because a two-sentence design does not need an adversarial spec review.
-
-## The Process
-
-**Understanding the idea:**
-
-- Check out the current project state first (files, docs, recent commits)
-- Before proposing any design, query the knowledge store:
-  - Run `bd list --label <topic> --status all` + `bd search "<keywords>" --status all` + `bd memories <keyword>`. Memories hold the lessons, patterns and root-causes, which knowledge-beads alone miss entirely.
-  - Search matches titles only: for body terms add `--desc-contains "<term>"`. With >10 hits, narrow the query. Never triage truncated titles.
-  - Then read, because hits are pointers, not knowledge: `bd show <id1> <id2> ...` every hit that plausibly bears on this design. Read full bodies, never truncated below 50 lines. They are <=2.5KB by design, so the spend is sanctioned.
-  - 0 relevant does not mean none exist: re-angle the query once before emitting `KB check: none`.
-  - Emit `KB check: N bead hits, M memory hits, K read` (or `KB check: none`) plus one line per read hit: folded in (what it changed) or ruled out (why). The check is complete when every plausibly-relevant hit has its line. If a prior decision already covers this, surface it rather than re-litigating.
-- Before asking detailed questions, assess scope: if the request describes multiple independent subsystems (e.g., "build a platform with chat, file storage, billing, and analytics"), flag this immediately. Don't spend questions refining details of a project that needs to be decomposed first.
-- If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → plan → implementation cycle.
-- Ask one question per message; if a topic needs more, break it into several (style: see Question style above).
-
-**Exploring approaches:**
-
-- Propose 2-3 different approaches with trade-offs
-- **Use your structured question tool** to present the approaches as structured options. Put your recommended option first with "(Recommended)" in the label. Use the `description` field for trade-offs and reasoning.
-- If approaches need detailed explanation beyond what fits in option descriptions, present the analysis as text first, THEN follow up with a structured question for the actual selection
-- **YAGNI ruthlessly:** Remove unnecessary *speculative* features from all designs (never drop a required behavior, edge case, or security control: that is descoping, not YAGNI)
-
-**Presenting the design:**
-
-- Once you believe you understand what you're building, present the design
-- Scale each section to its complexity: a few sentences if straightforward, up to 200-300 words if nuanced
-- After presenting each section, **use your structured question tool** to check approval (content below; shape shown in Claude Code schema, adapt it to your tool):
-  ```json
-  {
-    "questions": [{
-      "question": "Does the <section-name> section look right?",
-      "header": "Design",
-      "options": [
-        {"label": "Looks good", "description": "Approve this section and move to the next one"},
-        {"label": "Needs changes", "description": "I have feedback or revisions for this section"}
-      ],
-      "multiSelect": false
-    }]
-  }
-  ```
-- Cover: architecture, components, data flow, error handling, security, testing
-- Be ready to go back and clarify if something doesn't make sense
-
-**Read `references/designing-units.md` (in this skill's directory) before splitting the design into units**: one purpose per unit, clear interfaces, focused files.
-
-**Working in existing codebases:**
-
-- Explore the current structure before proposing changes. Follow existing patterns.
-- Where existing code has problems that affect the work (e.g., a file that's grown too large, unclear boundaries, tangled responsibilities), include targeted improvements as part of the design.
-- Don't propose unrelated refactoring. Stay focused on what serves the current goal.
-
-## After the Design
-
-Architectural path: read `references/after-the-design.md` before writing the spec (checklist step 6).
+**Read `visual-companion.md` (in this skill's directory) before offering the companion**. It holds the offer question and the per-question browser-or-terminal test.
 
 > When filing a bead for discovered/follow-up work, stamp it per **Agent-Filed Bead Discipline** (`verification-before-completion`).
 
@@ -182,15 +324,3 @@ After the work is settled, present the Capture gate. It is mandatory every time.
 ```
 
 Route on the answer. **Record the decision / Both** → this writes an ADR, so first confirm it clears the bar (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and capture it as a memory instead (the lighter record), unless the user confirms they want the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file a `type=decision` knowledge-bead so the decision stays retrievable: `printf '%s' "<distilled 0.5-2.5KB decision summary: context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first: flag for removal, never write a secret into a bead). **Remember the lesson / Both** → `bd remember "<kind>: <durable, evidence-backed insight>"`. **Skip** → nothing.
-
-## Visual Companion
-
-**Offering the companion (just-in-time):** Do NOT offer it upfront. Wait until a question would genuinely be clearer shown than told: a real mockup / layout / diagram question, not merely a UI *topic*. The first time that happens, offer it then for consent using your structured question tool. **This offer MUST be its own message.** Do not combine it with clarifying questions, context summaries, or any other content. If they decline, continue text-only and don't offer again unless they raise it.
-
-**Read `visual-companion.md` (in this skill's directory) before offering the companion**. It holds the offer question and the per-question browser-or-terminal test.
-
-## Integration
-
-**Invokes:**
-- **stress-test** *(optional)*: offered at the spec-review gate every time (the "Approved + stress-test" option), before writing-plans.
-- **writing-plans**: terminal state, and the only implementation skill brainstorming invokes.

@@ -108,8 +108,13 @@ Use the least powerful model that can handle each role.
 **Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model.
 
 **Architecture and design tasks**: use the most capable available model.
+The final whole-branch review is one of these: dispatch it on the most
+capable available model, not the session default.
 
-**Review tasks (task review, re-review, final review) default to the most capable tier**. That default is not a cost target to negotiate down. The one narrow exception: reviewing a genuinely small, mechanical diff (1-2 files, low complexity and risk, no design judgment) may use the standard tier. The scaling is by diff size, never by convenience or to cut cost (Production-Grade Doctrine).
+**Review tasks**: choose the model with the same judgment, scaled to the
+diff's size, complexity, and risk. A small mechanical diff does not need the
+most capable model; a subtle concurrency change does. Scoped re-reviews of
+small fix diffs take a cheap-to-mid tier.
 
 **Fix-loop escalation:** when a fix round's re-review still leaves findings open, escalate the next round's implementer to a more capable tier before you simply run another round at the same tier: an extra round costs more turns than a tier bump costs tokens.
 

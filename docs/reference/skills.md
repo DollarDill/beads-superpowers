@@ -24,7 +24,7 @@ If you installed with `npx`, the names have no `beads-superpowers:` in front.
 
 | Skill | Starts when | What you get | It waits for you |
 |---|---|---|---|
-| `brainstorming` | You ask for something new, or a change | An agreed design. For larger work, a spec file | At the design, and at the spec |
+| `brainstorming` | You ask for something new, or a change, in software or not | An agreed design. For larger work, a spec file | At the design, and at the spec |
 | `stress-test` | You pick it at the spec or the plan, or say "poke holes in this" | A stronger document, with each decision written down | At each point |
 | `research-driven-development` | You ask "what is X", or "compare A and B" | A file of findings with sources | No |
 

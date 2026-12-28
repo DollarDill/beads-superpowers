@@ -16,4 +16,7 @@ pinf final-review.md '**and** the "Rulings I made" list has been delivered.'
 pinf batching.md '3. **Option B: Discard.** Not a controller call. Discarding a failed task'"'"'s branch (`bd worktree remove .worktrees/<task-name>`) is a disposition **the user** decides: surface it per `references/breaker-trip.md`; never adjudicate it yourself.'
 pinf handoffs.md '- The reviewer is **read-only**: it must not mutate the working tree, the index, HEAD, or branch state.'
 }
+# Owner, 2026-12-28: the reviewer of each task is picked as superpowers does, and the last review keeps the strongest model
+grep -qF 'choose the model with the same judgment, scaled to the' "$(dirname "$0")/../../skills/subagent-driven-development/SKILL.md" || { echo "FAIL: the model for a task review is not scaled to the change"; fail=1; }
+grep -qF 'The final whole-branch review is one of these' "$(dirname "$0")/../../skills/subagent-driven-development/SKILL.md" || { echo "FAIL: the last review lost the most capable model"; fail=1; }
 [ "$fail" -eq 0 ] && echo "PASS: subagent-driven-development contract" || exit 1
