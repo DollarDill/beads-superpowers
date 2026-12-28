@@ -179,20 +179,20 @@ else
 fi
 
 # Create PR/MR via the forge's CLI (detected from the origin remote)
-BODY=$(cat <<'EOF'
+BODY=$(mktemp)
+cat > "$BODY" <<'EOF'
 ## Summary
 <2-3 bullets of what changed>
 
 ## Test Plan
 - [ ] <verification steps>
 EOF
-)
 REMOTE_URL=$(git remote get-url origin)
 case "$REMOTE_URL" in
   *github.com*)
-    gh pr create --title "<title>" --body "$BODY" ;;
+    gh pr create --title "<title>" --body-file "$BODY" ;;
   *gitlab*)
-    glab mr create --title "<title>" --description "$BODY" ;;
+    glab mr create --title "<title>" --description "$(cat "$BODY")" ;;
   *)
     echo "Branch pushed to origin. Open a PR/MR via your forge's web UI or CLI." ;;
 esac
@@ -245,6 +245,7 @@ git branch -D <feature-branch>
 # Only remove worktrees that our tooling made: inside .worktrees/, or inside
 # the folder that the project's instructions name for worktrees
 WORKTREE_DIR=""   # that folder's absolute path. Leave empty if they name none
+WORKTREE_DIR=${WORKTREE_DIR%/}
 case "$WORKTREE_PATH" in
   */.worktrees/*|"${WORKTREE_DIR:-/none}"/*) bd worktree remove "$WORKTREE_PATH" ;;
   *) echo "WARNING: This worktree is outside our worktree folder. Skipping automatic removal." ;;

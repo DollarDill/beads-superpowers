@@ -27,7 +27,7 @@ Then announce "Using [skill] to [purpose]" and follow the skill exactly. If it h
 
 ## Skill Priority
 
-Process skills come first: they set the approach, and implementation skills carry it out. Implementation is **spec-backed**: it starts from an approved plan or bounded bead, and you state what you are working from before the first edit.
+Process skills come first: they set the approach, and implementation skills carry it out. Implementation is **spec-backed**: it starts from an approved plan, a bead that carries an approved design, or a change approved whole in chat, and you state what you are working from before the first edit.
 
 - "Let's build X" → beads-superpowers:brainstorming first, then implementation skills.
 - "Fix this bug" → beads-superpowers:systematic-debugging first, then domain skills.
@@ -45,7 +45,7 @@ These thoughts mean STOP: you're rationalizing. They are **your** thoughts, incl
 | "I remember this skill" | Skills evolve. Read current version. |
 | "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
 | "I know what that means" | Knowing the concept ≠ using the skill. Invoke it. |
-| "This bead is specified enough, I'll just implement it" | **Spec-backed**: approved plan or bounded bead; approved spec file → writing-plans; else brainstorm. |
+| "This bead is specified enough, I'll just implement it" | **Spec-backed**: approved plan, or a bead whose design was approved; approved spec file → writing-plans; else brainstorm. |
 
 ## Production-Grade Doctrine
 

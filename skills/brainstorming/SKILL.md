@@ -55,8 +55,8 @@ Past decisions are context too. Before you propose any design, run
 (titles only: add `--desc-contains "<term>"` for bodies) and
 `bd memories <keyword>`. Then read, because hits are pointers, not knowledge:
 `bd show <ids>` for every hit that bears on this. If nothing fits, search
-once more from another angle. Report `KB check: N bead hits, M memory hits, K read`,
-or `KB check: none`, with a line for each one read: what it changed, or why not.
+once more. Say in their words what a past decision changes.
+End your message with `KB check: N bead hits, M memory hits, K read`, or `none`.
 
 ## Your First Message
 
@@ -122,7 +122,7 @@ brainstorming:
   out. Then "If that
   sounds right, say so and I'll run with it." If they say so, that's
   their approval of what you showed. If they tell you instead to skip
-  the questions or this skill, it is done: state any
+  the design or this skill, it is done: state any
   significant how-it-gets-made choice (platform, language, medium) in
   one plain line, then do what they asked through the normal workflow.
 
@@ -253,12 +253,12 @@ how big the work is in plain words. They can override it.
 | A small change to something that exists, or a new tool that fits in one file | A few lines in chat | File ONE task bead with the approved design as its description, then build it |
 | A project: anything larger, or any tool that deletes or overwrites data it did not make, handles secrets, or sends anything to another system | The full written design | beads-superpowers:writing-plans |
 
-When in doubt, take the larger size. If it grows mid-task, stop, say so, and step up.
+The last row wins over the others. When in doubt, take the larger size. If it grows mid-task, stop, say so, and step up.
 
 If this is really several independent projects, say so, agree on an
 order, and brainstorm them one at a time.
 
-**Read `references/after-the-design.md` (in this skill's directory) before writing the spec**: a project's spec, its builder check, its review gate and the hand-off to writing-plans. `bd create "Brainstorming: <topic>" -t task` starts the record of the talk.
+**Read `references/after-the-design.md` (in this skill's directory) before writing the spec**: a project's spec, builder check, review gate and hand-off to writing-plans. `bd create "Brainstorming: <topic>" -t task` starts the record of the talk.
 
 **Read `references/designing-units.md` (in this skill's directory) before splitting the design into units**: one purpose per unit.
 
@@ -276,10 +276,11 @@ approve a document that does not exist.
 design. NEVER take that, or a skipped or
 auto-resolved question, as a yes. A spike they said yes to may be
 built; it stays labeled throwaway, and keeping what it produced is a new
-request that comes back through this gate.
+request that comes back through this gate. If they told you
+to skip the design or this skill, the gate goes with it.
 </HARD-GATE>
 
-**Production-Grade Doctrine:** You MUST NOT quietly cut a required behavior to make a design simpler: surface every material trade-off, and let your human partner decide.
+**Production-Grade Doctrine:** You MUST NOT quietly cut a required behavior: surface every material trade-off, and let your human partner decide.
 NEVER weaken, bypass, or remove a security control.
 
 ## Red Flags
@@ -291,11 +292,11 @@ NEVER weaken, bypass, or remove a security control.
 | "They may need more than they asked for" | They told you what they want. Note the limit in a line and build what they asked. |
 | "I should explain the process first" | Ask your question. The process shows itself. |
 | "They said 'sounds good' to the idea" | Approval covers what you showed them. A design you haven't written isn't approved. |
-| "This is too simple to need a design" | Then it takes a few lines. Show them, and wait for the yes. |
+| "This is too simple to need a design" | Then it takes a few lines, and a yes. |
 | "It's bounded and the design is obvious, I'll start while they read it" | The gate is the approval, not the design's length. |
 | "I'll call it bounded and skip the spec" / "I understand this kind of app, so it's bounded" | Reaching for a label to skip work IS the doubt. Take the larger size. |
-| "The spike works, so I'll keep the code" / "They approved the spike, so the follow-up change is approved too" | That is a new request. Back through the gate. |
-| "It grew, but I'm almost done, no need to re-classify" | Stop, say so, and step up a size. |
+| "The spike works, so I'll keep the code" / "They approved the spike, so the follow-up change is approved too" | A new request. Back through the gate. |
+| "It grew, but I'm almost done, no need to re-classify" | Stop, and step up. |
 
 ## Visual Companion
 

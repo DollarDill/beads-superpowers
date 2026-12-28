@@ -51,8 +51,9 @@ fi
 root=$(CDPATH='' cd -- "$top" && pwd -P)
 base="$root/.internal/sdd"
 
-slug=$(basename "$plan")
-slug=${slug%.md}
+plan_name=${plan##*/}
+slug=${plan_name%.md}
+[ -n "$slug" ] || { echo "a plan file needs a name: $plan" >&2; exit 2; }
 
 # Normalize the plan path (physical directory, so relative/absolute/../
 # spellings of one plan compare equal) and express it as the marker value:
@@ -77,7 +78,7 @@ physical_dir() {
   out=$(CDPATH='' cd -- "${out:-/}" && pwd -P)
   printf '%s\n' "${out%/}$tail"
 }
-plan_dir=$(dirname "$plan")
+plan_dir=$(dirname -- "$plan")
 if [ -d "$plan_dir" ]; then
   plan_dir=$(CDPATH='' cd -- "$plan_dir" && pwd -P)
 else
@@ -88,7 +89,7 @@ else
   esac
   plan_dir=$(physical_dir "$plan_dir")
 fi
-plan_abs="${plan_dir%/}/$(basename "$plan")"
+plan_abs="${plan_dir%/}/$plan_name"
 case "$plan_abs" in
   "$root"/*) plan_id=${plan_abs#"$root"/} ;;
   *)         plan_id=$plan_abs ;;
@@ -116,7 +117,9 @@ claim() {
 }
 
 if [ -f "$plan" ]; then
-  want=claim
+  # First the workspace that this plan has. Only then a new one: the plan that
+  # held the first name can be done, and its name free again.
+  want="owned claim"
   mkdir -p "$base" 2>/dev/null && [ -d "$base" ] && [ -w "$base" ] \
     || { echo "sdd-workspace: $base is not a writable directory" >&2; exit 2; }
   # Create-only: a repo may commit its own .gitignore here (e.g. to version
@@ -127,16 +130,18 @@ else
 fi
 
 dir=""
-parent=$(basename "$plan_dir")
-n=0
-while [ "$n" -le 100 ]; do
-  case "$n" in
-    0) cand="$base/$slug" ;;
-    1) cand="$base/$slug-$parent" ;;
-    *) cand="$base/$slug-$parent-$n" ;;
-  esac
-  if "$want" "$cand"; then dir=$cand; break; fi
-  n=$((n + 1))
+parent=$(basename -- "$plan_dir")
+for how in $want; do
+  n=0
+  while [ "$n" -le 100 ]; do
+    case "$n" in
+      0) cand="$base/$slug" ;;
+      1) cand="$base/$slug-$parent" ;;
+      *) cand="$base/$slug-$parent-$n" ;;
+    esac
+    if "$how" "$cand"; then dir=$cand; break 2; fi
+    n=$((n + 1))
+  done
 done
 
 if [ -z "$dir" ]; then

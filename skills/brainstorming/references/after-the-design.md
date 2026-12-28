@@ -8,7 +8,7 @@ Read this when your partner has approved the design of a project and you are abo
 
 - Write the validated design (spec) to `.internal/specs/YYYY-MM-DD-<topic>-design.md`
   - (User preferences for spec location override this default)
-- Write a plain document that a talented builder in the domain could plan from without going back to your partner. Cover the intent and the why; goals, non-goals and anti-goals; constraints; the two or three approaches, what each trades off, the one they picked and why; the parts of the how that they decided; and what is left to the builder
+- Write a plain document that a talented builder in the domain could plan from without going back to your partner. Cover the intent and the why; goals, non-goals and anti-goals; constraints; the two or three approaches, what each trades off, the one they picked and why; the parts of the how that they decided; and what is left to the builder. Cover the parts and how they connect, the data flow, error handling, security, and testing
 - Commit the design document by its path, so that nothing else already staged goes in with it: `git add -- "<path>" && git commit -m "<message>" -- "<path>"`
 - Work that is not software has no fixed place: pick a sensible one and say where
 - List every choice you made yourself (a delegated default, a minor builder-check item) in the spec as "my call", never as agreed.

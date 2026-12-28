@@ -116,6 +116,12 @@ EOF
   NAMED="$(printf '%s\n' "$STEP6" | sed 's|^WORKTREE_DIR=""|WORKTREE_DIR="/srv/trees"|')"
   OUTPUT="$(PATH="$TEST_ROOT/bin:$PATH" WORKTREE_PATH="/srv/trees/feature" bash -c "$NAMED" 2>&1 || true)"
   assert_contains "$OUTPUT" "BD_CALLED: worktree remove" "a worktree in the folder that the instructions name is removed"
+  SLASH="$(printf '%s\n' "$STEP6" | sed 's|^WORKTREE_DIR=""|WORKTREE_DIR="/srv/trees/"|')"
+  OUTPUT="$(PATH="$TEST_ROOT/bin:$PATH" WORKTREE_PATH="/srv/trees/feature" bash -c "$SLASH" 2>&1 || true)"
+  assert_contains "$OUTPUT" "BD_CALLED: worktree remove" "a slash at the end of the named folder makes no difference"
+  ROOTDIR="$(printf '%s\n' "$STEP6" | sed 's|^WORKTREE_DIR=""|WORKTREE_DIR="/"|')"
+  OUTPUT="$(PATH="$TEST_ROOT/bin:$PATH" WORKTREE_PATH="/srv/other/feature" bash -c "$ROOTDIR" 2>&1 || true)"
+  if grep -Fq "BD_CALLED" < <(printf '%s' "$OUTPUT"); then fail "a named folder of / removes everything"; else pass "a named folder of / removes nothing"; fi
   for p in /srv/trees-old/feature /srv/other/feature; do
     OUTPUT="$(PATH="$TEST_ROOT/bin:$PATH" WORKTREE_PATH="$p" bash -c "$NAMED" 2>&1 || true)"
     if grep -Fq "BD_CALLED" < <(printf '%s' "$OUTPUT"); then fail "$p is outside the named folder, and was removed"; else pass "$p is left alone"; fi
@@ -187,12 +193,12 @@ assert_contains "$OPT2" 'pull request template' "Option 2 looks for the project'
 assert_contains "$OPT2" '"Deferred items"' "Option 2 copies deferred findings into the pull request"
 assert_contains "$OPT2" 'NEVER put an open security finding in a pull request' "an open security finding stays out of a public page"
 # Run the block for each forge, with stand-ins for the tools
-PRBLOCK="$(printf '%s\n' "$OPT2" | awk '/^```bash$/{on=1;next} /^```$/{on=0} on' | sed 's/<feature-branch>/feature/; s/<new-branch>/new/; s/<title>/T/')"
+PRBLOCK="$(printf '%s\n' "$OPT2" | awk '/^```bash$/{on=1;next} /^```$/{on=0} on' | sed 's/<feature-branch>/feature/; s/<new-branch>/new/; s/<title>/T/; s/<2-3 bullets of what changed>/- We don'"'"'t retry/')"
 printf '#!/bin/sh\ncase "$*" in "remote get-url origin") echo "$FORGE_URL";; *) echo "GIT $*";; esac\n' > "$TEST_ROOT/bin/git"
-for t in gh glab; do printf '#!/bin/sh\necho "%s $*"\n' "$t" > "$TEST_ROOT/bin/$t"; done
+for t in gh glab; do printf '#!/bin/sh\necho "%s $*"\nfor a; do [ ! -f "$a" ] || cat "$a"; done\n' "$t" > "$TEST_ROOT/bin/$t"; done
 chmod +x "$TEST_ROOT/bin/"*
 for forge in "https://github.com/a/b gh pr create" "https://gitlab.com/a/b glab mr create"; do
-  OUTPUT="$(PATH="$TEST_ROOT/bin:$PATH" IS_DETACHED=no FORGE_URL="${forge%% *}" bash -c "$PRBLOCK" 2>&1 || true)"
+  OUTPUT="$(PATH="$TEST_ROOT/bin:$PATH" IS_DETACHED=no FORGE_URL="${forge%% *}" /bin/bash -c "$PRBLOCK" 2>&1 || true)"
   assert_contains "$OUTPUT" "${forge#* }" "${forge%% *} opens its request"
   assert_contains "$OUTPUT" "## Test Plan" "${forge%% *} gets the body"
 done

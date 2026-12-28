@@ -145,7 +145,7 @@ What we follow, and the version that we last took in. The `auditing-upstream-dri
 
 | Source | Version | What we take |
 |---|---|---|
-| [obra/superpowers](https://github.com/obra/superpowers) | v7.0.1 | Skills and hooks |
+| [obra/superpowers](https://github.com/obra/superpowers) | v7.1.0 | Skills and hooks |
 | [gastownhall/beads](https://github.com/gastownhall/beads) | v1.4.0 | Commands, and the text that bd gives an agent |
 | [garrytan/gstack](https://github.com/garrytan/gstack), `document-release` | 2026-07-17 | The base of `document-release` |
 | [mattpocock/skills](https://github.com/mattpocock/skills), `productivity/grilling` | 2026-07-17 | The base of `stress-test` |

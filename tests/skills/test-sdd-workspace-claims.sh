@@ -71,6 +71,26 @@ rc=0; bash "$S/review-package" docs/never.md "$base" HEAD "$TMP/o" >/dev/null 2>
 [ "$rc" -eq 2 ] || fail "a plan that never was: exit $rc, want 2"
 [ ! -e .internal/sdd/never ] || fail "a plan that never was got a folder"
 
+# 5b. the brief that was made before the plan went is still served, and says so
+echo '### Task 2: B' > two.md; b=$(bash "$S/task-brief" two.md 2 2>/dev/null); rm -f two.md
+b=${b#wrote }; b=${b%%: *}
+rc=0; out=$(bash "$S/task-brief" two.md 2 2>"$TMP/err") || rc=$?
+if [ "$rc" -ne 0 ] || [ "${out#*"$b"}" = "$out" ]; then fail "saved brief of a deleted plan: exit $rc, $out"; fi
+grep -qi 'no longer exists' "$TMP/err" || fail "saved brief of a deleted plan: no warning"
+rc=0; bash "$S/task-brief" two.md 9 >/dev/null 2>&1 || rc=$?
+[ "$rc" -eq 2 ] || fail "a task of a deleted plan with no brief: exit $rc, want 2"
+
+# 5c. odd names: a plan needs a name, and a dash is not an option
+echo '### Task 1: A' > .md; rc=0; bash "$S/sdd-workspace" .md >/dev/null 2>&1 || rc=$?
+[ "$rc" -eq 2 ] || fail "a plan named .md: exit $rc, want 2"
+echo '### Task 1: A' > -p.md; d=$(bash "$S/sdd-workspace" -p.md 2>&1); [ "$d" = "$TMP/gone/.internal/sdd/-p" ] || fail "a plan named -p.md: $d"
+
+# 5d. a plan keeps its folder when the plan that held the first name is done
+mkdir -p a b; echo '### Task 1: A' > a/plan.md; echo '### Task 1: B' > b/plan.md
+rm -rf .internal; bash "$S/sdd-workspace" a/plan.md >/dev/null; d=$(bash "$S/sdd-workspace" b/plan.md)
+rm -rf .internal/sdd/plan; got=$(bash "$S/sdd-workspace" b/plan.md)
+[ "$got" = "$d" ] || fail "a plan lost its folder: had $d, got $got"
+
 # 6. on Windows the printed path is one that PowerShell can open, and the marker keeps its spelling
 repo "$TMP/win"; cd "$TMP/win" || exit 1
 mkdir "$TMP/bin"; printf '#!/bin/sh\n[ "$1" = -m ] && echo "C:$2"\n' > "$TMP/bin/cygpath"; chmod +x "$TMP/bin/cygpath"

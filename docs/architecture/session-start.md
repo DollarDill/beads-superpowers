@@ -19,7 +19,7 @@ Session start runs before you type a word, in a project that it cannot trust yet
 | D3d. Memory picker | Takes the last handoff note first, then memories marked important |
 | D3e. Text builder | Joins the first skill, a short guide to bd and the memories |
 
-D2 is [`hooks/run-hook.cmd`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook.cmd). All of D3 is one file, [`hooks/session-start`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/session-start).
+D2 is [`hooks/run-hook.cmd`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook.cmd), with its macOS and Linux half in [`hooks/run-hook-unix.sh`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook-unix.sh). All of D3 is one file, [`hooks/session-start`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/session-start).
 
 ## How each agent gets its text
 

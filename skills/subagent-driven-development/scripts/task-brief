@@ -26,7 +26,18 @@ fi
 
 plan=$1
 n=$2
-[ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+if [ ! -f "$plan" ]; then
+  # A task may have deleted the plan. The brief made before that still holds.
+  if dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan" 2>/dev/null) && [ -s "$dir/task-${n}-brief.md" ]; then
+    echo "task-brief: warning: $plan no longer exists; this is the brief made before" >&2
+    out="$dir/task-${n}-brief.md"
+    if [ $# -eq 3 ]; then cp -f -- "$out" "$3"; out=$3; fi
+    echo "wrote ${out}: $(wc -l < "$out" | tr -d ' ') lines"
+    exit 0
+  fi
+  echo "no such plan file: $plan" >&2
+  exit 2
+fi
 
 tmpout=""
 cleanup_tmpout() {

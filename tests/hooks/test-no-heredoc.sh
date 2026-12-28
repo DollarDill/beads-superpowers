@@ -10,7 +10,8 @@ cd "$(dirname "$0")/../.." || exit 1
 fail=0
 for f in hooks/run-hook.cmd hooks/run-hook-unix.sh hooks/session-start; do
   [ -f "$f" ] || { echo "FAIL: $f is missing"; fail=1; continue; }
-  if hits=$(grep -nE '^[^#]*<<' "$f"); then
+  # A comment starts a line or follows a space. A # inside ${x#y} is code
+  if hits=$(sed -E 's/(^|[[:space:]])#.*//' "$f" | grep -nE '<<'); then
     echo "FAIL: $f feeds itself text:"; printf '%s\n' "$hits" | cut -c1-120; fail=1
   fi
 done

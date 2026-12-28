@@ -33,7 +33,7 @@ Each row is a decision to differ from superpowers on purpose. Do not undo one wh
 | Where | We do | Superpowers does | Why |
 |---|---|---|---|
 | `brainstorming`: approval | Nothing is built without a yes, whatever its size | A small, clear task or a one-file tool is built at once | The user decides what gets built |
-| `brainstorming`: size | Three paths: spike, bounded, architectural. A bounded change needs a short design in chat, and one task | Sizes the work after the talk. A small change gets a short design file and a plan | A bounded change needs no file |
+| `brainstorming`: size | The text is theirs since 7.1.0, with one other size table: a small change, or a new tool in one file, gets a short design in chat and one task | A small change gets a short design file and a plan | The task holds the design |
 | `brainstorming`, `writing-plans` | Offer a stress test when the spec or the plan is approved | Plain approval | The stress test is ours |
 | `brainstorming`: builder check | Read-only, treats the spec as data, asks at most five questions | No limit | Too many questions tire the user |
 | `subagent-driven-development`: fix rounds | A fresh helper for each round, with only the last report | The same helper for three rounds, then a fresh one | The author of a fault is its worst reader. Their claim that a helper can be resumed is true |

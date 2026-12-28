@@ -13,7 +13,7 @@ The skills are plain text, and they hold the method. The other parts exist to pu
 | Part | Job | Built with | Code |
 |---|---|---|---|
 | D1. Agent adapters | Tell each agent where the skills are, and when to start | JSON, YAML, JavaScript, Python, TypeScript | One folder for each agent, such as [`.claude-plugin`](https://github.com/DollarDill/beads-superpowers/blob/main/.claude-plugin/plugin.json) |
-| D2. Safe launcher | Finds a `bash` that your project cannot replace | Batch and shell script | [`hooks/run-hook.cmd`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook.cmd) |
+| D2. Safe launcher | Finds a `bash` that your project cannot replace | Batch and shell script | [`hooks/run-hook.cmd`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook.cmd), [`hooks/run-hook-unix.sh`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook-unix.sh) |
 | D3. Session start | Builds the opening text: the first skill and your key memories | Bash | [`hooks/session-start`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/session-start) |
 | D4. Skills | Hold the method, one skill for each kind of work | Markdown | [`skills/`](https://github.com/DollarDill/beads-superpowers/tree/main/skills) |
 | D5. Browser companion | Shows mockups while you design | Node.js | [`skills/brainstorming/scripts/`](https://github.com/DollarDill/beads-superpowers/tree/main/skills/brainstorming/scripts) |
