@@ -10,8 +10,13 @@
 # out of git regardless, and one base-level file covers every plan beneath it.
 #
 # Scoped per plan so two plans in one working tree cannot share brief filenames.
-# Fails loudly on a missing PLAN_FILE: a silent fallback to a shared directory
-# would reintroduce exactly the collision this scoping closes.
+# Each workspace names its plan in a plan-path marker. A name that another plan
+# holds, or that a file blocks, is skipped: <slug>, <slug>-<parent>, then a
+# counter up to 100.
+# Fails loudly on a PLAN_FILE that never was: a silent fallback to a shared
+# directory would reintroduce exactly the collision this scoping closes. A plan
+# that a task deleted still resolves to the workspace whose marker names it, so
+# the tasks after it can be briefed and reviewed.
 #
 # Single source of truth for the workspace location, so task-brief and
 # review-package cannot drift to different directories.
@@ -32,7 +37,7 @@ if [ $# -ne 1 ]; then
 fi
 
 plan=$1
-[ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+[ ! -e "$plan" ] || [ -f "$plan" ] || { echo "not a plan file: $plan" >&2; exit 2; }
 
 # Physical path, spelled the way pwd -P spells the plan path below: on Git
 # Bash, rev-parse prints C:/Users/... while pwd prints /c/Users/..., and the
@@ -45,45 +50,105 @@ if ! top=$(git rev-parse --show-toplevel); then
 fi
 root=$(CDPATH='' cd -- "$top" && pwd -P)
 base="$root/.internal/sdd"
-mkdir -p "$base"
-# Create-only: a repo may commit its own .gitignore here (e.g. to version
-# progress.md ledgers); overwriting it would revert that on every run.
-[ -e "$base/.gitignore" ] || printf '*\n' > "$base/.gitignore"
 
 slug=$(basename "$plan")
 slug=${slug%.md}
-dir="$base/$slug"
 
 # Normalize the plan path (physical directory, so relative/absolute/../
 # spellings of one plan compare equal) and express it as the marker value:
 # repo-relative when the plan lives under the repo root, absolute otherwise.
-plan_dir=$(CDPATH='' cd -- "$(dirname "$plan")" && pwd -P)
-plan_abs="$plan_dir/$(basename "$plan")"
+# The plan's directory may be gone too: collapse . and .. by text, then resolve
+# the deepest directory that is still there.
+physical_dir() {
+  local rest=$1 seg out="" tail=""
+  while [ -n "$rest" ]; do
+    seg=${rest%%/*}
+    case "$rest" in */*) rest=${rest#*/} ;; *) rest="" ;; esac
+    case "$seg" in
+      ""|.) ;;
+      ..) out=${out%/*} ;;
+      *) out="$out/$seg" ;;
+    esac
+  done
+  while [ -n "$out" ] && [ ! -d "$out" ]; do
+    tail="/${out##*/}$tail"
+    out=${out%/*}
+  done
+  out=$(CDPATH='' cd -- "${out:-/}" && pwd -P)
+  printf '%s\n' "${out%/}$tail"
+}
+plan_dir=$(dirname "$plan")
+if [ -d "$plan_dir" ]; then
+  plan_dir=$(CDPATH='' cd -- "$plan_dir" && pwd -P)
+else
+  case "$plan_dir" in
+    /*) ;;
+    [A-Za-z]:/*) if command -v cygpath >/dev/null 2>&1; then plan_dir=$(cygpath -u "$plan_dir"); fi ;;
+    *) plan_dir="$(pwd -P)/$plan_dir" ;;
+  esac
+  plan_dir=$(physical_dir "$plan_dir")
+fi
+plan_abs="${plan_dir%/}/$(basename "$plan")"
 case "$plan_abs" in
   "$root"/*) plan_id=${plan_abs#"$root"/} ;;
   *)         plan_id=$plan_abs ;;
 esac
 
-# True when the workspace at $1 is (or becomes) this plan's: an existing
-# marker must name this plan; a missing marker means a new workspace or a
-# pre-marker legacy one, and either way the plan claims it by writing one.
-owns() {
-  if [ -e "$1/plan-path" ]; then
-    [ "$(cat "$1/plan-path")" = "$plan_id" ]
-  else
-    mkdir -p "$1"
-    printf '%s\n' "$plan_id" > "$1/plan-path"
+owned() { [ -f "$1/plan-path" ] && [ "$(cat "$1/plan-path")" = "$plan_id" ]; }
+
+# True when the workspace at $1 is (or becomes) this plan's. A missing marker
+# means a new workspace or a pre-marker legacy one, and either way the plan
+# claims it. The marker is written in full beside its place and then linked, so
+# of two plans that start at once exactly one gets the name, and neither ever
+# reads half a marker. A filesystem without hard links gets a noclobber write.
+claim() {
+  if [ ! -e "$1/plan-path" ]; then
+    mkdir -p "$1" 2>/dev/null || return 1
+    local tmp="$1/.plan-path.$$"
+    { printf '%s\n' "$plan_id" > "$tmp"; } 2>/dev/null || return 1
+    ln "$tmp" "$1/plan-path" 2>/dev/null \
+      || [ -e "$1/plan-path" ] \
+      || (set -C; printf '%s\n' "$plan_id" > "$1/plan-path") 2>/dev/null \
+      || true
+    rm -f -- "$tmp"
   fi
+  owned "$1"
 }
 
-if ! owns "$dir"; then
-  parent=$(basename "$plan_dir")
-  dir="$base/$slug-$parent"
-  if ! owns "$dir"; then
-    n=2
-    while ! owns "$base/$slug-$parent-$n"; do n=$((n + 1)); done
-    dir="$base/$slug-$parent-$n"
-  fi
+if [ -f "$plan" ]; then
+  want=claim
+  mkdir -p "$base" 2>/dev/null && [ -d "$base" ] && [ -w "$base" ] \
+    || { echo "sdd-workspace: $base is not a writable directory" >&2; exit 2; }
+  # Create-only: a repo may commit its own .gitignore here (e.g. to version
+  # progress.md ledgers); overwriting it would revert that on every run.
+  [ -e "$base/.gitignore" ] || printf '*\n' > "$base/.gitignore"
+else
+  want=owned
 fi
 
-CDPATH='' cd -- "$dir" && pwd
+dir=""
+parent=$(basename "$plan_dir")
+n=0
+while [ "$n" -le 100 ]; do
+  case "$n" in
+    0) cand="$base/$slug" ;;
+    1) cand="$base/$slug-$parent" ;;
+    *) cand="$base/$slug-$parent-$n" ;;
+  esac
+  if "$want" "$cand"; then dir=$cand; break; fi
+  n=$((n + 1))
+done
+
+if [ -z "$dir" ]; then
+  if [ "$want" = owned ]; then
+    echo "no such plan file: $plan" >&2
+  else
+    echo "sdd-workspace: no free workspace name for $slug in $base" >&2
+  fi
+  exit 2
+fi
+
+# On Windows (Git Bash, MSYS2, Cygwin) print C:/Users/..., which PowerShell and
+# bash can both open. The markers keep the spelling of pwd -P.
+CDPATH='' cd -- "$dir"
+if command -v cygpath >/dev/null 2>&1; then cygpath -m "$PWD"; else pwd; fi

@@ -1,3 +1,6 @@
+# Every text file keeps LF, also a script with no extension: bash under WSL cannot run CRLF
+* text=auto eol=lf
+
 # Ensure shell scripts always have LF line endings
 *.sh text eol=lf
 hooks/session-start text eol=lf
