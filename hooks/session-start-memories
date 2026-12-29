@@ -1,0 +1,4 @@
+#!/bin/sh
+# The memories at a session start, for Muse alone: it takes no plugin with two hooks on one
+# file. The launcher holds every rule, so this file only calls it.
+exec /bin/sh "${0%/*}/run-hook.cmd" session-start --memories

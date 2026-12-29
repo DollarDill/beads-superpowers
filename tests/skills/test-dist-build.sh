@@ -51,6 +51,7 @@ hooks/memory-text.awk
 hooks/run-hook-unix.sh
 hooks/run-hook.cmd
 hooks/session-start
+hooks/session-start-memories
 index.js
 package.json
 qwen-extension.json

@@ -20,7 +20,7 @@ FILES=(
   gemini-extension.json GEMINI.md qwen-extension.json
   .grok-plugin/plugin.json .muse-plugin/plugin.json
   .agents/plugins/marketplace.json
-  hooks/hooks.json hooks/hooks-cursor.json hooks/run-hook.cmd hooks/run-hook-unix.sh
+  hooks/hooks.json hooks/hooks-cursor.json hooks/run-hook.cmd hooks/run-hook-unix.sh hooks/session-start-memories
   skills
   .pi/extensions/superpowers.ts
 )
@@ -60,6 +60,8 @@ expect_fail "M1 bad JSON in .agents marketplace"
 # A new skill that Muse is not told about, an unsafe Muse hook, a Grok hook, and Qwen with Gemini's text.
 stage; mkdir -p "$FIX/skills/brand-new"; echo x > "$FIX/skills/brand-new/SKILL.md"; expect_fail "a skill missing from the Muse list"
 stage; jq_set "$FIX/.muse-plugin/plugin.json" '.capabilities.hooks[0].command=["bash","hooks/session-start"]'; expect_fail "Muse hook without the launcher"
+stage; jq_set "$FIX/.muse-plugin/plugin.json" '.capabilities.hooks[1].command=["/bin/sh","hooks/run-hook.cmd","session-start","--memories"]'; expect_fail "two Muse hooks on one file"
+stage; echo 'bd memories' >> "$FIX/hooks/session-start-memories"; expect_fail "a Muse memory hook that does more than call the launcher"
 stage; jq_set "$FIX/.grok-plugin/plugin.json" 'del(.hooks)'; expect_fail "Grok without the empty hooks"
 stage; jq_set "$FIX/qwen-extension.json" '.contextFileName="GEMINI.md"'; expect_fail "Qwen with the Gemini text"
 

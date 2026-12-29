@@ -178,7 +178,7 @@ def empty_store():
 def repeat():
     s = Session("claude")
     for source in ("startup", "compact", "resume"):
-        a, b = s.start(source=source), s.start("--memories", source=source)  # both at once, as an agent does
+        a, b = s.start(*s.follow, source=source), s.start("--memories", source=source)  # both at once, as an agent does
         whole(s.end(a)); has(s.end(b), "lesson-probe")
         eq((s.first(source=source), s.raw), ("", "{}\n")); eq((s.second(source=source), s.raw), ("", "{}\n"))
 def limits():

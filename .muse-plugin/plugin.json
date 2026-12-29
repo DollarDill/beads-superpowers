@@ -107,7 +107,17 @@
         "command": [
           "/bin/sh",
           "hooks/run-hook.cmd",
-          "session-start"
+          "session-start",
+          "--memories-follow"
+        ],
+        "timeoutMs": 15000
+      },
+      {
+        "id": "session-start-memories",
+        "event": "SessionStart",
+        "command": [
+          "/bin/sh",
+          "hooks/session-start-memories"
         ],
         "timeoutMs": 15000
       }

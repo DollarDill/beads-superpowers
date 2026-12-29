@@ -235,16 +235,16 @@ while IFS='|' read -r name dir pw e exp x; do
     if [ "$exp" = all ]; then inj=0; if [ -n "$out" ]; then inj=1; fi; else inj=$(has probe-ran); fi
     verdict "launcher [$name] ($sh_bin)" "$(want "$exp" bash)" "$inj"
   done
-  # hooks/session-start run directly: the entry's bd and sed never run, the
-  # outside ones do, and the bootstrap is injected.
+  # hooks/session-start run directly: the entry's awk, bd and sed never run, the
+  # outside ones do, and the bootstrap is injected. awk writes the memories.
   seen=" "
   for b in /bin/bash /opt/homebrew/bin/bash "$bash_bin"; do
     if [ ! -x "$b" ]; then continue; fi
     case "$seen" in *" $b "*) continue ;; esac
     seen="$seen$b "
     row_run "$dir" "$pw" "$e" "$x" CLAUDE_PLUGIN_ROOT="$ROOT" "$b" "$ROOT/hooks/session-start"
-    verdict "session-start [$name] ($b)" "$(want "$exp" bd sed)" "$(has 'Production-Grade Doctrine')"
-    # The memories, as a second text: awk writes them, and is looked up as bd is.
+    verdict "session-start [$name] ($b)" "$(want "$exp" awk bd sed)" "$(has 'Production-Grade Doctrine')"
+    # The memories, as a second text.
     row_run "$dir" "$pw" "$e" "$x" CLAUDE_PLUGIN_ROOT="$ROOT" "$b" "$ROOT/hooks/session-start" --memories
     if [ "$exp" = all ]; then inj=$(has '{}'); else inj=$(has 'lesson-planted'); fi
     verdict "session-start --memories [$name] ($b)" "$(want "$exp" awk bd sed)" "$inj"
@@ -256,7 +256,11 @@ while IFS='|' read -r name dir pw e exp x; do
     # shellcheck disable=SC2016 # $0 is expanded by the inner shell
     row_run "$dir" "$pw" "$e" "$x" CLAUDE_PLUGIN_ROOT="$ROOT" "$sh_bin" -c '"$0" session-start' "$ROOT/hooks/run-hook.cmd"
     if [ "$exp" = all ]; then inj=0; if [ -n "$out" ]; then inj=1; fi; else inj=$(has 'Production-Grade Doctrine'); fi
-    verdict "session-start via launcher, $sh_bin -c [$name]" "$(want "$exp" bash bd sed)" "$inj"
+    verdict "session-start via launcher, $sh_bin -c [$name]" "$(want "$exp" bash awk bd sed)" "$inj"
+    # Muse's second hook has a launcher of its own, which starts the same one.
+    row_run "$dir" "$pw" "$e" "$x" MUSE_PLUGIN_ROOT="$ROOT" CLAUDE_PLUGIN_ROOT="$ROOT" "$sh_bin" "$ROOT/hooks/session-start-memories"
+    if [ "$exp" = all ]; then inj=0; if [ -n "$out" ]; then inj=1; fi; else inj=$(has 'lesson-planted'); fi
+    verdict "session-start-memories, $sh_bin [$name]" "$(want "$exp" bash awk bd sed)" "$inj"
   done
   # Each plugin's own bd fallback, with the PATH it builds.
   if [ -n "$py_bin" ]; then

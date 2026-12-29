@@ -1,4 +1,5 @@
-# One image for each agent, with bd and a sample project that holds one memory.
+# One image for each agent, with bd and two sample projects.
+# Each project holds a short memory, and one of 330 lines that only a text of its own has room for.
 # tests/agents/run.sh builds and runs them. Nothing here ships.
 FROM node:24-bookworm AS base
 RUN apt-get update -qq && apt-get install -y -qq jq python3 >/dev/null && useradd -m tester
@@ -9,7 +10,8 @@ RUN npm install -g --silent --allow-scripts=@beads/bd @beads/bd@1.4.2 \
   && git config --global user.email test@example.com && git config --global user.name test && git config --global init.defaultBranch main \
   && for p in proj other; do mkdir $p && cd $p && git init -q && echo hi >README.md && git add . && git commit -qm init \
      && bd init --skip-agents </dev/null >/dev/null 2>&1 \
-     && bd remember --key probe "@type=semantic:pattern @created=2026-01-01 @salience=5 @refs=none @tags=probe pattern: PROBE-MEMORY-$p" >/dev/null \
+     && bd remember --key lesson-probe "PROBE-MEMORY-$p" >/dev/null \
+     && bd remember --key root-cause-probe "$(echo PROBE-CAUSE-$p; seq -f 'step %g of the story' 1 330)" >/dev/null \
      && cd .. || exit 1; done
 FROM base AS claude
 RUN npm install -g --silent --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.358

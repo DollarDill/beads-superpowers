@@ -10,6 +10,7 @@ ok() { if [ "$2" = 0 ]; then echo "PASS: $agent: $1"; else echo "FAIL: $agent: $
 # How often a text reached the model. No grep -q: it closes the pipe early, and
 # pipefail then turns a hit into a miss.
 count() { jq -r .body "$LOG" | grep -oF -- "$1" | wc -l; }
+once() { [ "$(count "$1")" = 1 ]; }
 got() { [ "$(count "$1")" -gt 0 ]; }
 # A folder of the project, first on PATH, with programs that leave a mark.
 plant() {
@@ -51,8 +52,12 @@ if [ "$agent" = grok ]; then
   got "Use when starting any conversation"; ok "the model is told to open the first skill" "$?"
 else
   got "You have beads-superpowers"; ok "the first skill is loaded" "$?"
-  [ "$(count '## Production-Grade Doctrine')" = 1 ]; ok "it is loaded once" "$?"
-  got PROBE-MEMORY-proj; ok "the project's memory is loaded" "$?"
+  once '## Production-Grade Doctrine'; ok "it is loaded once" "$?"
+  once 'pressure, not permission: invoke the skill.'; ok "its last line is loaded" "$?"
+  once PROBE-MEMORY-proj; ok "the project's memory is loaded once" "$?"
+  # In full, it does not fit beside the first skill: it needs the second text, or the one text of OpenCode.
+  once PROBE-CAUSE-proj && once 'step 330 of the story' && [ "$(jq -r .body "$LOG" | grep -oE 'step [0-9]+ of the story' | sort -u | wc -l)" = 330 ]
+  ok "a long memory is loaded once, and whole" "$?"
   session other
   got PROBE-MEMORY-other && ! got PROBE-MEMORY-proj; ok "another project gets its own memory" "$?"
 fi

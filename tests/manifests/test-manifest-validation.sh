@@ -137,7 +137,14 @@ jq_ok qwen-extension.json '.contextFileName == "QWEN.md" and .skills == "skills"
 jq_ok .grok-plugin/plugin.json '.hooks == {} and .skills == "./skills/"' "Grok loads the skills and no hook"
 # Muse looks "bash" up on PATH, which can hold a folder of the user's project.
 # /bin/sh and our launcher do not.
-jq_ok .muse-plugin/plugin.json '.capabilities.hooks | length == 1 and .[0].event == "SessionStart" and .[0].command == ["/bin/sh","hooks/run-hook.cmd","session-start"]' "Muse starts the hook through the safe launcher"
+jq_ok .muse-plugin/plugin.json '.capabilities.hooks | all(.event == "SessionStart") and (map(.command) == [["/bin/sh","hooks/run-hook.cmd","session-start","--memories-follow"],["/bin/sh","hooks/session-start-memories"]])' "Muse starts both hooks through the safe launcher"
+# Muse installs no plugin that has two hooks on one file. It runs hooks in the order of their ids.
+jq_ok .muse-plugin/plugin.json '.capabilities.hooks | (map(.command[1]) | length == (unique | length)) and (map(.id) == ["session-start","session-start-memories"])' "no two Muse hooks share a file, and the first skill comes first"
+# That second file only calls the launcher, which holds the rules on PATH.
+# shellcheck disable=SC2016 # matched literally
+if [ "$(grep -v '^#' hooks/session-start-memories 2>/dev/null)" = 'exec /bin/sh "${0%/*}/run-hook.cmd" session-start --memories' ]; then echo "muse memory launcher OK"; else
+  echo "hooks/session-start-memories must only call hooks/run-hook.cmd"; fail=1
+fi
 # Muse loads only the skills that the manifest names.
 muse_want=$(for f in skills/*/SKILL.md; do n=${f%/SKILL.md}; echo "${n#skills/} $f"; done | LC_ALL=C sort)
 muse_have=$(jq -r '.capabilities.skills[] | "\(.id) \(.path)"' .muse-plugin/plugin.json | LC_ALL=C sort)
