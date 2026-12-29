@@ -12,36 +12,53 @@
 #   _cred hides in skills/getting-up-to-speed/scripts/orient.sh: change the two together.
 # - Only a plain name is shown, as an agent types names into a terminal.
 # - Each "<" of a text is replaced, so that no text can close our tags or open its own.
+# - Each line of a text stands after "> ", so that none can pose as a heading or as our words.
 #
 # It runs on the awk of macOS, gawk, mawk and busybox. So no {n} in a pattern, no
 # function of gawk, no sprintf of a long text, which old mawk cuts, and no "]" inside
-# brackets, which busybox reads in another way.
+# brackets, which busybox reads in another way. For mawk, a gsub on a long text has no "|",
+# and a pattern with "*" in its middle reads a short part: both take the square of the length.
+
+# The filter reads only so many bytes, so that the start is fast whatever the store holds. A
+# text or a name that it did not read may hold a credential.
+BEGIN { texts_left = 500000; names_left = 200000 }
 
 # bd prints one   "name": "text",   on each line. The number of schema_version is no match.
 /^[ \t]*"([^"\\]|\\.)*": *"/ {
     match($0, /^[ \t]*"([^"\\]|\\.)*": *"/)
     key = substr($0, 1, RLENGTH)
-    text = substr($0, RLENGTH + 1)
     sub(/^[ \t]*"/, "", key)
     sub(/": *"$/, "", key)
+    # A name this long is never shown.
+    if (length(key) > 200) key = "\002"
+    names_left -= length(key)
+    if (names_left < 0) { total++; unsafe++; next }
+    size_read = length($0) - RLENGTH
+    unread = size_read > 50000 || size_read > texts_left
+    # The start of a text left unread is enough to see that it is out of date.
+    if (unread) text = substr($0, RLENGTH + 1, 500)
+    else {
+        text = substr($0, RLENGTH + 1)
+        texts_left -= size_read
+    }
     sub(/"[, \t\r]*$/, "", text)
-    # A text this long never fits. Not reading it keeps the start fast, whatever it holds:
-    # some awks take time by the square of the length. It counts as one that may hold a credential.
-    if (length(key) > 1000) key = "\002"
-    if (length(text) > 50000) text = "\002"
-    remember(unescape(key), unescape(text))
+    remember(unescape(key), unescape(text), unread)
 }
 
 END { if (total) compose() }
 
 # An escape that bd has no reason to write, such as \u0061, stays as \002. risky() then
 # hides the text, so nothing passes the filter in a form that it did not see.
+# Each end of a line, in ASCII and in Unicode, becomes a new line.
 function unescape(s) {
+    gsub(/\302\205/, "\n", s)
+    gsub(/\342\200[\250\251]/, "\n", s)
     if (!index(s, "\\")) return s
     gsub(/\\\\/, "\001", s)
     gsub(/\\t/, "\t", s)
-    gsub(/\\r\\n|\\r/, "\n", s)
-    gsub(/\\n/, "\n", s)
+    gsub(/\\r\\n/, "\n", s)
+    gsub(/\\[nrf]/, "\n", s)
+    gsub(/\\u000[bBcC]/, "\n", s)
     gsub(/\\"/, "\"", s)
     gsub(/\\u003[cC]/, "<", s)
     gsub(/\\u003[eE]/, ">", s)
@@ -54,23 +71,28 @@ function unescape(s) {
 }
 
 # Sort one memory: left out and counted, or a candidate with its kind.
-function remember(key, text,    may_leak, end) {
+function remember(key, text, unread,    may_leak, end) {
     total++
-    may_leak = risky(text) || key ~ /([Kk][Ee][Yy][Ss]?|[Pp][Aa][Ss][Ss]|[Aa][Uu][Tt][Hh]|[Ss][Ii][Dd])$/
+    may_leak = unread || risky(text) || key ~ /([Kk][Ee][Yy][Ss]?|[Pp][Aa][Ss][Ss]|[Aa][Uu][Tt][Hh]|[Ss][Ii][Dd])$/
     gsub(/\t/, " ", text)
     sub(/^[ \n]+/, "", text)
     sub(/^(@(type|created|salience|refs|tags)=[^ \n]+([ \n]+|$))+/, "", text)
-    for (end = length(text); substr(text, end, 1) ~ /[ \n]/; end--);
-    text = substr(text, 1, end)
     if (tolower(substr(text, 1, 11)) == "[superseded") { outdated++; return }
-    if (risky(key)) { unsafe++; return }
     if (key !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) { odd++; return }
-    gsub(/</, "\\&lt;", text)
+    if (risky(key)) { unsafe++; return }
     n++
     name[n] = key
     ask[n] = may_leak
-    block[n] = "\n### " key "\n" text "\n"
-    size[n] = length(text)
+    if (!may_leak && length(text) <= budget) {
+        for (end = length(text); substr(text, end, 1) ~ /[ \n]/; end--);
+        text = substr(text, 1, end)
+        gsub(/</, "\\&lt;", text)
+        size[n] = length(text)
+        gsub(/\n/, "\n> ", text)
+        text = "> " text "\n"
+        gsub(/> \n/, ">\n", text)
+        block[n] = "\n### " key "\n" text
+    }
     kind[n] = key
     if (key ~ /^root-cause(-|$)/) kind[n] = "root-cause"
     else sub(/-.*/, "", kind[n])
@@ -97,7 +119,7 @@ function compose(    opening, i, out) {
 
     # The newest handoff in full, or its name first. Then every name, and then full texts.
     if (newest) {
-        if (!ask[newest] && size[newest] <= 2000 && length(block[newest]) <= room) {
+        if (block[newest] && size[newest] <= 2000 && length(block[newest]) <= room) {
             state[newest] = "full"
             room -= length(block[newest])
         } else place(newest)
@@ -148,7 +170,7 @@ function place(i,    cost) {
 
 # Turn a name into a full text. An older handoff stays a name.
 function fill(i,    cost) {
-    if (state[i] != "name" || ask[i] || kind[i] == "continuation") return
+    if (state[i] != "name" || !block[i] || kind[i] == "continuation") return
     cost = length(block[i]) - length(name[i]) - 3
     if (cost > room) return
     room -= cost
@@ -171,7 +193,7 @@ function closing(    head, tail, gone, k, best, part, space) {
     tail = tail "Search the rest: bd memories <word>"
     if (outdated) gone = gone ", " outdated " out of date"
     if (unsafe) gone = gone ", " unsafe " whose name may hold a credential"
-    if (odd) gone = gone ", " odd " whose name is not plain"
+    if (odd) gone = gone ", " odd " whose name is long or not plain"
     space = closing_room - length(head " Not shown: " gone ", " left " of other kinds." tail) - 1
     while (left) {
         best = ""
@@ -186,36 +208,92 @@ function closing(    head, tail, gone, k, best, part, space) {
     return head (gone ? " Not shown: " substr(gone, 3) "." : "") tail
 }
 
-# May this text hold a credential? A copy is made plain first, as Unicode has other
-# spaces, dashes, quotes and signs, and letters that only look different.
-function risky(t,    x, s) {
+# May this text hold a credential? Unicode has other spaces, dashes, quotes, signs and
+# digits, so the patterns read copies made plain. Two copies, as a replacement can remove a
+# match as well as make one: "-p" is a flag after a space, and is none after a hyphen.
+# The first copy changes only what _cred changes, so that it matches where _cred does. The
+# second one goes further.
+function risky(t,    x, y) {
     x = t
     if (x ~ /[\001-\010\013-\037\177]/) return 1
+    gsub(/I\314\207/, "\304\260", x)  # as NFKC does, before a backtick goes
     gsub(/`/, "", x)
     gsub(/[\n\t]/, " ", x)
-    if (x ~ /[\302-\364]/) {
-        x = plain(x)
-        if (disguised(x)) return 1
-    }
-    s = tolower(x)
-    return names_credential(s) || x ~ /[a-z0-9](Pw|PW|Cred|CRED)|ASIA[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]/ || passes_credential(s)
+    if (x !~ /[\302-\364]/) return holds_credential(x)
+    x = plain(x)
+    if (disguised(x) || holds_credential(x)) return 1
+    y = plainer(x)
+    return y != x && holds_credential(y)
 }
 
-# Spaces, dashes, quotes and signs that have a plain twin, and a few common letters.
+function holds_credential(x,    s, i) {
+    gsub(/  +/, " ", x)
+    s = tolower(x)
+    if (passes_credential(s) || x ~ /[a-z0-9](Pw|PW|Cred|CRED)|ASIA[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]/) return 1
+    # The dotless and the dotted i count as an i for _cred, but not in the two checks above.
+    gsub(/\304[\260\261]/, "i", s)
+    # In parts, each 200 bytes into the next: longer than all that _cred matches. A part
+    # has a byte before what it looks for, so a word that is cut in two starts no word.
+    s = " " s " "
+    for (i = 1; i == 1 || i + 200 <= length(s); i += 400) if (names_credential(substr(s, i, 600))) return 1
+    # A user and password in an address: ":", then "@", with no space between.
+    gsub(/[^ :@]+/, "", s)
+    return index(s, ":@")
+}
+
+# What NFKC folds to a plain sign, letter or digit, as _cred does. A number keeps what
+# stands at both its ends, and at least its length.
 function plain(x) {
-    gsub(/\341\277\257|\357\275\200|\357\270[\200-\217]/, "", x)
-    gsub(/\302[\205\240]|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200/, " ", x)
-    gsub(/\342\200[\220-\225]|\342\210\222|\357\270[\261\262]|\357\271[\230\243]|\357\274\215/, "-", x)
-    gsub(/\342\200[\230-\237]|\357\274[\202\207]/, "\"", x)
+    gsub(/\341\277\257/, "", x)
+    gsub(/\357\275\200/, "", x)
+    gsub(/\302\240/, " ", x)
+    gsub(/\341\232\200/, " ", x)
+    gsub(/\342\200[\200-\212\257]/, " ", x)
+    gsub(/\342\201\237/, " ", x)
+    gsub(/\343\200\200/, " ", x)
+    gsub(/\342\200\224/, "-", x)
+    gsub(/\357\270\261/, "-", x)
+    gsub(/\357\271[\230\243]/, "-", x)
+    gsub(/\357\274\215/, "-", x)
+    gsub(/\357\274[\202\207]/, "\"", x)
     gsub(/\342\200[\244-\246]/, ".", x)
-    gsub(/\357\274\232|\357\271\225|\357\270\223|\342\251\264/, ":", x)
-    gsub(/\357\274\235|\357\271\246|\342\201\274|\342\202\214|\342\251[\265\266]/, "=", x)
-    gsub(/\357\274\240|\357\271\253/, "@", x)
-    gsub(/\304[\260\261]/, "i", x)
+    gsub(/\357\274\232/, ":", x)
+    gsub(/\357\271\225/, ":", x)
+    gsub(/\357\270\223/, ":", x)
+    gsub(/\342\251\264/, ":", x)
+    gsub(/\357\274\235/, "=", x)
+    gsub(/\357\271\246/, "=", x)
+    gsub(/\342\201\274/, "=", x)
+    gsub(/\342\202\214/, "=", x)
+    gsub(/\342\251[\265\266]/, "=", x)
+    gsub(/\357\274\240/, "@", x)
+    gsub(/\357\271\253/, "@", x)
     gsub(/\302\252/, "a", x)
     gsub(/\302\272/, "o", x)
     gsub(/\342\204\226/, "no", x)
     gsub(/\342\204\242/, "tm", x)
+    gsub(/\302[\262\263\271]/, "1", x)
+    gsub(/\342\201[\260\264-\271]/, "1", x)
+    gsub(/\342\202[\200-\211]/, "1", x)
+    gsub(/\342\221[\240-\250]/, "1", x)
+    gsub(/\342\223\252/, "1", x)
+    gsub(/\342\221[\251-\263]/, "10", x)
+    gsub(/\343\211[\221-\237]/, "10", x)
+    gsub(/\343\212[\261-\277]/, "10", x)
+    gsub(/\302[\274-\276]/, "1/10", x)
+    gsub(/\342\205[\220-\236]/, "1/10", x)
+    gsub(/\342\206\211/, "1/10", x)
+    gsub(/\342\205\237/, "1/", x)
+    return x
+}
+
+# What only looks like a dash, a quote or nothing at all.
+function plainer(x) {
+    gsub(/\357\270[\200-\217]/, "", x)
+    gsub(/\342\200[\220-\225]/, "-", x)
+    gsub(/\342\210\222/, "-", x)
+    gsub(/\357\270\262/, "-", x)
+    gsub(/\342\200[\230-\237]/, "\"", x)
     return x
 }
 
@@ -225,25 +303,26 @@ function disguised(x) {
     return x ~ /\302[\200-\237\255]|\304[\262\263\277]|\305[\200\211\277]|\307[\204-\214\261-\263]|\312[\260\262\263\267\270]|\313[\240-\244]|\315\217|\330[\200-\205\234]|\333\235|\334\217|\340\242[\220\221]|\340\243\242/ ||
         x ~ /\341\205[\237\240]|\341\236[\264\265]|\341\240[\213-\217]|\341\264[\254-\277]|\341\265[\200-\245]|\341\266[\234\240\273]|\341\272\232/ ||
         x ~ /\342\200[\213-\217\252-\256]|\342\201[\240-\257\261\277]|\342\202[\220-\234\250]|\342\204[\200-\273]|\342\205[\205-\211\240-\277]|\342\222[\210-\277]|\342\223[\200-\251]|\342\261[\274\275]/ ||
-        x ~ /\343\205\244|\343\211\220|\343\213[\214-\217]|\343\215[\261-\272]|\343\216[\200-\277]|\343\217[\200-\237\277]|\352\237[\261-\264]/ ||
+        x ~ /\343\205\244|\343\211\220|\343\213[\200-\217]|\343\215[\230-\272]|\343\216[\200-\277]|\343\217|\352\237[\261-\264]/ ||
         x ~ /\357\254[\200-\206]|\357\270[\231\260\263\264]|\357\271[\210\215-\217\222\241\250]|\357\273\277|\357\274[\212\216\220-\231\241-\272\274\275\277]|\357\275[\201-\232]|\357\276\240|\357\277[\271-\273]/ ||
-        x ~ /\360\220\236|\360\221\202\275|\360\221\203\215|\360\223\220[\260-\277]|\360\233\262[\240-\243]|\360\234\263|\360\235|\360\237[\204-\206]|\363\240/
+        x ~ /\360\220\236|\360\221\202\275|\360\221\203\215|\360\223\220[\260-\277]|\360\233\262[\240-\243]|\360\234\263|\360\235|\360\237([\204-\206]|\257[\260-\271])|\363\240/
 }
 
-# In lower case: the words, a name before "=" or ":", the start of a known token, and a
-# user and password in an address.
+# In lower case, in a part of a text: the words, a name before "=" or ":", and the start of
+# a known token. After pw or cred, a letter with an accent that follows it as a character
+# of its own ends the word, as NFKC makes the two one letter.
 function names_credential(s) {
-    return s ~ /token|secret|passw|pass[ _.-]*(phrase|code|word)|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]|pwd|(^|[^a-z0-9])(pw|creds?)([^a-z0-9]|$)/ ||
+    return s ~ /token|secret|passw|pass[ _.-]*(phrase|code|word)|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]|pwd|[^a-z0-9](pw|creds?)([^a-z0-9]|[a-z][\200-\377])/ ||
         s ~ /(api|access|private|secret|encryption|signing|session|ssh|deploy|licen[cs]e|master)[ _.-]*key|session[ _.-]*id|auth[ _.-]*(key|header|code)/ ||
-        s ~ /(keys?|sid|(pass|auth|sess)[a-z0-9_.-]*)(["'*\\]|\])* *[=:]|(^|[^a-z0-9-])--?[a-z0-9_.-]*(pass|auth)/ ||
-        s ~ /begin [a-z ]*private|(^|[^a-z0-9])sk-|[sr]k_(live|test)_|xox[a-z]-|hooks\.slack|gh[oprsu]_|github_pat_|glpat-|aiza|npm_|akia|ya29\.|eyj[a-z0-9_-]+\.eyj/ ||
-        s ~ /sk-[a-z0-9_-]*[a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_]/ ||
-        s ~ /:[^ ]*@/
+        s ~ /(keys?|sid|(pass|auth|sess)[a-z0-9_.-]*)(["'*\\]|\])* *[=:]|[^a-z0-9-]--?[a-z0-9_.-]*(pass|auth)/ ||
+        s ~ /begin [a-z ]*private|[sr]k_(live|test)_|xox[a-z]-|hooks\.slack|gh[oprsu]_|github_pat_|glpat-|aiza|npm_|akia|ya29\.|[a-z0-9_-]\.eyj/ ||
+        s ~ /sk-[a-z0-9_-]*[a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_]/
 }
 
-# In lower case: a command that takes a password in a short flag.
+# In lower case: a command that takes a password in a short flag, or a key after "sk-".
 function passes_credential(s) {
-    return (s ~ /mysql|mariadb|docker|podman|sshpass|mongo/ && s ~ /(^|[^a-z0-9-])-p/) ||
-        (s ~ /redis-cli/ && s ~ /(^|[^a-z0-9-])-a/) ||
+    return s ~ /(^|[^a-z0-9])sk-/ ||
+        (s ~ /mysql|mariadb|docker|podman|sshpass|mongo/ && s ~ /(^|[^a-z0-9-])-p/) ||
+        (s ~ /redis-cl(i|\304\260)/ && s ~ /(^|[^a-z0-9-])-a/) ||
         (s ~ /curl/ && s ~ /(^|[^a-z0-9-])(-[a-z]*u|--user|--proxy-user)/)
 }
