@@ -18,6 +18,13 @@ grep -q 'additionalContext' < <(echo "$out2") && { echo "FAIL: duplicate event i
 out3=$(printf '{"session_id":"sess-abc","source":"compact"}' | CLAUDE_PLUGIN_ROOT=x bash "$HOOK")
 grep -q 'additionalContext' < <(echo "$out3") || { echo "FAIL: compact re-injection suppressed"; exit 1; }
 
+# --memories has a guard of its own: the first text does not use it up, nor the other way
+printf '%s' "$payload" | CLAUDE_PLUGIN_ROOT=x bash "$HOOK" --memories >/dev/null
+[ -f "$TMP/run/beads-superpowers-$(id -u)/m-sess-abc-startup-memories" ] || { echo "FAIL: --memories left no marker of its own"; exit 1; }
+printf '{"session_id":"sess-mem","source":"startup"}' | CLAUDE_PLUGIN_ROOT=x bash "$HOOK" --memories >/dev/null
+outm=$(printf '{"session_id":"sess-mem","source":"startup"}' | CLAUDE_PLUGIN_ROOT=x bash "$HOOK")
+grep -q 'additionalContext' < <(echo "$outm") || { echo "FAIL: --memories suppressed the first text"; exit 1; }
+
 # empty stdin: TTL-only dedup still suppresses an immediate duplicate.
 # File-redirect, NOT $() capture: the nosid fallback is keyed on $PPID (same parent
 # process = same event bucket), and bash forks a fresh subshell per $() capture,

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook for beads-superpowers plugin
 # This hook subsumes both superpowers skill injection AND beads context (bd prime).
+# With --memories it gives only the memories, as a second text of the same session start.
 # If bd's own prime hook is also registered (bd setup claude, or bd init's Cursor
 # hooks), we keep our curated context and emit a one-line notice naming the remedy
 # (Claude Code: top-level systemMessage, because exit-0 stderr is never shown;
@@ -163,123 +164,66 @@ esac
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # PATH independence (anthropics/claude-code#43127): the bootstrap uses only bash
 # builtins, so an empty PATH still injects using-superpowers. Beads context, the
-# dedup marker and the bd safety net need external tools (bd, sed, mkdir, find,
-# wc) and are skipped when those cannot be found: accepted by design (0.17.0 spec
+# dedup marker and the bd safety net need external tools (bd, awk, sed, mkdir,
+# find) and are skipped when those cannot be found: accepted by design (0.17.0 spec
 # §4 A). Do not reimplement them in bash.
 
-BSP_MEM_CEILING=1550
-# Gates the COMPOSED entry (body + "### <key>\n" header + "\n\n" scaffolding —
-# hooks/session-start's bsp_compose_memories `entry=` block), not the raw
-# recalled body. Live continuation memory measured 600B (via `bd recall`,
-# 2026-10-03) — never size a budget to today's measurement. This ceiling is NOT
-# the effective cap: with the bootstrap at its 6400B ceiling the nominal
-# worst-case bsp_allowance is ≈1129B (9500 envelope − 6400 SKILL.md ceiling − ~239 wrapper − ~964 pointer − 768 wrap overhead, warnings excluded) (the live measured
-# allowance is ~1311B — the hook prints "1311-byte budget"), so the min() below
-# DOES clamp, and the effective memory cap is that allowance, not 1550. An
-# over-budget continuation is not truncated: it degrades to the
-# `continuation over budget — bd recall <key>` pointer line.
-# Bulk memory surfacing lives in scripts/orient.sh (getting-up-to-speed skill,
-# no byte envelope, on demand); this ceiling only needs to hold the
-# continuation memory plus the retrieval hint below.
 # Claude Code persists any hook output's additionalContext OUT-OF-LINE above
 # 10,000 chars (hard-coded, per-hook-output, not configurable):
 #   https://code.claude.com/docs/en/hooks   (verified 2026-07-12, ADR-0052)
 # Symptom of rot: session start shows a <persisted-output> pointer instead of
 # inline context. Fallback ladder: if the E2E probe persists, drop to 8500.
 BSP_ENVELOPE_BUDGET=9500
-# Reserved bytes around/inside the beads side that the memory ceiling does NOT
-# count: wrapper joins ("\n\n<beads-context>\n" … "\n</beads-context>" ≈ 37B)
-# plus the composer's fixed frame — section header (~30B), +N-over-budget tail
-# (≤60B), disclosure line (≤170B), and the worst-case tier-2 escalation
-# directive (≤340B) — rounded up for slack. Enforced by the overflow fixture in
-# tests/hooks/test-bootstrap-budget.sh.
-BSP_WRAP_OVERHEAD=768
+# What stands between the parts of the first text, "\n\n<beads-context>\n" and the
+# like: 37 bytes, rounded up.
+BSP_WRAP_OVERHEAD=64
+# The memories, as a second text and in the one text of OpenCode and Hermes.
+BSP_MEMORY_BUDGET=9000
 
-# Selection input is `bd memories --json`: one `"key": "body"` entry per line
-# (verified shape, bd v1.3.1; a non-memory "schema_version" key is excluded
-# from counts) with the FULL body inline — immune to the plain listing's
-# preview truncation, which can hide a late @salience token.
-# Emits "<salience>\t<key>" for @salience=4|5 entries. Anchored to the
-# `@type=…` header run (before the first `\n`) so a body mention of
-# `@salience=` cannot false-select.
-bsp_select_memory_keys() {
-    sed -n 's/^[[:space:]]*"\([^"]*\)":[[:space:]]*"@type=[^\\]*@salience=\([45]\).*/\2\t\1/p'
+# Prints the length of a text in bytes. It runs in a subshell, so the locale stays there.
+bsp_bytes() ( LC_ALL=C; printf '%s' "${#1}" )
+
+# Does this agent take two texts at a start? A test with the real agent showed it for
+# Claude Code, Qwen and Muse. Only then does hooks/session-start --memories give the
+# memories, and else the first text holds them: this one rule keeps them from coming
+# twice, or not at all. Muse sets CLAUDE_PLUGIN_ROOT too, and Qwen does not. A hook that a
+# user added by hand has CLAUDE_PROJECT_DIR alone, and no second hook beside it.
+bsp_two_texts() {
+    if [ "$BSP_EMIT_PLAIN" = 1 ] || [ -n "${COPILOT_CLI:-}" ] || [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then return 1; fi
+    [ -n "${MUSE_PLUGIN_ROOT:-}${QWEN_PROJECT_DIR:-}${CLAUDE_PLUGIN_ROOT:-}" ]
 }
 
-# Lexically-latest continuation-* key from the same JSON listing (dates sort lexically).
-bsp_latest_continuation() {
-    sed -n 's/^[[:space:]]*"\(continuation-[^"]*\)":.*/\1/p' | sort | tail -1
+# Reads all memories, in one call of bd: reads wait for each other. Prints the JSON. When bd
+# fails, returns its status, and prints its errors too, only to be matched and never shown.
+# bd 1.4.2 can print {"error": "..."} as if it were a memory, so look at the status first.
+bsp_read_memories() {
+    local err rc=0
+    { err=$(bd memories --json 2>&1 1>&3 3>&-) || rc=$?; } 3>&1
+    if [ "$rc" != 0 ]; then printf '\n%s' "$err"; fi
+    return "$rc"
 }
 
-# Two-tier memory-backlog escalation (ADR-0052). Tier 2 (>= ESCALATE_AT) injects a
-# file-ONE-deduped-bead directive; tier 1 is the soft sweep nudge. if/elif => never stack.
-bsp_backlog_lines() {
-    local count="$1" nudge_at="${BSP_MEM_NUDGE_AT:-150}" escalate_at="${BSP_MEM_ESCALATE_AT:-300}"
-    if [ "$count" -ge "$escalate_at" ]; then
-        # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
-        printf 'memory store at %s (>= %s): check for an open memory-curation bead (`bd query "status=open"`, titles matching "memory-curator sweep"); if none exists, file ONE chore bead — `bd create "Run memory-curator sweep: store at %s memories" -t chore` with the agent-filed stamp — then continue with the current work. Never file a duplicate.\n' "$count" "$escalate_at" "$count"
-    elif [ "$count" -ge "$nudge_at" ]; then
-        # shellcheck disable=SC2016
-        printf 'store at %s memories (>= %s) — run the memory-curator sweep to consolidate/route.\n' "$count" "$nudge_at"
-    fi
-}
-
-# Compose the memories section under a byte ceiling.
-# $1 = ceiling bytes. Uses `bd memories --json` (selection) + `bd recall` (bodies).
-bsp_compose_memories() {
-    local ceiling="$1" listing total_count selected cont section="" used=0 skipped=0 injected=0
-    listing=$(bd memories --json 2>/dev/null) || listing=""
-    [ -z "$listing" ] && return 0
-    total_count=$(printf '%s\n' "$listing" | grep -E '^[[:space:]]*"[^"]+":' | grep -cvE '^[[:space:]]*"schema_version":' || true)
-
-    # Pure-bash probe — a `printf | grep -q` pipeline here SIGPIPEs under
-    # pipefail when the listing exceeds the 64KB pipe buffer and matches early
-    # (grep exits, printf's next write dies 141), misfiring this branch.
-    if [[ "$listing" != *"@salience="* ]]; then
-        printf '## Persistent Memories\n\n%s memories stored, none curated yet — ' "$total_count"
-        printf 'run the memory-curator curation sweep to choose what is ambient. '
-        # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
-        printf 'Search: `bd memories <keyword>` · fetch: `bd recall <key>`\n'
-        bsp_backlog_lines "$total_count"
-        return 0
-    fi
-
-    cont=$(printf '%s\n' "$listing" | bsp_latest_continuation)
-    selected=$(printf '%s\n' "$listing" | bsp_select_memory_keys)
-    [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected" | awk '!seen[$2]++')
-
-    local sal key body entry len
-    while IFS=$'\t' read -r sal key; do
-        [ -z "$key" ] && continue
-        body=$(bd recall "$key" 2>/dev/null) || continue
-        entry="### ${key}
-${body}
-
-"
-        len=$(printf '%s' "$entry" | wc -c)  # FULL section BYTES: header+body+scaffolding (ADR-0052); not ${#var} — UTF-8
-        if [ $((used + len)) -gt "$ceiling" ]; then
-            if [ "$sal" = "9" ]; then
-                # continuation: first claim on the allowance, but no bypass —
-                # degrade to a pointer line that preserves the key (ADR-0052)
-                # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
-                entry="continuation over budget — \`bd recall ${key}\`
-"
-                section="${section}${entry}"
-                used=$((used + $(printf '%s' "$entry" | wc -c)))
-            fi
-            skipped=$((skipped + 1)); continue
+# bsp_memory_text <budget> <advise>: the memories, in <budget> bytes or less, from what
+# bsp_read_memories gave (bsp_listing). hooks/memory-text.awk writes the text, and holds the
+# filter for credentials: without it, no memory is shown. It prints nothing in a space that
+# is too small for it, and one line then says how to search.
+bsp_memory_text() {
+    local text="" count
+    if [ "$bsp_read_failed" = 1 ]; then
+        text=$bsp_unread_line
+    elif [ "$bsp_bd_probe_ok" = 1 ]; then
+        if ! text=$({ printf '%s\n' "$bsp_listing" \
+                | LC_ALL=C awk -v budget="$1" -v advise="$2" -f "${SCRIPT_DIR}/memory-text.awk"; } 2>/dev/null); then
+            text=$bsp_unread_line
+        elif [ -z "$text" ]; then
+            count=$(printf '%s\n' "$bsp_listing" \
+                | LC_ALL=C awk '/^[ \t]*"([^"\\]|\\.)*": *"/ { n++ } END { print n + 0 }' 2>/dev/null) || count=0
+            if [ "$count" -gt 0 ]; then text="$count memories are saved. Search: bd memories <word>"; fi
         fi
-        section="${section}${entry}"
-        used=$((used + len)); injected=$((injected + 1))
-    done < <(printf '%s\n' "$selected" | sort -t$'\t' -k1,1nr)
-
-    printf '## Persistent Memories (core)\n\n%s' "$section"
-    [ "$skipped" -gt 0 ] && printf 'full digest: run the getting-up-to-speed skill\n'
-    # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
-    printf 'core memories: %s of %s injected (salience>=4 + latest continuation, %s-byte budget) — search the rest: `bd memories <keyword>` · fetch: `bd recall <key>`\n' \
-        "$injected" "$total_count" "$ceiling"
-    bsp_backlog_lines "$total_count"
+    fi
+    if [ "$(bsp_bytes "$text")" -le "$1" ]; then printf '%s' "$text"; fi
 }
+bsp_unread_line='The memories could not be read. Try: bd memories'
 
 # Static bd workflow pointer (onboard-style; ~250 tok)
 bsp_bd_pointer() {
@@ -320,9 +264,18 @@ fi
 
 # --- flag parsing (before any output) ---
 BSP_EMIT_PLAIN=0
+BSP_MEMORIES=0
 for arg in "$@"; do
-    [ "$arg" = "--emit-plain" ] && BSP_EMIT_PLAIN=1
+    case "$arg" in
+        --emit-plain) BSP_EMIT_PLAIN=1 ;;
+        --memories) BSP_MEMORIES=1 ;;
+    esac
 done
+# This start gives nothing.
+bsp_nothing() {
+    if [ "$BSP_EMIT_PLAIN" != 1 ]; then printf '{}\n'; fi
+    exit 0
+}
 
 # --- event-scoped dedup (same event, multiple registrations; jb3u) ---
 # Read hook stdin JSON if present. Bounded on both axes — 2s per read, 64KB total —
@@ -337,6 +290,7 @@ if [ ! -t 0 ]; then
     done
     bsp_stdin="${bsp_stdin}${bsp_line}"   # capture final unterminated line (read rc=1 leaves partial content)
 fi
+if [ "$BSP_MEMORIES" = 1 ] && ! bsp_two_texts; then bsp_nothing; fi
 # A failed pipeline (sed, tr or cut missing) cannot tell events apart, so it
 # skips the dedup marker (inject): dedup may duplicate an injection, never
 # suppress one. A pipeline that ran but found no id still dedups (below).
@@ -354,6 +308,8 @@ bsp_src=$(printf '%s' "$bsp_stdin" | sed -n 's/.*"source"[[:space:]]*:[[:space:]
 bsp_uid=$(id -u 2>/dev/null) || bsp_uid="${EUID:-}"
 bsp_marker_dir="${XDG_RUNTIME_DIR:-/tmp}/beads-superpowers-${bsp_uid}"
 bsp_marker="$bsp_marker_dir/m-${bsp_sid}-${bsp_src}"
+# Each of the two texts has a guard of its own.
+if [ "$BSP_MEMORIES" = 1 ]; then bsp_marker="${bsp_marker}-memories"; fi
 bsp_suppress=0
 # The marker dir is used only when it is a real directory we own: another local
 # user can pre-create it as a symlink (chmod and the marker would follow it) or
@@ -382,21 +338,93 @@ if [ "$bsp_marker_ok" = "1" ]; then
         touch "$bsp_marker" 2>/dev/null || true   # stale marker — refresh, inject
     fi
 fi
-if [ "$bsp_suppress" = "1" ]; then
-    if [ "$BSP_EMIT_PLAIN" = "1" ]; then exit 0; fi
-    printf '{}\n'; exit 0
-fi
+if [ "$bsp_suppress" = "1" ]; then bsp_nothing; fi
 
-# --- single bd probe (after the dedup exit: a suppressed run makes no bd call) ---
-# Its stderr is only matched against the refusal signature, never emitted.
+# --- the one read of the memories (after the dedup exit: a suppressed run makes no bd call) ---
+# A project without beads is no failure: nothing is said about it.
 bsp_bd_probe_ok=0
 bsp_schema_refusal=0
+bsp_read_failed=0
+bsp_listing=""
 if command -v bd >/dev/null 2>&1; then
-    if bsp_probe_err=$(bd memories --json 2>&1 >/dev/null); then
+    if bsp_listing=$(bsp_read_memories); then
         bsp_bd_probe_ok=1
-    elif bsp_is_schema_refusal "$bsp_probe_err"; then
+    elif bsp_is_schema_refusal "$bsp_listing"; then
         bsp_schema_refusal=1
+    elif [[ "$bsp_listing" != *"no beads database found"* ]]; then
+        bsp_read_failed=1
     fi
+fi
+
+# Escape string for JSON embedding using bash parameter substitution. By bytes: with letters,
+# bash 3.2 of macOS takes 0.7 seconds for a text of 200 lines. Call it in $(...), which
+# keeps the locale inside.
+escape_for_json() {
+    local LC_ALL=C s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
+    s="${s//$'\t'/\\t}"
+    printf '%s' "$s"
+}
+
+# Output context injection.
+# --emit-plain: raw text, no JSON envelope (consumed by the OpenCode and Hermes plugins).
+# Cursor hooks expect additional_context (snake_case).
+# Claude Code hooks expect hookSpecificOutput.additionalContext (nested).
+# CLAUDE_PROJECT_DIR covers settings.json-registered hooks (Claude Code sets it
+# on every hook invocation; plugin-channel invocations also get CLAUDE_PLUGIN_ROOT).
+# Muse sets MUSE_PLUGIN_ROOT, and reads the nested form too.
+# Copilot CLI (v1.0.11+) and others expect additionalContext (top-level, SDK standard).
+#
+# emit_json pipes its argument through `cat` when cat is on PATH, to absorb
+# EPIPE on Windows. On Windows + Git Bash, the harness can close the hook's
+# stdout before printf finishes, and Git Bash's printf reports that EPIPE as
+# "printf: write error: Permission denied", which `set -euo pipefail` lets
+# escape as a startup diagnostic every session. Letting cat receive the EPIPE
+# keeps it out of the hook's error path (#1612). When PATH is broken and cat
+# can't be found (#2310), it falls back to printf alone so context still
+# gets injected. It takes one finished JSON string, written verbatim.
+emit_json() {
+  if command -v cat >/dev/null 2>&1; then
+    printf '%s' "$1" | cat
+  else
+    printf '%s' "$1"
+  fi
+}
+
+# bsp_emit <text> <line for the person, or empty>: only the nested form can carry the line,
+# and bsp_person_shown says whether it did.
+bsp_person_shown=0
+bsp_emit() {
+  local json msg hso
+  if [ "$BSP_EMIT_PLAIN" = "1" ]; then
+    printf '%s\n' "$1"
+  elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
+    printf -v json '{\n  "additional_context": "%s"\n}\n' "$(escape_for_json "$1")"
+    emit_json "$json"
+  elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ] || [ -n "${MUSE_PLUGIN_ROOT:-}" ]; } && [ -z "${COPILOT_CLI:-}" ]; then
+    printf -v json '{\n'
+    if [ -n "$2" ]; then
+      printf -v msg '  "systemMessage": "%s",\n' "$(escape_for_json "$2")"
+      json="${json}${msg}"
+      bsp_person_shown=1
+    fi
+    printf -v hso '  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$(escape_for_json "$1")"
+    emit_json "${json}${hso}"
+  else
+    printf -v json '{\n  "additionalContext": "%s"\n}\n' "$(escape_for_json "$1")"
+    emit_json "$json"
+  fi
+}
+
+# --- the second text: the memories, and nothing else ---
+if [ "$BSP_MEMORIES" = 1 ]; then
+    bsp_memories=$(bsp_memory_text "$BSP_MEMORY_BUDGET" 1) || bsp_memories=""
+    if [ -z "$bsp_memories" ]; then bsp_nothing; fi
+    bsp_emit "$bsp_memories" ""
+    exit 0
 fi
 
 # --- bd prime safety net: lean override where the composer owns injection ---
@@ -507,17 +535,6 @@ else
   using_superpowers_content="beads-superpowers: using-superpowers skill unreadable"
 fi
 
-# Escape string for JSON embedding using bash parameter substitution.
-escape_for_json() {
-    local s="$1"
-    s="${s//\\/\\\\}"
-    s="${s//\"/\\\"}"
-    s="${s//$'\n'/\\n}"
-    s="${s//$'\r'/\\r}"
-    s="${s//$'\t'/\\t}"
-    printf '%s' "$s"
-}
-
 # Build combined session context: skills + beads workflow.
 # RAW strings only (real newlines) — escape_for_json is applied exactly once,
 # at the output boundary below, per dialect.
@@ -530,21 +547,21 @@ ${using_superpowers_content}
 ${warning_message_raw}
 </EXTREMELY_IMPORTANT>"
 
-# Compose beads section AFTER measuring the bootstrap side — the beads side gets
-# exactly the remainder of the total envelope budget (ADR-0052). min() lives HERE,
-# in the caller; bsp_compose_memories keeps its plain <ceiling> signature.
+# The memories go last, into what the rest of the first text leaves (ADR-0052), for an agent
+# that takes one text. Whatever fails in here, the first skill must arrive whole.
 beads_context=""
 if [ "$bsp_schema_refusal" = 1 ]; then
     beads_context="$bsp_refusal_notice"
-elif [ "$bsp_bd_probe_ok" = 1 ]; then
-    bsp_pointer="$(bsp_bd_pointer)"
-    bsp_allowance=$(( BSP_ENVELOPE_BUDGET - $(printf '%s' "$session_context_raw" | wc -c) \
-                      - $(printf '%s' "$bsp_pointer" | wc -c) - BSP_WRAP_OVERHEAD ))
-    [ "$bsp_allowance" -lt 0 ] && bsp_allowance=0
-    bsp_mem_ceiling=$(( bsp_allowance < BSP_MEM_CEILING ? bsp_allowance : BSP_MEM_CEILING ))
-    beads_context="${bsp_pointer}
-
-$(bsp_compose_memories "$bsp_mem_ceiling")"
+else
+    if [ "$bsp_bd_probe_ok" = 1 ]; then beads_context="$(bsp_bd_pointer)"; fi
+    bsp_memories=""
+    if [ "$BSP_EMIT_PLAIN" = 1 ]; then
+        bsp_memories=$(bsp_memory_text "$BSP_MEMORY_BUDGET" 1) || bsp_memories=""
+    elif ! bsp_two_texts; then
+        bsp_left=$(( BSP_ENVELOPE_BUDGET - $(bsp_bytes "${session_context_raw}${beads_context}") - BSP_WRAP_OVERHEAD ))
+        bsp_memories=$(bsp_memory_text "$bsp_left" 0) || bsp_memories=""
+    fi
+    if [ -n "$bsp_memories" ]; then beads_context="${beads_context:+$beads_context$'\n\n'}${bsp_memories}"; fi
 fi
 
 # Append beads context if available
@@ -560,57 +577,13 @@ elif [ "$bsp_homebd" = 1 ]; then
 ${bsp_homebd_note}"
 fi
 
-# Output context injection.
-# --emit-plain: raw text, no JSON envelope (consumed by the OpenCode and Hermes plugins).
-# Cursor hooks expect additional_context (snake_case).
-# Claude Code hooks expect hookSpecificOutput.additionalContext (nested).
-# CLAUDE_PROJECT_DIR covers settings.json-registered hooks (Claude Code sets it
-# on every hook invocation; plugin-channel invocations also get CLAUDE_PLUGIN_ROOT).
-# Muse sets MUSE_PLUGIN_ROOT, and reads the nested form too.
-# Copilot CLI (v1.0.11+) and others expect additionalContext (top-level, SDK standard).
-#
-# emit_json pipes its argument through `cat` when cat is on PATH, to absorb
-# EPIPE on Windows. On Windows + Git Bash, the harness can close the hook's
-# stdout before printf finishes, and Git Bash's printf reports that EPIPE as
-# "printf: write error: Permission denied", which `set -euo pipefail` lets
-# escape as a startup diagnostic every session. Letting cat receive the EPIPE
-# keeps it out of the hook's error path (#1612). When PATH is broken and cat
-# can't be found (#2310), it falls back to printf alone so context still
-# gets injected. It takes one finished JSON string, written verbatim.
-emit_json() {
-  if command -v cat >/dev/null 2>&1; then
-    printf '%s' "$1" | cat
-  else
-    printf '%s' "$1"
-  fi
-}
-
-bsp_person_shown=0
-if [ "$BSP_EMIT_PLAIN" = "1" ]; then
-  printf '%s\n' "$session_context_raw"
-elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
-  printf -v bsp_json '{\n  "additional_context": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
-  emit_json "$bsp_json"
-elif { [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ] || [ -n "${MUSE_PLUGIN_ROOT:-}" ]; } && [ -z "${COPILOT_CLI:-}" ]; then
-  printf -v bsp_json '{\n'
-  bsp_sysmsg=""
-  [ "$bsp_schema_refusal" = 1 ] && bsp_sysmsg="$bsp_refusal_person"
-  if [ "$bd_own_hook" = "claude" ]; then
-    bsp_dup="notice: bd's own SessionStart hook (bd prime) is also registered, so beads context is injected twice. To keep only the plugin's curated context, run: bd setup claude --remove (add --global if it is in ~/.claude)"
-    if [ -n "$bsp_sysmsg" ]; then bsp_sysmsg="${bsp_sysmsg}"$'\n'"${bsp_dup}"; else bsp_sysmsg="$bsp_dup"; fi
-  fi
-  if [ -n "$bsp_sysmsg" ]; then
-    printf -v bsp_msg '  "systemMessage": "%s",\n' "$(escape_for_json "$bsp_sysmsg")"
-    bsp_json="${bsp_json}${bsp_msg}"
-    bsp_person_shown=1
-  fi
-  printf -v bsp_hso '  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$(escape_for_json "$session_context_raw")"
-  bsp_json="${bsp_json}${bsp_hso}"
-  emit_json "$bsp_json"
-else
-  printf -v bsp_json '{\n  "additionalContext": "%s"\n}\n' "$(escape_for_json "$session_context_raw")"
-  emit_json "$bsp_json"
+bsp_sysmsg=""
+[ "$bsp_schema_refusal" = 1 ] && bsp_sysmsg="$bsp_refusal_person"
+if [ "$bd_own_hook" = "claude" ]; then
+  bsp_dup="notice: bd's own SessionStart hook (bd prime) is also registered, so beads context is injected twice. To keep only the plugin's curated context, run: bd setup claude --remove (add --global if it is in ~/.claude)"
+  if [ -n "$bsp_sysmsg" ]; then bsp_sysmsg="${bsp_sysmsg}"$'\n'"${bsp_dup}"; else bsp_sysmsg="$bsp_dup"; fi
 fi
+bsp_emit "$session_context_raw" "$bsp_sysmsg"
 
 # schema-refusal person line: Claude carries it in systemMessage; others on stderr
 if [ "$bsp_schema_refusal" = 1 ] && [ "$bsp_person_shown" != 1 ]; then

@@ -15,7 +15,7 @@
 # exec (<proj>/node_modules/.bin) and direnv PATH_add put on PATH.
 #
 # Each row puts its entry first on PATH, then an outside bin and /usr/bin:/bin.
-# Every directory holds a bash, a bd and a sed that leave a marker and then
+# Every directory holds a bash, a bd, a sed and an awk that leave a marker and then
 # behave like the real tool. Expectations: drop (the entry's tools never run,
 # the outside bin's do), all (no entry survives: neither runs) and keep (the
 # entry's tools run).
@@ -26,6 +26,7 @@ TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
 bash_bin="$(command -v bash)"
 real_sed="$(command -v sed)"
+real_awk="$(command -v awk)"
 py_bin="$(command -v python3 || true)"
 node_bin="$(command -v node || true)"
 # busybox ash and mksh, when present, run the launcher the way /bin/dash does.
@@ -48,13 +49,14 @@ report() { # name | ok(0/1) | detail
 
 MK="$TMP/markers"
 mkdir -p "$MK"
-# plant <dir> <marker prefix>: a bash, bd and sed that mark, then act real.
+# plant <dir> <marker prefix>: a bash, bd, sed and awk that mark, then act real.
 plant() {
   mkdir -p "$1"
   printf '#!/bin/sh\n: > "%s/%s-bash"\nexec "%s" "$@"\n' "$MK" "$2" "$bash_bin" >"$1/bash"
-  printf '#!/bin/sh\n: > "%s/%s-bd"\necho "Memories (1):"\n' "$MK" "$2" >"$1/bd"
+  printf '#!/bin/sh\n: > "%s/%s-bd"\nif [ "$2" = --json ]; then echo "  \\"lesson-planted\\": \\"x\\","; fi\n' "$MK" "$2" >"$1/bd"
   printf '#!/bin/sh\n: > "%s/%s-sed"\nexec "%s" "$@"\n' "$MK" "$2" "$real_sed" >"$1/sed"
-  chmod +x "$1/bash" "$1/bd" "$1/sed"
+  printf '#!/bin/sh\n: > "%s/%s-awk"\nexec "%s" "$@"\n' "$MK" "$2" "$real_awk" >"$1/awk"
+  chmod +x "$1/bash" "$1/bd" "$1/sed" "$1/awk"
 }
 markers() { # prints the markers left, sorted, and clears them
   local m s=""
@@ -242,6 +244,10 @@ while IFS='|' read -r name dir pw e exp x; do
     seen="$seen$b "
     row_run "$dir" "$pw" "$e" "$x" CLAUDE_PLUGIN_ROOT="$ROOT" "$b" "$ROOT/hooks/session-start"
     verdict "session-start [$name] ($b)" "$(want "$exp" bd sed)" "$(has 'Production-Grade Doctrine')"
+    # The memories, as a second text: awk writes them, and is looked up as bd is.
+    row_run "$dir" "$pw" "$e" "$x" CLAUDE_PLUGIN_ROOT="$ROOT" "$b" "$ROOT/hooks/session-start" --memories
+    if [ "$exp" = all ]; then inj=$(has '{}'); else inj=$(has 'lesson-planted'); fi
+    verdict "session-start --memories [$name] ($b)" "$(want "$exp" awk bd sed)" "$inj"
   done
   # The harness shape: the registered launcher, run by sh -c. With every
   # entry dropped, no bash passes and the launcher exits silently.

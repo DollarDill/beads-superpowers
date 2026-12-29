@@ -33,49 +33,44 @@ cat > "$TMP/bin/bd" <<'FAKE'
 #!/usr/bin/env bash
 case "$1" in
   memories) cat "$BSP_FIXTURES/memories.json" ;;
-  recall)   printf 'RECALLED BODY %s\n' "$2" ;;
   config)   printf '' ;;
   *) exit 0 ;;
 esac
 FAKE
 chmod +x "$TMP/bin/bd"
-cat > "$TMP/fixtures/memories.json" <<'FIX'
-{
-  "key-a": "@type=semantic:lesson @created=2026-07-01 @salience=5 preview body"
-}
-FIX
 # Isolated HOME: keeps the dev machine's real ~/.claude settings (which may register
 # bd's own `bd prime` hook) out of the run (see test-composer-assembly.sh).
 export PATH="$TMP/bin:$PATH" BSP_FIXTURES="$TMP/fixtures" HOME="$TMP/home"
 export XDG_RUNTIME_DIR="$TMP/run"   # marker isolation + distinct events per invocation (see test-composer-assembly.sh)
 
-# overflow fixture: 20 salience-5 memories with ~1KB bodies — proves CLAMPING
+# overflow fixture: 200 memories with ~1KB bodies: proves CLAMPING
 # to the total envelope budget (ADR-0052), not just observing a small fixture
+big=$(printf 'B%.0s' {1..1024})
 {
   echo '{'
-  for i in $(seq 1 20); do
-    printf '  "of-%02d": "@type=semantic:lesson @created=2026-07-12 @salience=5 body %02d",\n' "$i" "$i"
-  done
+  for i in $(seq 1 200); do printf '  "of-%03d": "%s",\n' "$i" "$big"; done
   echo '  "of-tail": "plain tail"'
   echo '}'
 } > "$TMP/fixtures/memories.json"
-big=$(printf 'B%.0s' {1..1024})
-cat > "$TMP/bin/bd" <<FAKE
-#!/usr/bin/env bash
-case "\$1" in
-  memories) cat "\$BSP_FIXTURES/memories.json" ;;
-  recall)   printf '%s\n' "$big" ;;
-  config)   printf '' ;;
-  *) exit 0 ;;
-esac
-FAKE
-chmod +x "$TMP/bin/bd"
 # single sourced read: constants + pointer size from the hook's own definitions
 # shellcheck disable=SC1090
 read -r BUDGET WRAP PTR < <(BSP_SOURCED=1 . "$HOOK"; printf '%s %s %s\n' "$BSP_ENVELOPE_BUDGET" "$BSP_WRAP_OVERHEAD" "$(bsp_bd_pointer | wc -c)")
 [ -n "${BUDGET:-}" ] || { echo "FAIL: BSP_ENVELOPE_BUDGET not defined pre-seam"; fail=1; }
-sz=$(printf '{"session_id":"budget-a","source":"startup"}' | bash "$HOOK" --emit-plain | wc -c)
+# ctx <env> <flag...>: the text that an agent gets, without its JSON
+ctx() {
+  local e="$1"; shift
+  printf '{"session_id":"budget-%s","source":"startup"}' "${e%%=*}" | env "$e" bash "$HOOK" "$@" \
+    | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.stdout.write(d.get("additional_context") or d["hookSpecificOutput"]["additionalContext"])'
+}
+sz=$(ctx CURSOR_PLUGIN_ROOT=x | wc -c)
 [ "$sz" -le "${BUDGET:-0}" ] || { echo "FAIL: composed output ${sz}B > envelope budget ${BUDGET:-unset}B under overflow fixture"; fail=1; }
+for flag in "" --memories; do
+  # shellcheck disable=SC2086 # no flag is no argument
+  two=$(ctx CLAUDE_PLUGIN_ROOT=x $flag | wc -c)
+  [ "$two" -gt 1000 ] && [ "$two" -le "${BUDGET:-0}" ] || { echo "FAIL: Claude Code ${flag:-first text}: ${two}B, budget ${BUDGET:-unset}B"; fail=1; }
+done
+plain=$(printf '{"session_id":"budget-p","source":"startup"}' | bash "$HOOK" --emit-plain | wc -c)
+[ "$plain" -le 19000 ] || { echo "FAIL: the one text of OpenCode and Hermes is ${plain}B > 19000B"; fail=1; }
 # floor deadlock guard: worst-case bootstrap (SKILL.md at its CEILING) must
 # still leave room for the beads wrapper + pointer (stress-test B5 arithmetic)
 [ $((BUDGET - CEILING - WRAP - PTR)) -ge 0 ] || { echo "FAIL: floor deadlock — budget cannot fit max bootstrap + pointer"; fail=1; }

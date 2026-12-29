@@ -113,6 +113,12 @@ case "$msg" in *"$PERSON"*) ;; *) fail "claude: person line missing from systemM
 [ -e "$WS/.beads/PRIME.md" ] && fail "claude: PRIME.md written on a schema refusal"
 grep -q 'prime.max-memories' "$BSP_SETLOG" && fail "claude: cap set on a schema refusal"
 
+# 1b. the notice is in the first text only: the memories say nothing, on either stream
+for form in json text; do
+  run_case "memories-$form" "$form" "$PB" CLAUDE_PLUGIN_ROOT=x bash "$HOOK" --memories
+  [ "$OUT$ERR" = "{}" ] || fail "memories, $form form: not an empty object: $OUT$ERR"
+done
+
 # 2. emit-plain + Cursor carry the notice; person line on stderr
 run_case plain json "$PB" bash "$HOOK" --emit-plain
 case "$OUT" in *"$NOTICE"*) ;; *) fail "plain: notice missing" ;; esac
