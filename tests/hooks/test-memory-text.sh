@@ -146,10 +146,12 @@ def credential_cases():
 # The older filter is the Python in orient.sh. It runs here as it is.
 src = (root / "skills/getting-up-to-speed/scripts/orient.sh").read_text("utf-8")
 ns = {"re": re, "unicodedata": unicodedata}; exec(src[src.index("_MASK="):src.index("_WITHHELD=")], ns); older = ns["_cred"]
+def older_hides(t):  # It tests the shape of a token on the text as it is too, and on that without backticks and em dashes.
+    return older(t) or ns["_SECRET"].search(t) or ns["_SECRET"].search(t.replace("`", "").replace("\u2014", "-"))
 
 def compare(texts, at_least):
     # Our filter must show no text that the older one hides. In parts, as it reads only so much in one run.
-    texts = list(dict.fromkeys(texts)); hidden = [t for t in texts if older(t)]; miss = []
+    texts = list(dict.fromkeys(texts)); hidden = [t for t in texts if older_hides(t)]; miss = []
     for i in range(0, len(hidden), 5000):
         part = hidden[i:i + 5000]
         miss += [part[int(k[7:])] for k in full(run({"lesson-%d" % j: t for j, t in enumerate(part)}, 10**8))]
@@ -199,6 +201,19 @@ def never_shows_it_beside_any_folding_character():
             for a, b in (("", ""), ("9", ""), ("", "9")): texts += [s[:i] + a + c + b + s[i:] for c in chars]
     compare(texts, 50000)
 
+def never_shows_a_token_after_any_character():
+    # A character that folds to a letter or a digit must not hide where a token starts.
+    folds = characters(); chars = [c for some in folds.values() for c in some]; one_each = [some[0] for some in folds.values()]
+    key = "sk-abcdefghij-klmnopqrst-uvw"
+    tokens = [key, "sk-" + "a" * 20, "sk-proj-" + "a" * 20, "sk_live_" + "a" * 10, "rk_test_" + "a" * 10, "xoxb-" + "a" * 10, "hooks.slack.com/services/x", "gho_" + "a" * 20, "github_pat_" + "a" * 20,
+              "glpat-" + "a" * 10, "AIza" + "a" * 30, "npm_" + "a" * 30, "AKIA" + "A" * 16, "-----BEGIN PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----x-----END RSA PRIVATE KEY-----"]
+    texts = [before + t for t in tokens for c in one_each[::9] + ["\u2460", "\u00aa", "\u00bd", "\u2122", "a", "Z", "9"] for before in (c, c + "`")]
+    texts += [before + key for c in chars for before in (c, c + "`")]
+    texts += [c + t for c in "\u2460X" for t in ("s`" + key[1:], "`" + key.replace("-", "\u2014"), key.replace("-", "`-`"))]
+    compare(texts, 5000)
+    fixed = ["\u2460" + key, "X`" + key, "Xsk-" + "a" * 19 + "I\u0307"]
+    eq(listed(run({"lesson-%d" % i: t for i, t in enumerate(fixed)}), ASK), ["lesson-0", "lesson-1", "lesson-2"])
+
 def a_fold_that_removes_a_match():
     texts = ["mysql %s-px7q", "curl %s-u bob x7q", "redis-cli %s-a x7q", "mysql 9%s-px7q", "a%s-\u0131pass x7q"]
     texts = [t % c for t in texts for c in "\u2010\u2011\u2012\u2013\u2015\u2212\ufe32\ufe0f"]
@@ -218,7 +233,8 @@ def hides_more_than_the_older_filter():
 
 def a_secret_deep_in_a_text():
     # The filter reads a long text in parts. A match may lie across the end of a part.
-    texts = [w * n + s for w, at in (("a ", 3), ("words ", 7)) for s in ("the pw x7q", "sk-" + "a-" * 6 + "b" * 20 + " x7q", "--" + "a" * 32 + "pass x7q", "pass" + "a" * 16 + '\\"*] = x7q', "pass`" + " " * 300 + "= x7q", "pa" + "`" * 700 + "ss: x7q", "u:" + "y" * 900 + "x7q@h") for n in range(1, 420, at)]
+    texts = [w * n + s for w, at in (("a ", 3), ("words ", 7)) for s in ("the pw x7q", "sk-" + "a-" * 6 + "b" * 20 + " x7q", "--" + "a" * 32 + "pass x7q", "pass" + "a" * 16 + '\\"*] = x7q', "pass`" + " " * 300 + "= x7q", "pa" + "`" * 700 + "ss: x7q", "u:" + "y" * 900 + "x7q@h",
+             "9\u2460sk-abcdefghij-klmnopqrst-uvw x7q", "Xsk-" + ("a" * 19 + "-") * 6 + "a" * 19 + "I\u0307 x7q") for n in range(1, 420, at)]
     out = run({"lesson-%d" % i: t for i, t in enumerate(texts)}, 10**7)
     lacks(out, "x7q"); eq(len(listed(out, ASK)), len(texts))
     ordinary = ["a" * n + " task-brief, spwn, risk-map, xcred-x and more" for n in range(560, 640)] + ["b " * n + "task-brief" for n in range(180, 320)]

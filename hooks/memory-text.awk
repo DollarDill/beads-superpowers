@@ -8,8 +8,8 @@
 #
 # A memory can come from a stranger, and can hold a credential. So:
 # - A text that may hold a credential is shown by name only, and a name that may hold one
-#   is not shown. risky() hides too much rather than too little. It must hide all that
-#   _cred hides in skills/getting-up-to-speed/scripts/orient.sh: change the two together.
+#   is not shown. risky() hides too much rather than too little. It must hide all that _cred
+#   and _SECRET find in skills/getting-up-to-speed/scripts/orient.sh: change them together.
 # - Only a plain name is shown, as an agent types names into a terminal.
 # - Each "<" of a text is replaced, so that no text can close our tags or open its own.
 # - Each line of a text stands after "> ", so that none can pose as a heading or as our words.
@@ -212,10 +212,16 @@ function closing(    head, tail, gone, k, best, part, space) {
 # digits, so the patterns read copies made plain. Two copies, as a replacement can remove a
 # match as well as make one: "-p" is a flag after a space, and is none after a hyphen.
 # The first copy changes only what _cred changes, so that it matches where _cred does. The
-# second one goes further.
+# second one goes further. Before both, the text as it is: a circled 1 before "sk-" is no
+# letter or digit there, so a token starts after it, and none starts after a plain 1.
 function risky(t,    x, y) {
     x = t
     if (x ~ /[\001-\010\013-\037\177]/) return 1
+    if (starts_key(x)) return 1
+    gsub(/`/, "", x)
+    gsub(/\342\200\224/, "-", x)
+    if (starts_key(x)) return 1
+    x = t
     gsub(/I\314\207/, "\304\260", x)  # as NFKC does, before a backtick goes
     gsub(/`/, "", x)
     gsub(/[\n\t]/, " ", x)
@@ -224,6 +230,12 @@ function risky(t,    x, y) {
     if (disguised(x) || holds_credential(x)) return 1
     y = plainer(x)
     return y != x && holds_credential(y)
+}
+
+# Of all the tokens, only a key after "sk-" depends on what stands before it. The copies show
+# the others as well as the text itself does. It reads the whole text, so no part can cut one.
+function starts_key(x) {
+    return tolower(x) ~ /(^|[^a-z0-9])sk-/
 }
 
 function holds_credential(x,    s, i) {
