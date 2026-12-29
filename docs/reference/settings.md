@@ -52,8 +52,6 @@ Set these before your agent starts.
 |---|---|---|
 | `VISUAL`, or `EDITOR` | None | The editor that opens a spec or a plan for you |
 | `CLAUDE_PROJECT_DIR` | Set by Claude Code | Where your project is. Set it if [your home folder is a git repository](problems-and-fixes.md#c-tasks-or-memories-are-missing) |
-| `BSP_MEM_NUDGE_AT` | 150 | How many memories you can have before the agent hears that they need a tidy |
-| `BSP_MEM_ESCALATE_AT` | 300 | How many before the agent adds a task to tidy them |
 
 ## Agent settings
 

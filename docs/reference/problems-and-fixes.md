@@ -36,7 +36,10 @@ Find what you see, then do what the last column says.
 | No memories, and bd is inside the project | The plugin never runs a program from your project | Install bd outside it |
 | No first skill, with Muse | The start hook waits for your approval, or you have not trusted the project | [Approve it](../../INSTALL.md#muse), and trust the project |
 | No memories, with OpenCode or Hermes on Windows | They cannot load them there | Ask the agent to load your beads context |
-| "none curated yet", or "run the memory-curator sweep" | You have many memories, and none is marked as important | Say "clean up memories" |
+| "The memories could not be read" | bd is installed, and gave an error | [Ask bd yourself](#see-why-bd-cannot-read-your-memories) to see the error |
+| Fewer memories than you expect, and you added a start hook by hand | Your hook puts the memories after the first skill, where there is less room | Remove your own hook. The plugin has its own |
+| A memory comes by name, with "May hold a credential" | Its text has a word such as "token" or "password" | Nothing, if it holds no secret. The agent asks you before it reads it |
+| No memories after an update, with Muse | Muse turns the start hooks off when an update changes them | [Approve them again](../../INSTALL.md#update) |
 | A task that is ready does not show | Its "blocked" mark is out of date | [Work it out again](#work-out-which-tasks-are-blocked) |
 | A new file, `.beads/PRIME.md` | The plugin keeps bd's own text short | Nothing. You can [switch it off](settings.md#project-settings) |
 
@@ -82,6 +85,14 @@ On Cursor, open `.cursor/hooks.json`, in your project or your home folder. Delet
 
 ```bash
 bd init --skip-agents
+```
+
+### See why bd cannot read your memories
+
+In your project:
+
+```bash
+bd memories
 ```
 
 ### Work out which tasks are blocked

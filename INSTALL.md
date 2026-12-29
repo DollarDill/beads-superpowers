@@ -124,7 +124,7 @@ muse plugins install ./beads-superpowers
 muse plugins approve beads-superpowers
 ```
 
-Keep the folder, as updates come from it. The last command lets the start hook run. Muse uses plugins only in a project that you trust.
+Keep the folder, as updates come from it. The last command lets the start hooks run. Muse uses plugins only in a project that you trust.
 
 ### Pi
 
@@ -203,7 +203,10 @@ Muse:
 ```bash
 git -C beads-superpowers pull
 muse plugins update beads-superpowers
+muse plugins approve beads-superpowers
 ```
+
+Muse turns a start hook off when an update changes it. The last command turns it on again. Without it, a session starts with no first skill and no memories.
 
 Qwen Code:
 

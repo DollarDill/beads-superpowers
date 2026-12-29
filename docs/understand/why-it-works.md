@@ -34,7 +34,7 @@ It joins two projects. [Superpowers](https://github.com/obra/superpowers) has th
 |---|---|
 | Written "consider writing a test" | An agent under pressure takes the way out |
 | Let the agents talk to each other | Each one makes choices that the others cannot see |
-| Loaded every memory at the start | The useful ones get lost among the rest |
+| Loaded the full text of every memory at the start | The useful ones get lost among the rest |
 | Written the method as a program | Plain text works on every agent |
 
 ## What is not proven

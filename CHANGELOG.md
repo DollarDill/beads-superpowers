@@ -52,6 +52,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The agent picks the model that reviews each task by the size and risk of the change. The strongest model still reads all of the work at the end.
 - The docs show each command in a code block that you can copy, and no longer in a table.
 - The pictures have fewer marks. Parts have letters only on pages that use them.
+- **Your memories reach the agent by themselves.** A new session gets the name of every memory that fits, and full texts while there is room. You no longer have to tidy them first. [How the memory works](docs/understand/memory.md) has the details.
+- Claude Code, Qwen Code and Muse get the memories as a second text, with much more room. After this update, Muse needs your approval again: [the command](INSTALL.md#update).
+- A session starts much faster when many memories are marked as important. With 200 of them, the start took over 30 seconds on a Mac, and now takes under 2.
+- The start text shows a memory that may hold a password or a key by its name only, and tells the agent to ask you before it reads it.
+
+### Removed
+
+- The settings `BSP_MEM_NUDGE_AT` and `BSP_MEM_ESCALATE_AT`. The agent now offers a tidy when the names of your memories no longer fit.
 
 ## [0.17.0] - 2026-12-27
 

@@ -6,7 +6,7 @@ description: What your agent remembers between sessions, what it loads by itself
 
 # How the memory works
 
-Your agent forgets everything when a session ends. The plugin keeps what matters in a database in your project, and gives the next session a small part of it.
+Your agent forgets everything when a session ends. The plugin keeps what matters in a database in your project, and gives it to the next session.
 
 ![A session saves a lesson to the memories. The next session opens with the few that fit, and looks up the rest. When many pile up, the tidy-up merges and sorts them after you approve, and moves findings, designs and decisions to the notes](../assets/understand/memory.svg)
 
@@ -15,18 +15,22 @@ Your agent forgets everything when a session ends. The plugin keeps what matters
 | What | Example | How the next session gets it |
 |---|---|---|
 | Tasks | "Add the `--json` flag", half done | The agent asks for the list |
-| Memories (B) | "The staging config lives in `config/staging.yaml`" | The most important load by themselves |
+| Memories (B) | "The staging config lives in `config/staging.yaml`" | They load by themselves: in full, or by name |
 | Notes (E) | Why you chose one queue over another | The agent searches for them |
 
 A memory is a rule to follow without being asked. A note is something to read when the subject comes up.
 
 ## What loads by itself
 
-Only a few memories open each session (2). The last handoff comes first, then the memories marked important, until the space is full.
+Your memories open each session (2). There is nothing to set up or to tidy first.
 
-That is on purpose. This project had 202 memories on 2026-12-27, about 156,000 characters. A session opened with two of them.
+- The last handoff comes first.
+- Then comes the name of each memory, as many as fit.
+- While there is room, a memory comes in full. In a new project, that is usually all of them.
 
-`getting-up-to-speed` shows the agent one line for each of the others that matter. Some agents load no memories at the start: see [the list](../architecture/session-start.md#how-each-agent-gets-its-text).
+The agent reads the full text of a memory when its name fits the task. So the name matters: `staging-config-lives-in-config-folder` says more than `note-3`.
+
+Cursor and GitHub Copilot CLI have less room, so they show fewer. Some agents load no memories at the start: see [the list](../architecture/session-start.md#how-each-agent-gets-its-text).
 
 ## How a lesson gets in
 
@@ -36,7 +40,7 @@ That is on purpose. This project had 202 memories on 2026-12-27, about 156,000 c
 
 ## How it stays small
 
-After a session with several new memories, the agent offers a tidy-up (D). It merges repeats, marks what is important, and moves findings and decisions to the notes. It shows you each change first, and waits for your yes.
+After a session with several new memories, or when their names no longer all fit, the agent offers a tidy-up (D). It merges repeats, and moves findings and decisions to the notes. It shows you each change first, and waits for your yes.
 
 ## An example
 
@@ -56,10 +60,11 @@ To search the titles of your notes: `bd search "queue" --status all`.
 ## Good to know
 
 - **Never store a password or a key.** `bd forget` removes a memory from the list, and its history still holds it.
+- A memory that may hold a password or a key opens a session by name only. The agent must ask you before it reads it.
 - Everything stays on your machine until you [share the database](../guides/share-one-database.md).
 - Without bd, the skills still work. Each session then starts with no memory.
 
 ## Where next
 
-- [Settings](../reference/settings.md): when the agent offers a tidy-up
+- [Inside session start](../architecture/session-start.md): how the memories are picked
 - [Memories are missing](../reference/problems-and-fixes.md#c-tasks-or-memories-are-missing)

@@ -24,8 +24,10 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 | `skills/<name>/SKILL.md` | One skill each. Detail that is not always needed goes in `references/` beside it |
 | `evals/<name>/` | Tests that put a real agent in a situation. Test data, never read as part of the skill |
 | `skills/*/*-prompt.md` | The prompts for helper agents. Each lives in the skill that sends it |
-| `hooks/session-start` | The one hook. It opens a session with the first skill and the memories that fit |
-| `hooks/run-hook.cmd` | Starts that hook safely, on Windows too. Its Unix half is `hooks/run-hook-unix.sh` |
+| `hooks/session-start` | The start hook. It opens a session with the first skill. With `--memories`, it gives the memories as a second text |
+| `hooks/memory-text.awk` | Writes the text of the memories, and holds the filter for credentials |
+| `hooks/session-start-memories` | Starts the second text in Muse, which takes no two hooks on one file |
+| `hooks/run-hook.cmd` | Starts a hook safely, on Windows too. Its Unix half is `hooks/run-hook-unix.sh` |
 | `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/` and the other dot folders | One manifest for each agent. `.opencode/`, `.hermes-plugin/` and `.pi/` also hold code |
 | `index.js`, `qwen-extension.json` | The way in for OpenCode 2 and for Qwen Code |
 | `.agents/plugins/marketplace.json` | Codex finds the plugin through this file. It has no version |

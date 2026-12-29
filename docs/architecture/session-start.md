@@ -1,7 +1,7 @@
 ---
 sidebar:
   order: 3
-description: How beads-superpowers opens a session, what it checks before it runs anything, and how to change it safely.
+description: How beads-superpowers opens a session with the first skill and your memories, what it checks first, and how to change it safely.
 ---
 
 # Inside session start
@@ -14,18 +14,44 @@ Session start runs before you type a word, in a project that it cannot trust yet
 |---|---|
 | D2. Safe launcher | Finds a `bash` outside your project. If there is none, it ends in silence |
 | D3a. Path cleaner | Drops each folder inside your project from the list where programs are found |
-| D3b. Repeat guard | Stops a second copy of the text when two hooks start at once |
-| D3c. Database check | Asks bd for your memories. If bd refuses the database, the text says so, and tells the agent not to change it |
-| D3d. Memory picker | Takes the last handoff note first, then memories marked important |
-| D3e. Text builder | Joins the first skill, a short guide to bd and the memories |
+| D3b. Repeat guard | Stops a second copy of a text when the same hook is set up twice |
+| D3c. Database check | Asks bd for your memories. If bd fails, the text says so. If bd refuses the database, the text also tells the agent not to change it |
+| D3d. Memory picker | Takes the last handoff first, then the name of every memory that fits, then full texts while there is room |
+| D3e. Text builder | Puts the first skill and a short guide to bd in one text. The memories get a second text, where the agent takes two |
 
-D2 is [`hooks/run-hook.cmd`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook.cmd), with its macOS and Linux half in [`hooks/run-hook-unix.sh`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook-unix.sh). All of D3 is one file, [`hooks/session-start`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/session-start).
+D2 is [`hooks/run-hook.cmd`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook.cmd), with its macOS and Linux half in [`hooks/run-hook-unix.sh`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/run-hook-unix.sh). D3 is [`hooks/session-start`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/session-start). It runs D3d, which is [`hooks/memory-text.awk`](https://github.com/DollarDill/beads-superpowers/blob/main/hooks/memory-text.awk).
+
+## Two texts, where the agent takes two
+
+The first skill fills most of one text. So Claude Code, Qwen Code and Muse start D3 twice, at the same moment:
+
+- `--memories-follow` gives the first text: the first skill and the guide to bd.
+- `--memories` gives the second text: the memories, and nothing else.
+
+| Agent | Where your memories arrive | Room for them |
+|---|---|---|
+| Claude Code, Qwen Code, Muse | In a second text | 9,000 bytes |
+| OpenCode, Hermes Agent | In the one text, after the first skill | 9,000 bytes |
+| Cursor, GitHub Copilot CLI | In the one text, after the first skill | What the first skill leaves, about 1,500 bytes |
+
+The agent can put the second text before the first one. Each text makes sense by itself.
+
+Not tested: two texts in Cursor and in Copilot, so they get one. Nobody has run the second text on Windows yet.
+
+## What D3d never shows
+
+- **The text of a memory that may hold a credential.** The agent sees its name, and hears that it must ask you before it reads it. This filter hides too much rather than too little, so a memory about a "token" can be hidden too.
+- **A name that may hold a credential,** or that has anything but letters, digits, dots, hyphens and underscores. Such a memory is only counted. An agent types names into a terminal, and a name can be a shell command.
+- **A memory that is out of date.** It starts with `[superseded`, and is only counted.
+
+A project from a stranger can bring its own memories. So each line of a memory is quoted, its tags are made harmless, and the text says that your instructions win. Bad advice in plain words can still arrive.
 
 ## How each agent gets its text
 
 | Agent | What opens the session |
 |---|---|
-| Claude Code, GitHub Copilot CLI, Cursor, Qwen Code, Muse | Its own start hook calls D2 |
+| Claude Code, Qwen Code, Muse | Two start hooks call D2, one for each text |
+| GitHub Copilot CLI, Cursor | One start hook calls D2 |
 | OpenCode, Hermes Agent | A small plugin calls D2, and adds the text to your first message. On Windows it adds a short note instead |
 | Pi, Kimi Code, Gemini CLI | They load the first skill directly, without your memories |
 | Codex, Devin CLI, Antigravity, Grok Build | Nothing runs. The agent finds the skills, then loads your memories itself |
@@ -37,14 +63,17 @@ On Claude Code, it runs again when you resume, clear or compact a session.
 
 ## Why it is built this way
 
-- Claude Code moves a hook's text out of sight above 10,000 characters. So D3 stops at 9,500 bytes, and D3d gets what is left after the first skill.
+- Claude Code moves a hook's text out of sight above 10,000 characters. So each text of a start hook stops at 9,500 bytes.
+- An agent acts on a name. So D3d places names before full texts, and one long memory never pushes out the others.
+- Two hooks at once wait for each other to read the database. So each one reads it once.
 - A project can hold its own `bash` or `bd`. D2 and D3a compare the real folders, so a link or a change of case does not fool them.
 - An agent can start a hook with an empty path. The first skill still loads then, because that part needs no other program.
 
 ## Change it safely
 
-- Run `just hooks` after any change here. For D2, run `just shells` too.
-- A longer first skill leaves less room for memories. `tests/hooks/test-bootstrap-budget.sh` fails first.
+- Run `just hooks` after any change here, then `just agents`. For D2, run `just shells` too.
+- A longer first skill leaves less room for memories in Cursor and Copilot. `tests/hooks/test-bootstrap-budget.sh` fails first.
+- D3d must hide every credential that the script of `getting-up-to-speed` hides. Change both together.
 - The path rule lives in four places: D2, D3, and the OpenCode and Hermes plugins. Change all four together.
 
 Up: [the main parts](containers.md)
