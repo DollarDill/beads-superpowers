@@ -69,7 +69,12 @@ for flag in --memories-follow --memories; do
   [ "$two" -gt 1000 ] && [ "$two" -le "${BUDGET:-0}" ] || { echo "FAIL: Claude Code, $flag: ${two}B, budget ${BUDGET:-unset}B"; fail=1; }
 done
 plain=$(printf '{"session_id":"budget-p","source":"startup"}' | bash "$HOOK" --emit-plain | wc -c)
-[ "$plain" -le 19000 ] || { echo "FAIL: the one text of OpenCode and Hermes is ${plain}B > 19000B"; fail=1; }
+[ "$plain" -le 19000 ] || { echo "FAIL: the one text of OpenCode is ${plain}B > 19000B"; fail=1; }
+# Hermes before v1.1.0 cuts a text over 10,000 characters to its two ends.
+short=$(printf '{"session_id":"budget-h","source":"startup"}' | bash "$HOOK" --emit-plain --short)
+short_size=$(printf '%s\n' "$short" | wc -c)
+[ "$short_size" -gt 1000 ] && [ "$short_size" -le "${BUDGET:-0}" ] || { echo "FAIL: the one text of Hermes is ${short_size}B, budget ${BUDGET:-unset}B"; fail=1; }
+case "$short" in *"- of-000"*|*"- of-001"*) ;; *) echo "FAIL: the one text of Hermes names no memory"; fail=1 ;; esac
 # floor deadlock guard: worst-case bootstrap (SKILL.md at its CEILING) must
 # still leave room for the beads wrapper + pointer (stress-test B5 arithmetic)
 [ $((BUDGET - CEILING - WRAP - PTR)) -ge 0 ] || { echo "FAIL: floor deadlock — budget cannot fit max bootstrap + pointer"; fail=1; }

@@ -42,6 +42,13 @@ else
   bad "expected 1 quoted --emit-plain literal, found $n"
 fi
 
+# Hermes before v1.1.0 cuts a text over 10,000 characters, so the plugin asks for a short one.
+if grep -qF '"session-start", "--emit-plain", "--short"]' "$PLUGIN"; then
+  ok "asks the composer for the short text"
+else
+  bad "does not pass --short to the composer"
+fi
+
 # subprocess is list-form with a timeout, never shell=True.
 if grep -qF 'shell=True' "$PLUGIN"; then
   bad "shell=True present"
@@ -57,7 +64,7 @@ fi
 # No selection policy forked into the plugin. Separate greps, not
 # `grep -E 'a\|b'` -- with -E the backslash-pipe is a LITERAL pipe, not
 # alternation.
-for tok in 'salience' '@type=' 'BSP_MEM_CEILING'; do
+for tok in 'salience' '@type=' 'memory-text'; do
   if grep -qF "$tok" "$PLUGIN"; then
     bad "selection-policy token present: $tok"
   else
@@ -249,6 +256,39 @@ check(fn(is_first_turn=True, platform="subagent") is None,
 check(fn(is_first_turn=True, platform="cli") == out, "the lead agent still gets them, with a platform named")
 shutil.rmtree(tmp)
 
+# --- the real composer and a store of 200 memories: the first skill is whole, and Hermes
+# before v1.1.0, which cuts a text over 10,000 characters, does not cut it ---
+tmp = tempfile.mkdtemp()
+for d in ("bin", "home", "run", "ws"):
+    os.mkdir(os.path.join(tmp, d))
+rows = [f'  "lesson-number-{i:03d}": "{"what we learned. " * 40}",' for i in range(200)]
+with open(os.path.join(tmp, "memories.json"), "w") as f:
+    f.write("\n".join(["{", *rows, '  "schema_version": 1', "}", ""]))
+bd = os.path.join(tmp, "bin", "bd")
+with open(bd, "w") as f:
+    f.write(f'#!/bin/sh\ncase "$1" in memories) cat "{tmp}/memories.json" ;; esac\n')
+os.chmod(bd, 0o755)
+saved_env, saved_cwd = dict(os.environ), os.getcwd()
+for var in ("CLAUDE_PROJECT_DIR", "CURSOR_PROJECT_DIR"):
+    os.environ.pop(var, None)
+os.environ.update(PATH=os.path.join(tmp, "bin") + ":/usr/bin:/bin",
+                  HOME=os.path.join(tmp, "home"), XDG_RUNTIME_DIR=os.path.join(tmp, "run"))
+os.chdir(os.path.join(tmp, "ws"))
+try:
+    ctx = FakeCtx()
+    load(os.path.join(root, ".hermes-plugin")).register(ctx)
+    text = ctx.hooks["pre_llm_call"](is_first_turn=True)["context"]
+finally:
+    os.chdir(saved_cwd)
+    os.environ.clear()
+    os.environ.update(saved_env)
+    shutil.rmtree(tmp)
+with open(os.path.join(root, "skills", "using-superpowers", "SKILL.md"), encoding="utf-8") as f:
+    check(f.read().rstrip("\n") in text, "200 memories leave the first skill whole")
+check(len(text.encode()) <= 9500, f"200 memories: the text is {len(text.encode())} bytes, at most 9500")
+check("lesson-number-000" in text and " of 200." in text, "200 memories: the text names some of them")
+check("Offer your user a tidy" not in text, "200 memories: a small space gives no offer of a tidy")
+
 # --- composer absent -> disclosing fallback, policy-free ---
 tmp, pdir = build_fixture("sibling", with_hooks=False)
 mod = load(pdir)
@@ -258,7 +298,7 @@ text = ctx.hooks["pre_llm_call"](is_first_turn=True)["context"]
 check("session composer unavailable" in text,
       "fallback DISCLOSES the degradation")
 check(BOOT_MARK in text, "fallback carries the injection marker")
-for tok in ("salience", "@type=", "BSP_MEM_CEILING"):
+for tok in ("salience", "@type=", "memory-text"):
     check(tok not in text, f"fallback carries no selection policy: {tok}")
 shutil.rmtree(tmp)
 

@@ -42,6 +42,7 @@ ONE = {  # one hook, with no flag
     "other": {},
 }
 AGENTS = {**TWO, **ONE}
+PLAIN = {"opencode": ("--emit-plain",), "hermes": ("--emit-plain", "--short")}  # their plugins ask for one text
 NEVER_TWO = ("cursor", "copilot")  # nobody tested two texts there
 SKILL_END = (root / "skills/using-superpowers/SKILL.md").read_text().rstrip().splitlines()[-1]
 UNREAD = "The memories could not be read. Try: bd memories"
@@ -65,14 +66,14 @@ class Session:
         for d in ("ws", "home", "run"): (self.dir / d).mkdir(parents=True)
         rows = ["  %s: %s" % (quote(k), quote(v)) for k, v in store.items()]
         (self.dir / "memories.json").write_text("{\n" + ",\n".join(rows + ['  "schema_version": 1']) + "\n}\n")
-        self.plain = agent == "plain"; self.hook = hook; self.id = "s"
+        self.plain = PLAIN.get(agent, ()); self.hook = hook; self.id = "s"
         self.follow = ("--memories-follow",) if agent in TWO else ()
         self.env = {"HOME": self.dir / "home", "XDG_RUNTIME_DIR": self.dir / "run", "BD_DIR": self.dir, "BD_MODE": mode, "LANG": UTF8,
                     "PATH": path or "%s:/usr/bin:/bin" % (tmp / "bin")}
         for k, v in AGENTS.get(agent, {}).items(): self.env[k] = v.format(ws=self.ws)
 
     def start(self, *args, source="startup"):
-        if self.plain: args += ("--emit-plain",)
+        args += self.plain
         p = subprocess.Popen([bash, str(self.hook), *args], cwd=self.ws, env={k: str(v) for k, v in self.env.items()},
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         p.stdin.write(json.dumps({"session_id": self.id, "source": source}).encode()); p.stdin.close()
@@ -103,8 +104,8 @@ def whole(first): has(first, SKILL_END); has(first, "</EXTREMELY_IMPORTANT>")
 def size(s): return len(s.encode())
 
 def once_per_agent():
-    for a in [*AGENTS, "plain"]:
-        s = Session(a); first = s.first(); second = "" if a == "plain" else s.second()
+    for a in [*AGENTS, *PLAIN]:
+        s = Session(a); first = s.first(); second = "" if a in PLAIN else s.second()
         eq((a, (first + second).count("### lesson-probe\n> the probe text\n")), (a, 1))
         eq((a, (first + second).count("lesson-probe")), (a, 1))
         whole(first); lacks(second, "EXTREMELY_IMPORTANT")
@@ -113,9 +114,9 @@ def second_has_the_form_of_the_first():
     for a in TWO: s = Session(a); s.second(); has(s.raw, '"hookSpecificOutput"')
 def second_is_empty_elsewhere():
     for a in NEVER_TWO: s = Session(a); s.second(); eq((a, s.raw, s.err, s.log()), (a, "{}\n", "", []))
-    s = Session("plain"); eq(s.second(), "")
+    for a in PLAIN: s = Session(a); eq((a, s.second()), (a, ""))
 def flag_is_for_two_texts_only():
-    for a in [*NEVER_TWO, "plain"]: s = Session(a); first = s.end(s.start("--memories-follow")); eq((a, first.count("lesson-probe")), (a, 1))
+    for a in [*NEVER_TWO, *PLAIN]: s = Session(a); first = s.end(s.start("--memories-follow")); eq((a, first.count("lesson-probe")), (a, 1))
 def twice_registered():  # by the plugin and by hand, in every order
     for a in TWO:
         for order in itertools.permutations(("first", "second", "by_hand")):
@@ -128,7 +129,7 @@ def twice_registered():  # by the plugin and by hand, in every order
                 eq((a, order, again, out.count("### lesson-probe\n> the probe text\n"), out.count(SKILL_END)), (a, order, again, 1, 1))
                 for f in (s.dir / "run").glob("*/m-*"): os.utime(f, (1, 1))
 def one_read():
-    for a in [*AGENTS, "plain"]:
+    for a in [*AGENTS, *PLAIN]:
         s = Session(a); (s.ws / ".beads").mkdir(); s.first(); log = s.log()
         eq((a, log.count("memories --json"), [c for c in log if c.startswith("recall")]), (a, 1, []))
         if a in TWO:
@@ -142,7 +143,7 @@ def second_skips_the_rest():  # no safety net, no notice
 def read_fails():
     for a in TWO:
         s = Session(a, mode="down"); eq(s.second(), UNREAD); first = s.first(); whole(first); lacks(first, UNREAD)
-    for a in [*ONE, "plain"]:
+    for a in [*ONE, *PLAIN]:
         first = Session(a, mode="down").first(); whole(first); eq(first.count(UNREAD), 1); lacks(first, "### error")
 def noise_beside_a_good_read():
     out = Session("claude", mode="noisy").second(); has(out, "lesson-probe"); lacks(out, "lesson-from-stderr")
@@ -153,10 +154,10 @@ def limited_path(*tools):
 def no_awk():
     p = limited_path(*TOOLS)
     s = Session("claude", path=p); eq(s.second(), UNREAD); eq(s.err, "")
-    for a in ("cursor", "plain"):
+    for a in ("cursor", *PLAIN):
         first = Session(a, path=p).first(); whole(first); has(first, "bd ready"); eq(first.count(UNREAD), 1); lacks(first, "probe")
 def no_other_tool():  # bd alone on the path: the first text is still whole
-    for a in [*AGENTS, "plain"]: first = Session(a, path=limited_path()).first(); whole(first); has(first, "bd ready")
+    for a in [*AGENTS, *PLAIN]: first = Session(a, path=limited_path()).first(); whole(first); has(first, "bd ready")
 def no_program_file():  # an install without the awk file
     hook = plugin(); (hook.parent / "memory-text.awk").unlink()
     eq(Session("claude", hook=hook).second(), UNREAD)
@@ -165,16 +166,16 @@ def old_database():
     for a in TWO:
         s = Session(a, mode="old"); s.second(); eq((s.raw, s.err), ("{}\n", ""))
         has(s.first(), "do NOT run `bd migrate schema`")
-    for a in [*ONE, "plain"]: first = Session(a, mode="old").first(); has(first, "do NOT run `bd migrate schema`"); lacks(first, UNREAD)
+    for a in [*ONE, *PLAIN]: first = Session(a, mode="old").first(); has(first, "do NOT run `bd migrate schema`"); lacks(first, UNREAD)
 def no_beads():
     for how in ({"mode": "none"}, {"path": "/usr/bin:/bin"}):
-        for a in [*AGENTS, "plain"]:
+        for a in [*AGENTS, *PLAIN]:
             s = Session(a, **how); first = s.first(); whole(first); lacks(first, UNREAD); lacks(first, "beads-context")
-            if a != "plain": s.second(); eq((a, s.raw, s.err), (a, "{}\n", ""))
+            if a not in PLAIN: s.second(); eq((a, s.raw, s.err), (a, "{}\n", ""))
 def empty_store():
-    for a in [*AGENTS, "plain"]:
+    for a in [*AGENTS, *PLAIN]:
         s = Session(a, {}); first = s.first(); whole(first); lacks(first, "emories saved"); lacks(first, "## Memories of")
-        if a != "plain": s.second(); eq((a, s.raw), (a, "{}\n"))
+        if a not in PLAIN: s.second(); eq((a, s.raw), (a, "{}\n"))
 def repeat():
     s = Session("claude")
     for source in ("startup", "compact", "resume"):
@@ -189,17 +190,17 @@ def limits():
             s = Session(a, store); first, second = s.first(), s.second()
             assert size(first) <= 9500 and 8000 < size(second) <= 9000, (a, size(first), size(second))
             has(second, "Offer your user a tidy")
-        for a in ONE:
-            first = Session(a, store).first(); assert size(first) <= 9500, (a, size(first))
+        for a in (*ONE, "hermes"):
+            first = Session(a, store).first(); whole(first); assert size(first) <= 9500, (a, size(first))
             has(first, "- lesson-number-000"); lacks(first, "Offer your user a tidy")
-        first = Session("plain", store).first(); assert 15000 < size(first) <= 19000, size(first)
+        first = Session("opencode", store).first(); assert 15000 < size(first) <= 19000, size(first)
         has(first, "Offer your user a tidy")
 def large_store():  # over the 64 KB of a pipe, with what matters first
     store = {"continuation-2026-01-01-1200-x": "the handoff", **{"lesson-%04d" % i: "x" * 100 for i in range(2000)}}
     has(Session("claude", store).second(), "### continuation-2026-01-01-1200-x\n> the handoff\n")
     has(Session("cursor", store).first(), "continuation-2026-01-01-1200-x")
 def skills_first():
-    has(Session("claude").second(), SKILLS_FIRST); has(Session("cursor").first(), SKILLS_FIRST); has(Session("plain").first(), SKILLS_FIRST)
+    has(Session("claude").second(), SKILLS_FIRST); has(Session("cursor").first(), SKILLS_FIRST); has(Session("opencode").first(), SKILLS_FIRST)
 
 def plugin(fill=0):  # a copy of the plugin whose first skill has <fill> more bytes
     d = tmp / ("plugin%d" % next(number)); shutil.copytree(root / "hooks", d / "hooks")

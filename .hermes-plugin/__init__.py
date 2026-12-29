@@ -221,6 +221,9 @@ def _compose_bootstrap():
     session-start with it. The composer's own #!/usr/bin/env bash would take
     the first bash on PATH, wherever it is. No launcher next to the composer,
     or no usable bash (the launcher exits 0 with no output): None.
+
+    --short: before v1.1.0, Hermes cuts a plugin's text over 10,000 characters
+    to its first and last 500, and the first skill is lost.
     """
     if _no_children():
         return None
@@ -235,7 +238,7 @@ def _compose_bootstrap():
     env["BSP_HOST_PATH"] = os.environ.get("PATH", "")
     try:
         proc = subprocess.run(
-            ["/bin/sh", launcher, "session-start", "--emit-plain"],
+            ["/bin/sh", launcher, "session-start", "--emit-plain", "--short"],
             capture_output=True, text=True, timeout=10, check=False,
             env=env,
         )

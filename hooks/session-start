@@ -178,7 +178,8 @@ BSP_ENVELOPE_BUDGET=9500
 # What stands between the parts of the first text, "\n\n<beads-context>\n" and the
 # like: 37 bytes, rounded up.
 BSP_WRAP_OVERHEAD=64
-# The memories, as a second text and in the one text of OpenCode and Hermes.
+# The memories, as a second text and in the one text of OpenCode. The one text of Hermes keeps
+# to BSP_ENVELOPE_BUDGET: before v1.1.0, Hermes cuts one over 10,000 characters to its two ends.
 BSP_MEMORY_BUDGET=9000
 
 # Prints the length of a text in bytes. It runs in a subshell, so the locale stays there.
@@ -263,11 +264,13 @@ fi
 
 # --- flag parsing (before any output) ---
 BSP_EMIT_PLAIN=0
+BSP_SHORT=0
 BSP_MEMORIES=0
 BSP_FOLLOW=0
 for arg in "$@"; do
     case "$arg" in
         --emit-plain) BSP_EMIT_PLAIN=1 ;;
+        --short) BSP_SHORT=1 ;;
         --memories) BSP_MEMORIES=1 ;;
         --memories-follow) BSP_FOLLOW=1 ;;
     esac
@@ -387,6 +390,7 @@ escape_for_json() {
 
 # Output context injection.
 # --emit-plain: raw text, no JSON envelope (consumed by the OpenCode and Hermes plugins).
+# With --short, from Hermes, the whole text stays within BSP_ENVELOPE_BUDGET.
 # Cursor hooks expect additional_context (snake_case).
 # Claude Code hooks expect hookSpecificOutput.additionalContext (nested).
 # CLAUDE_PROJECT_DIR covers settings.json-registered hooks (Claude Code sets it
@@ -445,8 +449,8 @@ fi
 
 # --- bd prime safety net: lean override where the composer owns injection ---
 if command -v bd >/dev/null 2>&1 && [ -d .beads ] && [ "$bsp_schema_refusal" = 0 ]; then
-    # Same class as the salience probe: `<output> | grep -q` under pipefail is
-    # SIGPIPE-prone — capture then match in bash (same ERE, no pipe).
+    # `<output> | grep -q` under pipefail is SIGPIPE-prone, so capture, then
+    # match in bash.
     bsp_cfg=$(bd config show 2>/dev/null) || bsp_cfg=""
     bsp_net_off='custom\.prime-safety-net[[:space:]]*=[[:space:]]*false'
     if ! [[ "$bsp_cfg" =~ $bsp_net_off ]]; then
@@ -571,7 +575,7 @@ if [ "$bsp_schema_refusal" = 1 ]; then
 else
     if [ "$bsp_bd_probe_ok" = 1 ]; then beads_context="$(bsp_bd_pointer)"; fi
     bsp_memories=""
-    if [ "$BSP_EMIT_PLAIN" = 1 ]; then
+    if [ "$BSP_EMIT_PLAIN" = 1 ] && [ "$BSP_SHORT" != 1 ]; then
         bsp_memories=$(bsp_memory_text "$BSP_MEMORY_BUDGET" 1) || bsp_memories=""
     elif [ "$bsp_hold" = 1 ]; then
         bsp_left=$(( BSP_ENVELOPE_BUDGET - $(bsp_bytes "${session_context_raw}${beads_context}") - BSP_WRAP_OVERHEAD ))

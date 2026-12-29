@@ -39,10 +39,10 @@ assert.ok(!pluginSrc.includes("bdPrime"), "bdPrime() must not exist — composeB
 console.log("PASS: exec-target — single execSync call to the canonical hook with --emit-plain")
 
 // Test 0b: anti-fork guard — the plugin must contain ZERO selection policy. Composer/selection
-// logic (salience parsing, recall loops, ceiling logic) lives ONLY in hooks/session-start.
+// logic lives ONLY in hooks/session-start and its hooks/memory-text.awk.
 assert.ok(
-  !/salience|@type=|BSP_MEM_CEILING/i.test(pluginSrc),
-  "plugin source must not reimplement selection policy (salience / @type= / BSP_MEM_CEILING)"
+  !/salience|@type=|memory-text/i.test(pluginSrc),
+  "plugin source must not reimplement selection policy (salience / @type= / memory-text)"
 )
 assert.ok(!pluginSrc.includes("bd memories --json"), "plugin source must not reimplement memory selection (bd memories --json)")
 console.log("PASS: anti-fork guard — no selection policy in plugin source")
@@ -139,7 +139,7 @@ const fallbackText = fallbackOutput.messages[0].parts[0].text
 assert.ok(fallbackText.includes("session composer unavailable"), "fallback pointer present when the composer is unreachable")
 assert.ok(fallbackText.includes("skill tool"), "fallback still points at the skill tool")
 assert.ok(
-  !/salience|@type=|BSP_MEM_CEILING/i.test(fallbackText),
+  !/salience|@type=|memory-text/i.test(fallbackText),
   "fallback pointer must not carry memory-selection policy strings"
 )
 console.log("PASS: fallback — policy-free pointer injected when composer is unavailable")
