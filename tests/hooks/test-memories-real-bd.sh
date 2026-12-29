@@ -7,8 +7,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 command -v bd >/dev/null 2>&1 || { echo "SKIP: bd not installed, and this test needs the real one"; exit 0; }
 command -v python3 >/dev/null 2>&1 || { echo "SKIP: python3 not installed, and it runs the cases"; exit 0; }
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-mkdir "$TMP/ws" "$TMP/home" "$TMP/run"
+# Without a folder of its own, bd would write somewhere else. So stop.
+TMP=$(mktemp -d) && [ -d "$TMP" ] || { echo "FAIL: no temporary folder"; exit 1; }
+trap 'rm -rf "$TMP"' EXIT
+mkdir "$TMP/ws" "$TMP/home" "$TMP/run" || { echo "FAIL: no folders for the test"; exit 1; }
 
 # No setting of this computer reaches bd, so it can never open the database of a real project.
 for v in $(env | sed -nE 's/^((BEADS|BD)_[A-Z0-9_]*)=.*/\1/p'); do unset "$v"; done
@@ -16,9 +18,10 @@ unset CURSOR_PLUGIN_ROOT COPILOT_CLI MUSE_PLUGIN_ROOT
 export HOME="$TMP/home" XDG_RUNTIME_DIR="$TMP/run" BD_NON_INTERACTIVE=1
 
 cat > "$TMP/cases.py" <<'PY'
-import json, os, pathlib, subprocess, sys, time
+import json, os, pathlib, signal, subprocess, sys, time
 root = pathlib.Path(sys.argv[1]); ws = pathlib.Path(sys.argv[2]) / "ws"
 LIMIT = 3.0  # seconds, for both hooks together
+STOP = 60  # seconds after which a start hangs, and is killed
 env = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(root), "CLAUDE_PROJECT_DIR": str(ws)}
 commands = [h["command"] for h in json.loads((root / "hooks/hooks.json").read_text())["hooks"]["SessionStart"][0]["hooks"]]
 starts = 0
@@ -34,10 +37,17 @@ def start():
     event = json.dumps({"session_id": "s%d" % starts, "source": "startup"}).encode()
     began = time.monotonic(); running = []
     for c in commands:
-        p = subprocess.Popen(["bash", "-c", c], cwd=ws, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        p.stdin.write(event); p.stdin.close(); running.append(p)
-    outs = [p.stdout.read() for p in running]
-    assert [p.wait() for p in running] == [0] * len(running), running[0].stderr.read()[-300:]
+        p = subprocess.Popen(["bash", "-c", c], cwd=ws, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        p.stdin.write(event); p.stdin.close(); p.stdin = None; running.append(p)
+    try: ended = [p.communicate(timeout=max(0, began + STOP - time.monotonic())) for p in running]
+    except subprocess.TimeoutExpired:
+        for p in running:  # with all that it started
+            try: os.killpg(p.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError): pass
+            p.wait()
+        raise AssertionError("a start did not end in %s seconds" % STOP)
+    outs = [out for out, _ in ended]
+    assert [p.returncode for p in running] == [0] * len(running), [err[-300:] for _, err in ended]
     took = time.monotonic() - began
     return [json.loads(o).get("hookSpecificOutput", {}).get("additionalContext", "") for o in outs], took
 
@@ -64,10 +74,12 @@ def two_hundred():
     bd("import", "-", input="".join(json.dumps(r) + "\n" for r in rows))
     kept = json.loads(bd("memories", "--json"))
     for r in rows: assert kept.get(r["key"]) == r["value"], "import changed %s" % r["key"]
+    first = sorted(set(kept) - set(names) - {"schema_version"})
+    assert len(first) == 3, "not the three first memories: %s" % first
     times = []
     for _ in range(3):
         texts, took = start(); times.append(took); both = "".join(texts)
-        missing = [n for n in names if both.count("\n- %s\n" % n) + both.count("\n### %s\n" % n) != 1]
+        missing = [n for n in names + first if both.count("\n- %s\n" % n) + both.count("\n### %s\n" % n) != 1]
         assert not missing, "not shown once: %s" % missing[:5]
         check(both, " of 200.")
         assert all(len(t.encode()) <= 9500 for t in texts), "a text is over 9500 bytes"

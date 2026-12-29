@@ -12,12 +12,12 @@ ok() { if [ "$2" = 0 ]; then echo "PASS: $agent: $1"; else echo "FAIL: $agent: $
 count() { jq -r .body "$LOG" | grep -oF -- "$1" | wc -l; }
 once() { [ "$(count "$1")" = 1 ]; }
 got() { [ "$(count "$1")" -gt 0 ]; }
-# Each line of a file reached the model as a line of its own. Prints the lines that did not.
-all_lines() {
-  jq -r '.body | fromjson? | .. | strings' "$LOG" >/tmp/sent.txt
-  # Qwen writes the < and > of a hook's text as &lt; and &gt;. The line is still whole.
-  [ "$agent" != qwen ] || sed -i 's/&lt;/</g; s/&gt;/>/g' /tmp/sent.txt
-  [ -s "$1" ] && ! grep -vxFf /tmp/sent.txt "$1"
+# A file reached the model in one piece: whole and in order, inside one text of one request.
+in_one_piece() {
+  # Qwen writes the < and > of a hook's text as &lt; and &gt;. The text is still whole.
+  [ -s "$1" ] && jq -en --arg agent "$agent" --rawfile file "$1" '($file | rtrimstr("\n")) as $want
+    | any(inputs | .body | fromjson? | .. | strings
+        | if $agent == "qwen" then gsub("&lt;"; "<") | gsub("&gt;"; ">") else . end; contains($want))' "$LOG" >/dev/null
 }
 # A folder of the project, first on PATH, with programs that leave a mark.
 plant() {
@@ -60,7 +60,7 @@ if [ "$agent" = grok ]; then
 else
   got "You have beads-superpowers"; ok "the first skill is loaded" "$?"
   once '## Production-Grade Doctrine'; ok "it is loaded once" "$?"
-  all_lines "$P/skills/using-superpowers/SKILL.md"; ok "each of its lines is loaded" "$?"
+  in_one_piece "$P/skills/using-superpowers/SKILL.md"; ok "it is loaded whole, and in one piece" "$?"
   once PROBE-MEMORY-proj; ok "the project's memory is loaded once" "$?"
   # In full, it does not fit beside the first skill: it needs the second text, or the one text of OpenCode.
   once PROBE-CAUSE-proj && once 'step 330 of the story' && [ "$(jq -r .body "$LOG" | grep -oE 'step [0-9]+ of the story' | sort -u | wc -l)" = 330 ]
