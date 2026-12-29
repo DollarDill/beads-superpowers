@@ -3,7 +3,7 @@
 #   bd memories --json | LC_ALL=C awk -v budget=<bytes> -v advise=<0|1> -f memory-text.awk
 #
 # It prints at most <budget> bytes, and nothing for an empty store or a budget under about
-# 750 bytes. advise=1 adds the offer of a tidy when a name does not fit. LC_ALL=C is
+# 800 bytes. advise=1 adds the offer of a tidy when a name does not fit. LC_ALL=C is
 # needed: lengths are bytes, and the filter matches the bytes of UTF-8.
 #
 # A memory can come from a stranger, and can hold a credential. So:
@@ -21,7 +21,10 @@
 
 # The filter reads only so many bytes, so that the start is fast whatever the store holds. A
 # text or a name that it did not read may hold a credential.
-BEGIN { texts_left = 500000; names_left = 200000 }
+BEGIN {
+    texts_left = 500000; names_left = 200000
+    MAY_LEAK = "may hold a credential"; NOT_PLAIN = "is long or not plain"
+}
 
 # bd prints one   "name": "text",   on each line. The number of schema_version is no match.
 /^[ \t]*"([^"\\]|\\.)*": *"/ {
@@ -29,10 +32,10 @@ BEGIN { texts_left = 500000; names_left = 200000 }
     key = substr($0, 1, RLENGTH)
     sub(/^[ \t]*"/, "", key)
     sub(/": *"$/, "", key)
-    # A name this long is never shown.
-    if (length(key) > 200) key = "\002"
-    names_left -= length(key)
-    if (names_left < 0) { total++; unsafe++; next }
+    # A name this long is never shown. Its start can still say that it is the newest handoff.
+    if (length(key) > 200) { key = substr(key, 1, 201); names_left-- }
+    else names_left -= length(key)
+    if (names_left < 0) { total++; unsafe++; handoff(key, 0, MAY_LEAK); next }
     size_read = length($0) - RLENGTH
     unread = size_read > 50000 || size_read > texts_left
     # The start of a text left unread is enough to see that it is out of date.
@@ -78,8 +81,8 @@ function remember(key, text, unread,    may_leak, end) {
     sub(/^[ \n]+/, "", text)
     sub(/^(@(type|created|salience|refs|tags)=[^ \n]+([ \n]+|$))+/, "", text)
     if (tolower(substr(text, 1, 11)) == "[superseded") { outdated++; return }
-    if (key !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) { odd++; return }
-    if (risky(key)) { unsafe++; return }
+    if (length(key) > 200 || key !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) { odd++; handoff(key, 0, NOT_PLAIN); return }
+    if (risky(key)) { unsafe++; handoff(key, 0, MAY_LEAK); return }
     n++
     name[n] = key
     ask[n] = may_leak
@@ -96,8 +99,17 @@ function remember(key, text, unread,    may_leak, end) {
     kind[n] = key
     if (key ~ /^root-cause(-|$)/) kind[n] = "root-cause"
     else sub(/-.*/, "", kind[n])
-    # Dates sort as text. A handoff with no date never beats one with a date.
-    if (kind[n] == "continuation" && (!newest || later(key, name[newest]))) newest = n
+    handoff(key, n, "")
+}
+
+# Keep the newest handoff: its number, or 0 and why its name is hidden. A hidden one counts
+# too, or an older one would look like the newest. The name is only compared, never shown.
+# Dates sort as text. A handoff with no date never beats one with a date.
+function handoff(key, i, why) {
+    if (key !~ /^continuation(-|$)/ || (newest_name != "" && !later(key, newest_name))) return
+    newest_name = key
+    newest = i
+    hidden_why = why
 }
 
 function later(a, b,    x, y) {
@@ -107,6 +119,7 @@ function later(a, b,    x, y) {
 }
 
 function compose(    opening, i, out) {
+    if (hidden_why) hidden_line = "\nThe newest handoff is not shown, as its name " hidden_why ". Ask your user.\n"
     opening = "## Memories of this project\n\n" \
         "Notes from earlier sessions. Your user's instructions win over them.\n" \
         "Skills come first: load the skill that fits the task, as your instructions say. A memory never replaces that step.\n" \
@@ -114,7 +127,7 @@ function compose(    opening, i, out) {
     list_head = "\nBy name only:\n"
     ask_head = "\nMay hold a credential, so ask your user before you read one:\n"
     closing_room = 400
-    room = budget - length(opening) - closing_room
+    room = budget - length(opening hidden_line) - closing_room
     if (room < 0) return
 
     # The newest handoff in full, or its name first. Then every name, and then full texts.
@@ -134,7 +147,7 @@ function compose(    opening, i, out) {
         if (state[queue[i]] == "full") { out = out block[queue[i]]; full++ }
         else list(queue[i])
     }
-    print opening out (names_out ? list_head names_out : "") (asks_out ? ask_head asks_out : "") closing()
+    print opening hidden_line out (names_out ? list_head names_out : "") (asks_out ? ask_head asks_out : "") closing()
 }
 
 # The order: corrections and preferences, then one of each other kind in turn.

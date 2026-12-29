@@ -125,6 +125,37 @@ def secret_handoff_by_name():
     out = run({"continuation-2026-12-29-x": "the password is x7q", "continuation-2026-12-28-x": "older"})
     eq(listed(out, ASK), ["continuation-2026-12-29-x"]); lacks(out, "x7q"); lacks(out, "older")
 
+def a_hidden_newest_handoff_is_told():
+    # An older handoff must never look like the newest one. No part of the hidden name is shown.
+    line = "\nThe newest handoff is not shown, as its name %s. Ask your user.\n"
+    secret, odd = line % "may hold a credential", line % "is long or not plain"
+    older = {"continuation-2026-12-28-x": "older text", "lesson-b": "fine"}
+    date = "continuation-2026-12-29-"
+    for key, want in ((date + "jwt-zq", secret), (date + "zq; touch P", odd), (date + "zq\n### y", odd), (date + "zq" * 90, odd), (date + "zq" * 5000, odd), (date + "zq" * 90 + "-jwt", odd)):
+        for mem in ({**older, key: "new text"}, {key: "new text", **older}):
+            out = run(mem); assert out.startswith(OPENING + want), (key[:40], out[len(OPENING):][:200])
+            for part in ("zq", "2026-12-29", "older text", "new text"): lacks(out, part)
+            eq((full(out), listed(out, BY_NAME)), (["lesson-b"], ["continuation-2026-12-28-x"]))
+            has(out, "of 3. Not shown: 1 whose name ")
+        assert run({key: "new text"}).startswith(OPENING + want)
+    # The newest of several hidden ones gives the reason.
+    out = run({date + "jwt": "a", "continuation-2026-12-30 x": "b", **older}); has(out, odd); lacks(out, secret)
+    # A name that the filter had no time to read counts too.
+    many = {"continuation-2026-12-28-x": "older text", **{"lesson-%04d-%s" % (i, "n" * 180): "t" for i in range(1200)}, date + "zq": "new text"}
+    out = run(many); has(out, secret); lacks(out, "older text"); lacks(out, "zq")
+
+def a_hidden_older_handoff_changes_nothing():
+    newest = {"continuation-2026-12-29-x": "new text"}
+    for key, text in (("continuation-2026-12-28-jwt", "a"), ("continuation-2026-12-28 x", "a"), ("continuation-2026-12-28-" + "n" * 200, "a"), ("continuation-jwt", "a"),
+                      ("continuation-2026-12-30-jwt", "[superseded] a"), ("lesson-2026-12-30-jwt", "a"), ("continuations-2026-12-30-jwt", "a")):
+        out = run({key: text, **newest}); eq(full(out), list(newest)); lacks(out, "The newest handoff")
+
+def the_line_counts_in_the_budget():
+    mem = {"continuation-2026-12-29-jwt": "x", "continuation-2026-12-28-x": "older", **{"lesson-%03d" % i: "t" * (i % 90) for i in range(300)}}
+    for budget in range(600, 2000, 7):  # run() checks the size
+        out = run(mem, budget, 1); assert not out or "\nThe newest handoff is not shown, " in out, (budget, out)
+    assert run(mem, 850)
+
 def secret_name_hidden():
     out = run({"api-token": "blue", "lesson-b": "fine"})
     lacks(out, "api-token"); lacks(out, "blue"); has(out, "Not shown: 1 whose name may hold a credential.")
