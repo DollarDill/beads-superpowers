@@ -39,7 +39,7 @@ Find what you see, then do what the last column says.
 | "The memories could not be read" | bd is installed, and gave an error | [Ask bd yourself](#see-why-bd-cannot-read-your-memories) to see the error |
 | Fewer memories than you expect, and you added a start hook by hand | Your hook puts the memories after the first skill, where there is less room | Remove your own hook. The plugin has its own |
 | A memory comes by name, with "May hold a credential" | Its text has a word such as "token" or "password", or is very long. Or its name ends in a word such as "key" or "auth" | Nothing, if it holds no secret. The agent asks you before it reads it |
-| "whose name may hold a credential", "whose name is long or not plain", or "The newest handoff is not shown" | A name with a word such as "token" or "api-key" is never shown, even if it holds no secret. Nor is a name over 200 characters, or one with a space or a sign | [Give the memory another name](#give-a-memory-another-name) |
+| "whose name may hold a credential", "whose name is long or not plain", or "The newest handoff is not shown" | A name with a word such as "token" or "api-key" is never shown, even if it holds no secret. Nor is a name over 200 characters, or one with a space or a sign | [List your memories](#see-the-hidden-names) to see the names. A name can hold a command, so do not type or paste it into one |
 | No memories after an update, with Muse | Muse turns the start hooks off when an update changes them | [Approve them again](../../INSTALL.md#update) |
 | A task that is ready does not show | Its "blocked" mark is out of date | [Work it out again](#work-out-which-tasks-are-blocked) |
 | A new file, `.beads/PRIME.md` | The plugin keeps bd's own text short | Nothing. You can [switch it off](settings.md#project-settings) |
@@ -96,23 +96,13 @@ In your project:
 bd memories
 ```
 
-### Give a memory another name
+### See the hidden names
 
-Find its name in your terminal, and read its text:
+In your project:
 
 ```bash
 bd memories
-bd recall "<old name>"
 ```
-
-Save the text under a short name of letters, digits and hyphens. Then remove the old one:
-
-```bash
-bd remember "<the text>" --key <new-name>
-bd forget "<old name>"
-```
-
-If the old name or text holds a real password or key, replace that password or key too. The history of the database still holds it.
 
 ### Work out which tasks are blocked
 
