@@ -47,6 +47,7 @@ README.md
 gemini-extension.json
 hooks/hooks-cursor.json
 hooks/hooks.json
+hooks/memory-text.awk
 hooks/run-hook-unix.sh
 hooks/run-hook.cmd
 hooks/session-start
