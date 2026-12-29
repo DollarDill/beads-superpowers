@@ -56,7 +56,7 @@ server:
 shells:
     bash tests/shells/run-in-container.sh
 
-# Install the plugin in five real agents, offline, and check what a fake model is given.
+# Install the plugin in six real agents, offline, and check what a fake model is given.
 # Name one to run it alone: just agents muse. Needs Docker.
 agents *NAMES:
     bash tests/agents/run.sh {{NAMES}}

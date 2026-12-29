@@ -11,6 +11,8 @@ RUN npm install -g --silent --allow-scripts=@beads/bd @beads/bd@1.4.2 \
      && bd init --skip-agents </dev/null >/dev/null 2>&1 \
      && bd remember --key probe "@type=semantic:pattern @created=2026-01-01 @salience=5 @refs=none @tags=probe pattern: PROBE-MEMORY-$p" >/dev/null \
      && cd .. || exit 1; done
+FROM base AS claude
+RUN npm install -g --silent --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.358
 FROM base AS qwen
 RUN npm install -g --silent @qwen-code/qwen-code@0.32.0
 FROM base AS grok

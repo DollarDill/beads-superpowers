@@ -71,7 +71,7 @@ just guards      # the fast rules, listed in scripts/run-guards.sh. After any ch
 just contracts   # the lines and rules that each skill must keep. After a change to a skill
 just hooks       # the start hook. After a change to hooks/ or using-superpowers. Takes minutes, as bd waits for its database
 just selftest    # that the guards can fail. After a change to a guard
-just agents      # five real agents, offline, with a fake model. After a change to an adapter or the start hook. Needs Docker
+just agents      # six real agents, offline, with a fake model. After a change to an adapter or the start hook. Needs Docker
 just shells      # the launcher under four shells. After a change to run-hook.cmd or run-hook-unix.sh. Needs Docker or Podman
 just server      # the mockup server in brainstorming. After a change to it
 ```

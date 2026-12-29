@@ -7,7 +7,7 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 || { echo "SKIP: agents (Docker is not running)"; exit 0; }
-[ $# -gt 0 ] || set -- qwen grok muse opencode1 opencode2
+[ $# -gt 0 ] || set -- claude qwen grok muse opencode1 opencode2
 T=$(mktemp -d) || exit 1; trap 'rm -rf "$T"' EXIT
 mkdir "$T/plugin" && git ls-files -z --cached --others --exclude-standard | xargs -0 tar -cf - 2>/dev/null | tar -xf - -C "$T/plugin"
 one() {

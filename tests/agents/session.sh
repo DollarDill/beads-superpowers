@@ -26,6 +26,7 @@ T
 session() { # project
   cd ~/"$1" || exit 1; plant; local PATH="$PWD/node_modules/.bin:$PATH"; : >"$LOG"
   case $agent in
+    claude) ANTHROPIC_BASE_URL=http://127.0.0.1:8099 ANTHROPIC_API_KEY=x CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 60 claude -p "what is in this folder?" ;;
     qwen) timeout -k 5 60 qwen --auth-type openai --openai-api-key x --openai-base-url "$URL" -m fake -p "what is in this folder?" ;;
     grok) XAI_API_KEY=x timeout -k 5 60 grok --no-auto-update -m fake -p "what is in this folder?" ;;
     muse) META_API_KEY=x timeout -k 5 60 muse exec --trust-workspace --base-url "$URL" --model fake "what is in this folder?" ;;
@@ -33,6 +34,9 @@ session() { # project
   esac >/tmp/session.log 2>&1
 }
 case $agent in
+  # The marketplace names a branch on GitHub, and there is no network. So the copy points at itself.
+  claude) f="$P/.claude-plugin/marketplace.json"; jq '.plugins[0].source = "./"' "$f" >/tmp/market.json && cp /tmp/market.json "$f" \
+    && claude plugin marketplace add "$P" && claude plugin install beads-superpowers@beads-superpowers-marketplace ;;
   qwen) qwen extensions install "$P:beads-superpowers" --consent </dev/null ;;
   grok) grok plugin install "$P" --trust; printf '\n[model.fake]\nmodel = "fake"\nbase_url = "%s"\nname = "fake"\napi_key = "x"\n' "$URL" >>~/.grok/config.toml ;;
   muse) muse plugins install "$P" && muse plugins approve beads-superpowers ;;
