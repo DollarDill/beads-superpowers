@@ -24,13 +24,13 @@ A memory is a rule to follow without being asked. A note is something to read wh
 
 Your memories open each session (2). There is nothing to set up or to tidy first.
 
-- The last handoff comes first.
+- The last handoff comes first: in full, or by name if it is over 2,000 bytes. Older handoffs come by name only.
 - Then comes the name of each memory, as many as fit.
 - While there is room, a memory comes in full. In a new project, that is usually all of them.
 
 The agent reads the full text of a memory when its name fits the task. So the name matters: `staging-config-lives-in-config-folder` says more than `note-3`.
 
-Cursor and GitHub Copilot CLI have less room, so they show fewer. Some agents load no memories at the start: see [the list](../architecture/session-start.md#how-each-agent-gets-its-text).
+Cursor, GitHub Copilot CLI and Hermes Agent have less room, so they show fewer. Some agents load no memories at the start: see [the list](../architecture/session-start.md#how-each-agent-gets-its-text).
 
 ## How a lesson gets in
 
@@ -40,7 +40,9 @@ Cursor and GitHub Copilot CLI have less room, so they show fewer. Some agents lo
 
 ## How it stays small
 
-After a session with several new memories, or when their names no longer all fit, the agent offers a tidy-up (D). It merges repeats, and moves findings and decisions to the notes. It shows you each change first, and waits for your yes.
+After a session with several new memories, the agent offers a tidy-up (D). It merges repeats, and moves findings and decisions to the notes. It shows you each change first, and waits for your yes.
+
+Claude Code, Qwen Code, Muse and OpenCode also offer it when the names no longer all fit. Cursor, GitHub Copilot CLI and Hermes Agent do not, as they have less room. A start hook that you added by hand does not either. You can ask for a tidy-up at any time.
 
 ## An example
 

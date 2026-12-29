@@ -31,8 +31,10 @@ The first skill fills most of one text. So Claude Code, Qwen Code and Muse start
 | Agent | Where your memories arrive | Room for them |
 |---|---|---|
 | Claude Code, Qwen Code, Muse | In a second text | 9,000 bytes |
-| OpenCode, Hermes Agent | In the one text, after the first skill | 9,000 bytes |
-| Cursor, GitHub Copilot CLI | In the one text, after the first skill | What the first skill leaves, about 1,500 bytes |
+| OpenCode | In the one text, after the first skill | 9,000 bytes |
+| Cursor, GitHub Copilot CLI, Hermes Agent | In the one text, after the first skill | What the first skill leaves, about 1,500 bytes |
+
+If a name does not fit in 9,000 bytes, the text tells the agent to offer you a tidy. The smaller space gives no such advice. A start hook that you added by hand has the smaller space too.
 
 The agent can put the second text before the first one. Each text makes sense by itself.
 
@@ -41,7 +43,7 @@ Not tested: two texts in Cursor and in Copilot, so they get one. Nobody has run 
 ## What D3d never shows
 
 - **The text of a memory that may hold a credential.** The agent sees its name, and hears that it must ask you before it reads it. This filter hides too much rather than too little, so a memory about a "token" can be hidden too.
-- **A name that may hold a credential,** or that has anything but letters, digits, dots, hyphens and underscores. Such a memory is only counted. An agent types names into a terminal, and a name can be a shell command.
+- **A name that may hold a credential,** or that has anything but letters, digits, dots, hyphens and underscores. Such a memory is only counted. An agent types names into a terminal, and a name can be a shell command. If it is the newest handoff, one line says that it is not shown, and no older handoff takes its place.
 - **A memory that is out of date.** It starts with `[superseded`, and is only counted.
 
 A project from a stranger can bring its own memories. So each line of a memory is quoted, its tags are made harmless, and the text says that your instructions win. Bad advice in plain words can still arrive.
@@ -51,7 +53,8 @@ A project from a stranger can bring its own memories. So each line of a memory i
 | Agent | What opens the session |
 |---|---|
 | Claude Code, Qwen Code, Muse | Two start hooks call D2, one for each text |
-| GitHub Copilot CLI, Cursor | One start hook calls D2 |
+| GitHub Copilot CLI | Both start hooks call D2. The first text holds your memories, and the second hook gives nothing |
+| Cursor | One start hook calls D2 |
 | OpenCode, Hermes Agent | A small plugin calls D2, and adds the text to your first message. On Windows it adds a short note instead |
 | Pi, Kimi Code, Gemini CLI | They load the first skill directly, without your memories |
 | Codex, Devin CLI, Antigravity, Grok Build | Nothing runs. The agent finds the skills, then loads your memories itself |
@@ -64,6 +67,7 @@ On Claude Code, it runs again when you resume, clear or compact a session.
 ## Why it is built this way
 
 - Claude Code moves a hook's text out of sight above 10,000 characters. So each text of a start hook stops at 9,500 bytes.
+- Hermes Agent before v1.1.0 cuts a text above 10,000 characters to its two ends, and the first skill is lost. So its one text stops at 9,500 bytes too.
 - An agent acts on a name. So D3d places names before full texts, and one long memory never pushes out the others.
 - Two hooks at once wait for each other to read the database. So each one reads it once.
 - A project can hold its own `bash` or `bd`. D2 and D3a compare the real folders, so a link or a change of case does not fool them.
@@ -72,7 +76,7 @@ On Claude Code, it runs again when you resume, clear or compact a session.
 ## Change it safely
 
 - Run `just hooks` after any change here, then `just agents`. For D2, run `just shells` too.
-- A longer first skill leaves less room for memories in Cursor and Copilot. `tests/hooks/test-bootstrap-budget.sh` fails first.
+- A longer first skill leaves less room for memories in Cursor, Copilot and Hermes. `tests/hooks/test-bootstrap-budget.sh` fails first.
 - D3d must hide every credential that the script of `getting-up-to-speed` hides. Change both together.
 - The path rule lives in four places: D2, D3, and the OpenCode and Hermes plugins. Change all four together.
 
