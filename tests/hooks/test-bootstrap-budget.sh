@@ -64,10 +64,9 @@ ctx() {
 }
 sz=$(ctx CURSOR_PLUGIN_ROOT=x | wc -c)
 [ "$sz" -le "${BUDGET:-0}" ] || { echo "FAIL: composed output ${sz}B > envelope budget ${BUDGET:-unset}B under overflow fixture"; fail=1; }
-for flag in "" --memories; do
-  # shellcheck disable=SC2086 # no flag is no argument
-  two=$(ctx CLAUDE_PLUGIN_ROOT=x $flag | wc -c)
-  [ "$two" -gt 1000 ] && [ "$two" -le "${BUDGET:-0}" ] || { echo "FAIL: Claude Code ${flag:-first text}: ${two}B, budget ${BUDGET:-unset}B"; fail=1; }
+for flag in --memories-follow --memories; do
+  two=$(ctx CLAUDE_PLUGIN_ROOT=x "$flag" | wc -c)
+  [ "$two" -gt 1000 ] && [ "$two" -le "${BUDGET:-0}" ] || { echo "FAIL: Claude Code, $flag: ${two}B, budget ${BUDGET:-unset}B"; fail=1; }
 done
 plain=$(printf '{"session_id":"budget-p","source":"startup"}' | bash "$HOOK" --emit-plain | wc -c)
 [ "$plain" -le 19000 ] || { echo "FAIL: the one text of OpenCode and Hermes is ${plain}B > 19000B"; fail=1; }

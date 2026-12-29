@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SessionStart hook for beads-superpowers plugin
 # This hook subsumes both superpowers skill injection AND beads context (bd prime).
-# With --memories it gives only the memories, as a second text of the same session start.
+# With --memories it gives only the memories, as a second text of the same session start. The
+# manifest that runs both gives this one --memories-follow, and it then leaves them out.
 # If bd's own prime hook is also registered (bd setup claude, or bd init's Cursor
 # hooks), we keep our curated context and emit a one-line notice naming the remedy
 # (Claude Code: top-level systemMessage, because exit-0 stderr is never shown;
@@ -183,14 +184,12 @@ BSP_MEMORY_BUDGET=9000
 # Prints the length of a text in bytes. It runs in a subshell, so the locale stays there.
 bsp_bytes() ( LC_ALL=C; printf '%s' "${#1}" )
 
-# Does this agent take two texts at a start? A test with the real agent showed it for
-# Claude Code, Qwen and Muse. Only then does hooks/session-start --memories give the
-# memories, and else the first text holds them: this one rule keeps them from coming
-# twice, or not at all. Muse sets CLAUDE_PLUGIN_ROOT too, and Qwen does not. A hook that a
-# user added by hand has CLAUDE_PROJECT_DIR alone, and no second hook beside it.
+# May this agent get two texts at a start? OpenCode and Hermes read one, and nobody tested
+# two in Copilot and Cursor. There --memories gives nothing, and the first text always holds
+# the memories. Elsewhere only the flag --memories-follow, from the manifest that runs both
+# hooks, leaves them out: a hook that a user added by hand looks the same from inside.
 bsp_two_texts() {
-    if [ "$BSP_EMIT_PLAIN" = 1 ] || [ -n "${COPILOT_CLI:-}" ] || [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then return 1; fi
-    [ -n "${MUSE_PLUGIN_ROOT:-}${QWEN_PROJECT_DIR:-}${CLAUDE_PLUGIN_ROOT:-}" ]
+    [ "$BSP_EMIT_PLAIN" != 1 ] && [ -z "${COPILOT_CLI:-}" ] && [ -z "${CURSOR_PLUGIN_ROOT:-}" ]
 }
 
 # Reads all memories, in one call of bd: reads wait for each other. Prints the JSON. When bd
@@ -218,7 +217,7 @@ bsp_memory_text() {
         elif [ -z "$text" ]; then
             count=$(printf '%s\n' "$bsp_listing" \
                 | LC_ALL=C awk '/^[ \t]*"([^"\\]|\\.)*": *"/ { n++ } END { print n + 0 }' 2>/dev/null) || count=0
-            if [ "$count" -gt 0 ]; then text="$count memories are saved. Search: bd memories <word>"; fi
+            if [ "$count" -gt 0 ]; then text="Memories saved: $count. Search: bd memories <word>"; fi
         fi
     fi
     if [ "$(bsp_bytes "$text")" -le "$1" ]; then printf '%s' "$text"; fi
@@ -265,10 +264,12 @@ fi
 # --- flag parsing (before any output) ---
 BSP_EMIT_PLAIN=0
 BSP_MEMORIES=0
+BSP_FOLLOW=0
 for arg in "$@"; do
     case "$arg" in
         --emit-plain) BSP_EMIT_PLAIN=1 ;;
         --memories) BSP_MEMORIES=1 ;;
+        --memories-follow) BSP_FOLLOW=1 ;;
     esac
 done
 # This start gives nothing.
@@ -308,9 +309,6 @@ bsp_src=$(printf '%s' "$bsp_stdin" | sed -n 's/.*"source"[[:space:]]*:[[:space:]
 bsp_uid=$(id -u 2>/dev/null) || bsp_uid="${EUID:-}"
 bsp_marker_dir="${XDG_RUNTIME_DIR:-/tmp}/beads-superpowers-${bsp_uid}"
 bsp_marker="$bsp_marker_dir/m-${bsp_sid}-${bsp_src}"
-# Each of the two texts has a guard of its own.
-if [ "$BSP_MEMORIES" = 1 ]; then bsp_marker="${bsp_marker}-memories"; fi
-bsp_suppress=0
 # The marker dir is used only when it is a real directory we own: another local
 # user can pre-create it as a symlink (chmod and the marker would follow it) or
 # as their own directory. Either way, skip dedup and inject.
@@ -328,17 +326,35 @@ if [ "$bsp_marker_ok" = "1" ]; then
     # dir, and -type f so a planted symlink is never followed or deleted — the same
     # refusal the [ -L ] branch below encodes. Best effort; never blocks injection.
     find "$bsp_marker_dir" -maxdepth 1 -type f -name 'm-*' -mtime +0 -delete 2>/dev/null || true
-    if [ -L "$bsp_marker" ]; then
+fi
+# bsp_claim <marker>: fails when another run of this event took the marker in the last minute.
+bsp_claim() {
+    if [ "$bsp_marker_ok" != 1 ]; then return 0; fi
+    if [ -L "$1" ]; then
         : # symlink planted — refuse to touch it, fail open (inject)
-    elif ( set -C; : > "$bsp_marker" ) 2>/dev/null; then
+    elif ( set -C; : > "$1" ) 2>/dev/null; then
         : # we own this event — inject
-    elif [ -n "$(find "$bsp_marker" -mmin -1 2>/dev/null)" ]; then
-        bsp_suppress=1   # sibling registration beat us within the 60s TTL
+    elif [ -n "$(find "$1" -mmin -1 2>/dev/null)" ]; then
+        return 1   # sibling registration beat us within the 60s TTL
     else
-        touch "$bsp_marker" 2>/dev/null || true   # stale marker — refresh, inject
+        touch "$1" 2>/dev/null || true   # stale marker — refresh, inject
+    fi
+}
+# Each of the two texts has a guard of its own. A first text that holds the memories takes
+# both, so a hook added by hand beside the plugin's own two does not give them again. One race
+# is left: a new marker has one owner, but two runs at the same moment can both find an old one
+# (a second compact of one session), and then both give the memories.
+bsp_hold=0
+if [ "$BSP_MEMORIES" = 1 ]; then
+    bsp_claim "${bsp_marker}-memories" || bsp_nothing
+else
+    bsp_claim "$bsp_marker" || bsp_nothing
+    if ! bsp_two_texts; then
+        bsp_hold=1
+    elif [ "$BSP_FOLLOW" != 1 ] && bsp_claim "${bsp_marker}-memories"; then
+        bsp_hold=1
     fi
 fi
-if [ "$bsp_suppress" = "1" ]; then bsp_nothing; fi
 
 # --- the one read of the memories (after the dedup exit: a suppressed run makes no bd call) ---
 # A project without beads is no failure: nothing is said about it.
@@ -547,8 +563,8 @@ ${using_superpowers_content}
 ${warning_message_raw}
 </EXTREMELY_IMPORTANT>"
 
-# The memories go last, into what the rest of the first text leaves (ADR-0052), for an agent
-# that takes one text. Whatever fails in here, the first skill must arrive whole.
+# The memories go last, into what the rest of the first text leaves (ADR-0052), when this text
+# holds them. Whatever fails in here, the first skill must arrive whole.
 beads_context=""
 if [ "$bsp_schema_refusal" = 1 ]; then
     beads_context="$bsp_refusal_notice"
@@ -557,7 +573,7 @@ else
     bsp_memories=""
     if [ "$BSP_EMIT_PLAIN" = 1 ]; then
         bsp_memories=$(bsp_memory_text "$BSP_MEMORY_BUDGET" 1) || bsp_memories=""
-    elif ! bsp_two_texts; then
+    elif [ "$bsp_hold" = 1 ]; then
         bsp_left=$(( BSP_ENVELOPE_BUDGET - $(bsp_bytes "${session_context_raw}${beads_context}") - BSP_WRAP_OVERHEAD ))
         bsp_memories=$(bsp_memory_text "$bsp_left" 0) || bsp_memories=""
     fi

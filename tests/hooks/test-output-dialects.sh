@@ -42,5 +42,5 @@ check "Qwen, memories → nested"                      "QWEN_PROJECT_DIR=$RUNDIR
 check "Muse, memories → nested"                      "MUSE_PLUGIN_ROOT=/x CLAUDE_PLUGIN_ROOT=/x" "$nested" --memories
 check "Cursor, memories → empty"                     "CURSOR_PLUGIN_ROOT=/x" '. == {}' --memories
 check "Copilot, memories → empty"                    "CLAUDE_PLUGIN_ROOT=/x COPILOT_CLI=1" '. == {}' --memories
-check "Claude settings-channel, memories → empty"    "CLAUDE_PROJECT_DIR=/x" '. == {}' --memories
+check "Claude settings-channel, memories → nested"   "CLAUDE_PROJECT_DIR=$RUNDIR/ws" "$nested" --memories
 exit $fail

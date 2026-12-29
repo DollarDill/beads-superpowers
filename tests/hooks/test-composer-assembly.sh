@@ -36,9 +36,9 @@ order=$(grep -nxE '</EXTREMELY_IMPORTANT>|<beads-context>|## Issue Tracking \(bd
 [ "$order" = '</EXTREMELY_IMPORTANT>|<beads-context>|## Issue Tracking (bd)|## Memories of this project|</beads-context>|' ] || { echo "FAIL: parts out of order: $order"; exit 1; }
 
 # JSON mode still emits envelope (distinct session id → distinct event)
-outj=$(printf '{"session_id":"t2-b","source":"startup"}' | CLAUDE_PLUGIN_ROOT=x bash "$HOOK")
+outj=$(printf '{"session_id":"t2-b","source":"startup"}' | CLAUDE_PLUGIN_ROOT=x bash "$HOOK" --memories-follow)
 grep -q '"hookSpecificOutput"' < <(echo "$outj") || { echo "FAIL: JSON envelope missing"; exit 1; }
-grep -q 'the whole body' < <(echo "$outj") && { echo "FAIL: memory in the first text of an agent that takes two"; exit 1; }
+grep -q 'the whole body' < <(echo "$outj") && { echo "FAIL: memory in a first text that a second one follows"; exit 1; }
 outm=$(printf '{"session_id":"t2-b","source":"startup"}' | CLAUDE_PLUGIN_ROOT=x bash "$HOOK" --memories)
 grep -q '"hookSpecificOutput"' < <(echo "$outm") || { echo "FAIL: JSON envelope missing from the memories"; exit 1; }
 grep -q 'the whole body' < <(echo "$outm") || { echo "FAIL: memory absent from the second text"; exit 1; }

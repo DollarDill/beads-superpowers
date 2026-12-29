@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # test-memory-route.sh: a session start gives the memories once, on every agent.
-# `hooks/session-start` gives the first text. `hooks/session-start --memories` gives the
-# memories as a second text, or {} for an agent that takes only one. Then the first text
-# holds them. A fake bd logs its calls. Every case runs under each bash of this computer.
+# `hooks/session-start` gives the first text, with the memories in it. A manifest that runs a
+# second hook says so with --memories-follow, and the first text then leaves them out.
+# `hooks/session-start --memories` is that second hook. It gives {} to an agent that takes
+# only one text. A fake bd logs its calls. Every case runs under each bash of this computer.
 # What the memory text itself holds is tested in test-memory-text.sh.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,18 +28,21 @@ chmod +x "$TMP/bin/bd"
 cat > "$TMP/cases.py" <<'PY'
 import itertools, json, os, pathlib, re, shutil, subprocess, sys
 root = pathlib.Path(sys.argv[1]); tmp = pathlib.Path(sys.argv[2]); bash = sys.argv[3]
-TWO = {
+TWO = {  # the manifest runs two hooks
     "claude": {"CLAUDE_PLUGIN_ROOT": "/x", "CLAUDE_PROJECT_DIR": "{ws}"},
     "qwen": {"QWEN_PROJECT_DIR": "{ws}", "CLAUDE_PROJECT_DIR": "{ws}"},
     "muse": {"MUSE_PLUGIN_ROOT": "/x", "CLAUDE_PLUGIN_ROOT": "/x"},
 }
-ONE = {
+ONE = {  # one hook, with no flag
     "cursor": {"CURSOR_PLUGIN_ROOT": "/x", "CLAUDE_PLUGIN_ROOT": "/x"},
     "copilot": {"COPILOT_CLI": "1", "CLAUDE_PLUGIN_ROOT": "/x"},
-    "by hand": {"CLAUDE_PROJECT_DIR": "{ws}"},
+    "claude by hand": {"CLAUDE_PROJECT_DIR": "{ws}"},
+    "qwen by hand": {"QWEN_PROJECT_DIR": "{ws}", "CLAUDE_PROJECT_DIR": "{ws}"},
+    "muse by hand": {"MUSE_PLUGIN_ROOT": "/x", "CLAUDE_PLUGIN_ROOT": "/x"},
     "other": {},
 }
 AGENTS = {**TWO, **ONE}
+NEVER_TWO = ("cursor", "copilot")  # nobody tested two texts there
 SKILL_END = (root / "skills/using-superpowers/SKILL.md").read_text().rstrip().splitlines()[-1]
 UNREAD = "The memories could not be read. Try: bd memories"
 SKILLS_FIRST = """Skills come first: load the skill that fits the task, as your instructions say. A memory never replaces that step.
@@ -62,6 +66,7 @@ class Session:
         rows = ["  %s: %s" % (quote(k), quote(v)) for k, v in store.items()]
         (self.dir / "memories.json").write_text("{\n" + ",\n".join(rows + ['  "schema_version": 1']) + "\n}\n")
         self.plain = agent == "plain"; self.hook = hook; self.id = "s"
+        self.follow = ("--memories-follow",) if agent in TWO else ()
         self.env = {"HOME": self.dir / "home", "XDG_RUNTIME_DIR": self.dir / "run", "BD_DIR": self.dir, "BD_MODE": mode, "LANG": UTF8,
                     "PATH": path or "%s:/usr/bin:/bin" % (tmp / "bin")}
         for k, v in AGENTS.get(agent, {}).items(): self.env[k] = v.format(ws=self.ws)
@@ -84,7 +89,8 @@ class Session:
         if nested: eq(nested["hookEventName"], "SessionStart"); return nested["additionalContext"]
         return d.get("additionalContext") or d.get("additional_context") or ""
 
-    def first(self, **k): return self.end(self.start(**k))
+    def first(self, **k): return self.end(self.start(*self.follow, **k))
+    def by_hand(self, **k): return self.end(self.start(**k))
     def second(self, **k): return self.end(self.start("--memories", **k))
     def log(self):
         f = self.dir / "log"; lines = f.read_text().splitlines() if f.exists() else []
@@ -106,8 +112,21 @@ def once_per_agent():
 def second_has_the_form_of_the_first():
     for a in TWO: s = Session(a); s.second(); has(s.raw, '"hookSpecificOutput"')
 def second_is_empty_elsewhere():
-    for a in ONE: s = Session(a); s.second(); eq((a, s.raw, s.err, s.log()), (a, "{}\n", "", []))
+    for a in NEVER_TWO: s = Session(a); s.second(); eq((a, s.raw, s.err, s.log()), (a, "{}\n", "", []))
     s = Session("plain"); eq(s.second(), "")
+def flag_is_for_two_texts_only():
+    for a in [*NEVER_TWO, "plain"]: s = Session(a); first = s.end(s.start("--memories-follow")); eq((a, first.count("lesson-probe")), (a, 1))
+def twice_registered():  # by the plugin and by hand, in every order
+    for a in TWO:
+        for order in itertools.permutations(("first", "second", "by_hand")):
+            s = Session(a); out = "".join(getattr(s, h)() for h in order)
+            eq((a, order, out.count("### lesson-probe\n> the probe text\n"), out.count(SKILL_END)), (a, order, 1, 1))
+        for order in (("second", "by_hand"), ("by_hand", "second")):
+            s = Session(a)
+            for again in range(2):  # the second time, the marks of the first are old
+                out = "".join(getattr(s, h)() for h in order)
+                eq((a, order, again, out.count("### lesson-probe\n> the probe text\n"), out.count(SKILL_END)), (a, order, again, 1, 1))
+                for f in (s.dir / "run").glob("*/m-*"): os.utime(f, (1, 1))
 def one_read():
     for a in [*AGENTS, "plain"]:
         s = Session(a); (s.ws / ".beads").mkdir(); s.first(); log = s.log()
@@ -154,7 +173,7 @@ def no_beads():
             if a != "plain": s.second(); eq((a, s.raw, s.err), (a, "{}\n", ""))
 def empty_store():
     for a in [*AGENTS, "plain"]:
-        s = Session(a, {}); first = s.first(); whole(first); lacks(first, "emories are saved"); lacks(first, "## Memories of")
+        s = Session(a, {}); first = s.first(); whole(first); lacks(first, "emories saved"); lacks(first, "## Memories of")
         if a != "plain": s.second(); eq((a, s.raw), (a, "{}\n"))
 def repeat():
     s = Session("claude")
@@ -189,11 +208,11 @@ def plugin(fill=0):  # a copy of the plugin whose first skill has <fill> more by
     return d / "hooks/session-start"
 def small_space():
     store = {"lesson-a": "one", "lesson-b": "two", "root-cause-c": "three"}
-    line = "3 memories are saved. Search: bd memories <word>"
+    line = "Memories saved: 3. Search: bd memories <word>"
     base = size(Session("cursor", {}, hook=plugin()).first())
     def left(n): return Session("cursor", store, hook=plugin(9500 - base - n)).first()
     first = left(300); whole(first); eq(first.count(line), 1); lacks(first, "lesson-a"); assert size(first) <= 9500
-    for n in (20, 0, -3000): first = left(n); whole(first); has(first, "bd ready"); lacks(first, "are saved")
+    for n in (20, 0, -3000): first = left(n); whole(first); has(first, "bd ready"); lacks(first, "emories saved")
     first = left(1200); has(first, "### lesson-a\n> one\n"); assert size(first) <= 9500
 def exact():
     text = 'say "hi" in C:\\new\\table, then \\"\n\\n is no new line & <b> \\\\ end\\'
