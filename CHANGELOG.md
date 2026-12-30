@@ -56,6 +56,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Claude Code, Qwen Code and Muse get the memories as a second text, with much more room. After this update, Muse needs your approval again: [the command](INSTALL.md#update).
 - A session starts much faster when many memories are marked as important. With 200 of them, the start took over 30 seconds on a Mac, and now takes under 2.
 - The start text shows a memory that may hold a password or a key by its name only, and tells the agent to ask you before it reads it.
+- **Each lesson has its own name, which says what it holds.** If a name is taken, nothing is saved over it. The agent picks another name, or [merges the two](docs/understand/memory.md#how-a-lesson-gets-in).
+- A lesson with a command in it is saved whole, as plain text.
+- Marks such as `@salience` no longer have an effect. They can stay in your old memories, and you need to do nothing.
+- A lesson that is out of date goes only after your yes. `getting-up-to-speed` names it, and waits for you.
+- The name of a handoff has the time in it, as well as the date.
+- The agent no longer offers a tidy at the end of a session. It does so at the start, when the names no longer all fit, or when you ask.
 
 ### Removed
 

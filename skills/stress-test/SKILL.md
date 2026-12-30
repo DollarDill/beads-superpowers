@@ -208,7 +208,7 @@ Done when: the one self-critique pass has run and its coverage, depth, and misse
 bd close <id> --reason "Stress-test complete: N branches resolved, M changes made, confidence: <level>"
 ```
 
-After the work is settled, present the Capture gate. It is mandatory every time. Skip is the default, as most work leaves nothing worth keeping:
+After the work is settled, present the Capture gate. It is mandatory every time. Skip is the default:
 
 ```json
 {
@@ -226,7 +226,14 @@ After the work is settled, present the Capture gate. It is mandatory every time.
 }
 ```
 
-Route on the answer. **Record the decision / Both** → this writes an ADR, so first confirm it clears the bar (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and capture it as a memory instead (the lighter record), unless the user confirms they want the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file a `type=decision` knowledge-bead so the decision stays retrievable: `printf '%s' "<distilled 0.5-2.5KB decision summary: context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first: flag for removal, never write a secret into a bead). **Remember the lesson / Both** → `bd remember "<kind>: <durable, evidence-backed insight>"`. **Skip** → nothing.
+Route on the answer. **Record the decision / Both** → first confirm that it clears the bar for an ADR (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and save a memory instead, unless the user confirms the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file it as a knowledge-bead: `printf '%s' "<0.5-2.5KB summary: context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first: flag for removal, never write a secret into a bead). **Skip** → nothing. **Remember the lesson / Both** → save it, with no secret. No word such as token or key in the name: the start hides it. Name taken? Pick another, or merge every fact and run only the second command:
+
+```bash
+bd recall <kind>-<what-it-says> || # lesson, root-cause, pattern, correction, preference
+{ bd remember --key <kind>-<what-it-says> -- "$(cat)"; } <<'LESSON'
+<insight, no LESSON line>
+LESSON
+```
 
 Done when: `bd close` has run with evidence and the Capture gate has been presented and routed (including Skip).
 

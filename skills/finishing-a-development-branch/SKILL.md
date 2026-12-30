@@ -274,10 +274,13 @@ Which?
 
 No answer, or a skipped one, means keep the worktree and say so. NEVER clear the way with `rm`, `git clean` or `git stash`. Carry out their choice, then remove the worktree. The two refusals differ: unpushed *commits* can be recovered from the branch, but modified or untracked *files* cannot be recovered at all.
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, save proven insights that hold next month. Never save guesses, one-offs, or secrets (tokens, keys, PII: every later session reads them). No word such as token or key in the name: the start hides it. Name taken? Nothing is saved: pick another, or merge every fact and run only the second command. Ask before dropping one.
 
 ```bash
-bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
+bd recall <kind>-<what-it-says> || # lesson, root-cause, pattern, correction, preference
+{ bd remember --key <kind>-<what-it-says> -- "$(cat)"; } <<'LESSON'
+<insight, no LESSON line>
+LESSON
 ```
 
 ### Several Repositories
@@ -334,28 +337,6 @@ Evidence: <file:line / failing test / repro | none>"
 ```
 
 Drop the `[spec]` prefix when the item is Confirmed (evidence cited).
-
-**3.5. Offer memory curation (conditional), before the push.** OFFER (do not auto-run) a curation pass now, so that the `bd dolt push` below includes the curated memories, in either case:
-- this session made roughly **3+ new `bd remember` calls**
-- session start showed a *store-size nudge* (store ≥ the nudge threshold), whatever this session's count
-
-Ask via your structured question tool:
-
-```json
-{
-  "questions": [{
-    "question": "This session captured several new memories. Run a memory-curation pass (consolidate/dedup/structure) before closing?",
-    "header": "Curate memory",
-    "options": [
-      {"label": "Yes, curate", "description": "Invoke memory-curator to enrich + dedup this session's memories (you review the command list before anything is written)"},
-      {"label": "Skip", "description": "Leave memories as-is; the on-demand sweep is always available later"}
-    ],
-    "multiSelect": false
-  }]
-}
-```
-
-If selected, invoke `Skill(beads-superpowers:memory-curator)` (it proposes a reviewed command list; you approve before any write). In neither case, stay silent: do NOT prompt at every close. Applies to ALL session closes, branch and non-branch.
 
 ```bash
 # 4. Push beads to Dolt remote

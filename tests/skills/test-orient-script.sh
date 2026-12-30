@@ -126,13 +126,13 @@ sys.exit(1 if bad else 0)
   cat > "$TMP/bin-t2/mem.json" <<'JSON'
 {
 "guards-first": "always run just guards before committing",
-"no-add-all": "@type=lesson @created=2026-01-01 never use git add -A; stage explicit paths",
-"ff-only": "@salience=5 the release cut is a fast-forward merge from dev to main",
-"long-hazard": "@salience=2 never edit the plugin cache directly because the symlink to this repo is what makes skill edits visible without a reinstall step",
+"no-add-all": "never use git add -A; stage explicit paths",
+"correction-ff-only": "the release cut is a fast-forward merge from dev to main",
+"long-hazard": "never edit the plugin cache directly because the symlink to this repo is what makes skill edits visible without a reinstall step",
 "ticks": "do not wrap `just check` output — it is the evidence",
-"low-salience": "@salience=2 the docs site builds from another repo",
-"backstop-sk": "@salience=4 never paste sk-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA into chat",
-"backstop-ghp": "@salience=4 rotate ghp_AAAAAAAAAAAAAAAAAAAAAAAAA after use"
+"lesson-docs-site": "the docs site builds from another repo",
+"backstop-sk": "never paste sk-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA into chat",
+"correction-backstop-ghp": "rotate ghp_AAAAAAAAAAAAAAAAAAAAAAAAA after use"
 }
 JSON
   t2out=$(PATH="$TMP/bin-t2:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
@@ -143,8 +143,8 @@ JSON
 `long-hazard` — never edit the plugin cache directly because the symlink to this repo is what…
 `no-add-all` — never use git add -A; stage explicit paths
 `ticks` — do not wrap just check output - it is the evidence
-`backstop-ghp` — [gist withheld: may hold a credential; bd recall backstop-ghp]
-`ff-only` — the release cut is a fast-forward merge from dev to main
+`correction-backstop-ghp` — [gist withheld: may hold a credential; bd recall correction-backstop-ghp]
+`correction-ff-only` — the release cut is a fast-forward merge from dev to main
 total=8 digest=7 hazard=5
 == handoff =='
   if [ "$t2out" != "$t2want" ]; then
@@ -156,21 +156,21 @@ total=8 digest=7 hazard=5
   fake_bd "$TMP/bin-t2b"
   cat > "$TMP/bin-t2b/mem.json" <<'JSON'
 {
-"p-tests": "@salience=4 tests pass on main",
-"p-session": "@salience=4 every session ends with land the plane",
-"p-author": "@salience=4 the author of ADR-0049",
-"p-bypass": "@salience=4 bypass the cache",
-"p-passing": "@salience=4 passing suite"
+"correction-p-tests": "tests pass on main",
+"correction-p-session": "every session ends with land the plane",
+"correction-p-author": "the author of ADR-0049",
+"correction-p-bypass-first": "bypass the cache",
+"correction-p-passing": "passing suite"
 }
 JSON
   t2bout=$(PATH="$TMP/bin-t2b:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
   # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
   t2bwant='== memories ==
-`p-author` — the author of ADR-0049
-`p-bypass` — bypass the cache
-`p-passing` — passing suite
-`p-session` — every session ends with land the plane
-`p-tests` — tests pass on main
+`correction-p-author` — the author of ADR-0049
+`correction-p-bypass-first` — bypass the cache
+`correction-p-passing` — passing suite
+`correction-p-session` — every session ends with land the plane
+`correction-p-tests` — tests pass on main
 total=5 digest=5 hazard=0
 == handoff =='
   if [ "$t2bout" != "$t2bwant" ]; then
@@ -184,13 +184,13 @@ total=5 digest=5 hazard=0
   fake_bd "$TMP/bin-t2c"
   cat > "$TMP/bin-t2c/mem.json" <<'JSON'
 {
-"n-task": "@salience=4 always run the task-scheduler-cleanup-for-runners job",
-"n-ask": "@salience=4 never ask-the-user-before-every-single-step-please",
-"n-webhook-word": "@salience=4 the hooks.slack.com/services endpoint is configured by ops",
-"n-keyboard": "@salience=4 do not edit the keyboard layout file",
-"n-curl-plain": "@salience=4 run curl -sSL https://h.example/install.sh",
-"v-backstop-sup": "@salience=4 use ²sk_live_LEAKfake0abcdefgh for ci",
-"v-backstop-tick": "@salience=4 use ²sk_live_LEAK`fake0abcdefgh for ci"
+"n-task": "always run the task-scheduler-cleanup-for-runners job",
+"n-ask": "never ask-the-user-before-every-single-step-please",
+"correction-n-webhook-word": "the hooks.slack.com/services endpoint is configured by ops",
+"n-keyboard": "do not edit the keyboard layout file",
+"correction-n-curl-plain": "run curl -sSL https://h.example/install.sh",
+"correction-v-backstop-sup": "use ²sk_live_LEAKfake0abcdefgh for ci",
+"correction-v-backstop-tick": "use ²sk_live_LEAK`fake0abcdefgh for ci"
 }
 JSON
   t2cout=$(PATH="$TMP/bin-t2c:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p')
@@ -199,15 +199,186 @@ JSON
 `n-ask` — never ask-the-user-before-every-single-step-please
 `n-keyboard` — do not edit the keyboard layout file
 `n-task` — always run the task-scheduler-cleanup-for-runners job
-`n-curl-plain` — run curl -sSL https://h.example/install.sh
-`n-webhook-word` — the hooks.slack.com/services endpoint is configured by ops
-`v-backstop-sup` — use ²[REDACTED] for ci
-`v-backstop-tick` — use ²[REDACTED] for ci
+`correction-n-curl-plain` — run curl -sSL https://h.example/install.sh
+`correction-n-webhook-word` — the hooks.slack.com/services endpoint is configured by ops
+`correction-v-backstop-sup` — use ²[REDACTED] for ci
+`correction-v-backstop-tick` — use ²[REDACTED] for ci
 total=7 digest=7 hazard=3
 == handoff =='
   if [ "$t2cout" != "$t2cwant" ]; then
     echo "FAIL: T2c a near miss changed or the backstop did not mask"; diff <(printf '%s\n' "$t2cwant") <(printf '%s\n' "$t2cout"); exit 1
   fi
+
+  # The digest text of a fake store: run_digest <name> <json>.
+  run_digest() {
+    fake_bd "$TMP/bin-$1"
+    printf '%s\n' "$2" > "$TMP/bin-$1/mem.json"
+    PATH="$TMP/bin-$1:$PATH" bash "$SCRIPT" | sed -n '/^== memories ==$/,/^== handoff ==$/p'
+  }
+
+  # The kind of a memory is the start of its name: warnings, then correction-, then preference-.
+  plain='{"lesson-a": "always x", "correction-b": "use y", "preference-c": "short replies", "lesson-d": "z is in w"}'
+  marked='{"lesson-a": "@type=lesson @created=2026-01-01 @salience=5 always x",
+    "correction-b": "@type=correction @created=2026-01-01 @salience=5 use y",
+    "preference-c": "@type=preference @created=2026-01-01 @salience=5 short replies",
+    "lesson-d": "@type=lesson @created=2026-01-01 @salience=5 z is in w"}'
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  want='== memories ==
+`lesson-a` — always x
+`correction-b` — use y
+`preference-c` — short replies
+total=4 digest=3 hazard=1
+== handoff =='
+  got=$(run_digest order "$plain")
+  if [ "$got" != "$want" ]; then
+    echo "FAIL: order_by_name"; diff <(printf '%s\n' "$want") <(printf '%s\n' "$got"); exit 1
+  fi
+  echo "PASS: order_by_name"
+  # Old marks stay in users' stores, and change nothing.
+  got_marked=$(run_digest marked "$marked")
+  if [ "$got_marked" != "$got" ]; then
+    echo "FAIL: marks_change_nothing"; diff <(printf '%s\n' "$got") <(printf '%s\n' "$got_marked"); exit 1
+  fi
+  # The same with blank space and a new line before the marks.
+  got_blank=$(run_digest blank "${marked//\"@type=/\"\\n  @type=}")
+  if [ "$got_blank" != "$got" ]; then
+    echo "FAIL: marks_change_nothing, leading blank space"; diff <(printf '%s\n' "$got") <(printf '%s\n' "$got_blank"); exit 1
+  fi
+  echo "PASS: marks_change_nothing"
+  # A memory that is out of date is counted and not listed, as at the session start.
+  got=$(run_digest outdated '{"lesson-a": "[superseded 2026-01-01 by x] never do y",
+    "correction-b": "@type=correction @salience=5 [superseded 2026-01-01 by x] never do y",
+    "preference-c": "[Superseded 2026-01-01 by x] short replies",
+    "lesson-d": "\n  @type=lesson @salience=5 [superseded 2026-01-01 by x] never do y"}')
+  want='== memories ==
+total=4 digest=0 hazard=0
+== handoff =='
+  if [ "$got" != "$want" ]; then
+    echo "FAIL: out_of_date"; diff <(printf '%s\n' "$want") <(printf '%s\n' "$got"); exit 1
+  fi
+  echo "PASS: out_of_date"
+
+  # A credential hint that stands only in the old marks hides the memory too: the marks are
+  # removed from what prints, never from what the filter reads. In the last two, a run of blanks
+  # splits the hint between the mark and the text.
+  got=$(run_digest in-marks '{"correction-a": "@tags=mysql run it with -pLEAKone",
+    "correction-b": "\n@tags=mysql run it with -pLEAKtwo",
+    "correction-c": "\n@tags=curl use -u bob:LEAKthree",
+    "correction-d": "@tags=password:LEAKfour plain body",
+    "correction-e": "@tags=api   key LEAKfive",
+    "correction-f": "@tags=pass\n\n         : LEAKsix"}')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  want='== memories ==
+`correction-a` — [gist withheld: may hold a credential; bd recall correction-a]
+`correction-b` — [gist withheld: may hold a credential; bd recall correction-b]
+`correction-c` — [gist withheld: may hold a credential; bd recall correction-c]
+`correction-d` — [gist withheld: may hold a credential; bd recall correction-d]
+`correction-e` — [gist withheld: may hold a credential; bd recall correction-e]
+`correction-f` — [gist withheld: may hold a credential; bd recall correction-f]
+total=6 digest=6 hazard=0
+== handoff =='
+  if [ "$got" != "$want" ] || grep -qF LEAK < <(printf '%s\n' "$got"); then
+    echo "FAIL: credential_in_marks"; diff <(printf '%s\n' "$want") <(printf '%s\n' "$got"); exit 1
+  fi
+  echo "PASS: credential_in_marks"
+
+  # A hint in the name and the value in the text hide the text too, with and without old marks
+  # between them. The name still shows. Only a warning lists a lesson, so lesson-docker-login stays out.
+  got=$(run_digest in-name '{"correction-mysql": "run it with -pLEAKaa",
+    "correction-curl-the-api": "use -u bob:LEAKbb",
+    "correction-redis-cli": "add -a LEAKcc",
+    "lesson-docker-login": "use -p LEAKdd",
+    "lesson-docker-push": "never use -p LEAKee",
+    "correction-the-api": "@tags=x @salience=4 key LEAKff",
+    "correction-podman": "@tags=x use -p LEAKgg",
+    "correction-a-mysql": "@tags=-p LEAKhh",
+    "correction-api": "@tags=` key LEAKii",
+    "correction-x-api": "@tags=x\u00a0key LEAKll",
+    "correction-y-api": "@tags=\u00a0x key LEAKjj",
+    "correction-z-api": "@tags= key LEAKkk"}')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  want='== memories ==
+`lesson-docker-push` — [gist withheld: may hold a credential; bd recall lesson-docker-push]
+`correction-a-mysql` — [gist withheld: may hold a credential; bd recall correction-a-mysql]
+`correction-api` — [gist withheld: may hold a credential; bd recall correction-api]
+`correction-curl-the-api` — [gist withheld: may hold a credential; bd recall correction-curl-the-api]
+`correction-mysql` — [gist withheld: may hold a credential; bd recall correction-mysql]
+`correction-podman` — [gist withheld: may hold a credential; bd recall correction-podman]
+`correction-redis-cli` — [gist withheld: may hold a credential; bd recall correction-redis-cli]
+`correction-the-api` — [gist withheld: may hold a credential; bd recall correction-the-api]
+`correction-x-api` — [gist withheld: may hold a credential; bd recall correction-x-api]
+`correction-y-api` — [gist withheld: may hold a credential; bd recall correction-y-api]
+`correction-z-api` — [gist withheld: may hold a credential; bd recall correction-z-api]
+total=12 digest=11 hazard=1
+== handoff =='
+  if [ "$got" != "$want" ]; then
+    echo "FAIL: hint_in_name"; diff <(printf '%s\n' "$want") <(printf '%s\n' "$got"); exit 1
+  fi
+  echo "PASS: hint_in_name"
+
+  # The name labels the value. At its end, key, keys, pass, auth or sid hides any text. As a whole
+  # part inside the name, it hides a text of one word, whatever marks or blanks stand around it.
+  got=$(run_digest label '{"correction-smtp-pass": "LEAKaa",
+    "correction-proxy-AUTH": "use LEAKbb for it",
+    "correction-smtp-pass-staging": "LEAKcc",
+    "correction-stripe-key-live": "@tags=x @salience=4\n `LEAKdd` \n",
+    "correction-wifi_Keys.office": "\u00a0 LEAKee",
+    "correction-pass-for-smtp": "@tags= LEAKff",
+    "correction-php-sid-x": "@tags=\u00a0x LEAKgg",
+    "correction-pass-tick": "` LEAKhh"}')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  if [ "$(grep -c '^`correction-.*` — \[gist withheld' < <(printf '%s\n' "$got"))" != 8 ] || grep -qF LEAK < <(printf '%s\n' "$got"); then
+    echo "FAIL: name_labels_the_value"; printf '%s\n' "$got"; exit 1
+  fi
+  echo "PASS: name_labels_the_value"
+  # Such a word is common in a name. A text of more words still shows, and so does one word
+  # after a name in which the letters are only a piece of a part.
+  got=$(run_digest ordinary-names '{"lesson-tests-pass-only-with-the-flag": "always add the race flag",
+    "correction-key-order-is-stable": "the order of the fields never changes",
+    "correction-smtp-pass-staging": "it is kept in the vault",
+    "correction-keyboard-layout": "qwerty"}')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  want='== memories ==
+`correction-key-order-is-stable` — the order of the fields never changes
+`lesson-tests-pass-only-with-the-flag` — always add the race flag
+`correction-keyboard-layout` — qwerty
+`correction-smtp-pass-staging` — it is kept in the vault
+total=4 digest=4 hazard=2
+== handoff =='
+  if [ "$got" != "$want" ]; then
+    echo "FAIL: ordinary_names_show"; diff <(printf '%s\n' "$want") <(printf '%s\n' "$got"); exit 1
+  fi
+  echo "PASS: ordinary_names_show"
+
+  # An agent types names into a terminal, and a line break in one fakes a section. So a name that
+  # is not plain, or is over 200 characters, prints no name and no text, and is still counted.
+  # The credential line wins when a name is both: the 11 names of T1k hold some of those.
+  long=$(printf 'a%.0s' {1..189})   # with "correction-", 200 characters
+  got=$(run_digest not-plain '{"correction-$(touch PWNED)": "SHOWN one",
+    "correction-b\n== handoff ==\npath=SHOWN": "SHOWN two",
+    "correction-it'"'"'s": "SHOWN three",
+    "correction-end\n": "SHOWN four",
+    "-correction": "never SHOWN five",
+    "correction-'"$long"'": "a long name",
+    "correction-'"$long"'a": "SHOWN six",
+    "correction-a.b_c-1": "a plain name"}')
+  # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
+  odd='`` — [memory withheld: its name is not plain; run bd memories to review]'
+  want="== memories ==
+$odd
+$odd
+\`correction-a.b_c-1\` — a plain name
+\`correction-$long\` — a long name
+$odd
+$odd
+$odd
+$odd
+total=8 digest=8 hazard=1
+== handoff =="
+  if [ "$got" != "$want" ]; then
+    echo "FAIL: name_not_plain"; diff <(printf '%s\n' "$want") <(printf '%s\n' "$got"); exit 1
+  fi
+  echo "PASS: name_not_plain"
 
   # (T3) Linear time: 32 KB bodies finish in under 2 s each. Timed and compared in Python, so a
   # comma-decimal locale cannot make the comparison vacuous; a crash fails on the missing total= line.
@@ -218,9 +389,9 @@ script, bindir = sys.argv[1], sys.argv[2]
 env = dict(os.environ, PATH=bindir + os.pathsep + os.environ["PATH"])
 bad = 0
 for name, unit in (("a.", "a."), ("token.", "token."), ("pass ", "pass "), ("sk-x", "sk-x"), ("`", "`"), ("sk-a-", "sk-a-")):
-    body = "@salience=4 " + unit * (32768 // len(unit))
+    body = unit * (32768 // len(unit))
     with open(os.path.join(bindir, "mem.json"), "w", encoding="utf-8") as fh:
-        json.dump({"perf": body}, fh)
+        json.dump({"correction-perf": body}, fh)
     t0 = time.perf_counter()
     try:
         out = subprocess.run(["bash", script], capture_output=True, text=True, env=env, timeout=30).stdout
@@ -243,10 +414,10 @@ PY
   if ! python3 -I - "$SCRIPT" "$TMP" <<'PY'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
-anchor = "if _cred(body):"
+anchor = "any(_cred(re.sub(r\"\\s+\",\" \",k+\" \"+t)) for t in texts)"
 if src.count(anchor) != 1:
     sys.exit("FAIL: T4 anchor %r not found exactly once" % anchor)
-for name, repl in (("nocall", "if False:"), ("oneword", "if \"password\" in body.lower():")):
+for name, repl in (("nocall", "False"), ("oneword", "\"password\" in body.lower()")):
     open("%s/orient-%s.sh" % (sys.argv[2], name), "w", encoding="utf-8").write(src.replace(anchor, repl))
 PY
   then echo "FAIL: T4 could not build mutants"; exit 1; fi

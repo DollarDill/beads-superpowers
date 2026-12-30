@@ -60,7 +60,7 @@ If you installed with `npx`, the names have no `beads-superpowers:` in front.
 
 | Skill | Starts when | What you get | It waits for you |
 |---|---|---|---|
-| `memory-curator` | You say yes to its offer, or say "clean up memories" | Fewer, clearer memories | Before it changes any |
+| `memory-curator` | Names no longer all fit and you say yes, or you say "clean up memories" | Fewer, clearer memories | Before it changes any |
 | `project-init` | The task database is missing or broken | A database that works, and a backup | Before a step that you cannot undo |
 
 ## F. Start yourself

@@ -38,7 +38,7 @@ Find what you see, then do what the last column says.
 | No memories, with OpenCode or Hermes on Windows | They cannot load them there | Ask the agent to load your beads context |
 | "The memories could not be read" | bd is installed, and gave an error | [Ask bd yourself](#see-why-bd-cannot-read-your-memories) to see the error |
 | Fewer memories than you expect, and you added a start hook by hand | Your hook puts the memories after the first skill, where there is less room | Remove your own hook. The plugin has its own |
-| A memory comes by name, with "May hold a credential" | Its text has a word such as "token" or "password", or is very long. Or its name ends in a word such as "key" or "auth" | Nothing, if it holds no secret. The agent asks you before it reads it |
+| A memory comes by name, with "May hold a credential" | Its text has a word such as "token" or "password", or is very long. Or its name has a word such as "key" or "auth", which can label a secret in the text | Nothing, if it holds no secret. The agent asks you before it reads it |
 | "whose name may hold a credential", "whose name is long or not plain", or "The newest handoff is not shown" | A name with a word such as "token" or "api-key" is never shown, even if it holds no secret. Nor is a name over 200 characters, or one with a space or a sign | [List your memories](#see-the-hidden-names) to see the names. A name can hold a command, so do not type or paste it into one |
 | No memories after an update, with Muse | Muse turns the start hooks off when an update changes them | [Approve them again](../../INSTALL.md#update) |
 | A task that is ready does not show | Its "blocked" mark is out of date | [Work it out again](#work-out-which-tasks-are-blocked) |

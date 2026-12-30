@@ -50,7 +50,7 @@ parts work today and what this change would touch. Never ask what the
 project or their context already answers, or reopen what they've
 already decided.
 
-Past decisions are context too. Before you propose any design, run
+Before you propose any design, run
 `bd list --label <topic> --status all`, `bd search "<keywords>" --status all`
 (titles only: add `--desc-contains "<term>"` for bodies) and
 `bd memories <keyword>`. Then read, because hits are pointers, not knowledge:
@@ -214,8 +214,7 @@ companion (below) when the look itself is theirs to decide:
 Once they've accepted, use it for mockups to react to, side-by-side
 options, and throwaway prototypes they can click.
 
-**Spike to feel things out.** Agentic work is waterfall, but very, very
-fast. A quick throwaway build is often the cheapest way to learn what
+**Spike to feel things out.** A quick throwaway build is often the cheapest way to learn what
 they want or whether something works. Offer one when it would help.
 When they just want to spike, get out of the way. Spikes get no tests
 or minimal ones, aren't bulletproof, and skip the plan, implementation,
@@ -300,15 +299,14 @@ NEVER weaken, bypass, or remove a security control.
 
 ## Visual Companion
 
-A browser tab for mockups and diagrams. **Offer it just-in-time**, never
-upfront: the first time the look itself is theirs to decide. **This offer MUST be its own message.** If they
-decline, stay in text and don't offer again unless they raise it.
+A browser tab for mockups and diagrams. **Offer it just-in-time**: the first time the look itself is theirs to decide. **This offer MUST be its own message.** If they
+decline, don't reoffer unless they raise it.
 
-**Read `visual-companion.md` (in this skill's directory) before offering the companion**. It holds the offer and the browser-or-terminal test.
+**Read `visual-companion.md` (in this skill's directory) before offering the companion**.
 
 > When filing a bead for discovered/follow-up work, stamp it per **Agent-Filed Bead Discipline** (`verification-before-completion`).
 
-After the work is settled, present the Capture gate. It is mandatory every time. Skip is the default, as most work leaves nothing worth keeping:
+After the work is settled, present the Capture gate. It is mandatory every time. Skip is the default:
 
 ```json
 {
@@ -326,4 +324,11 @@ After the work is settled, present the Capture gate. It is mandatory every time.
 }
 ```
 
-Route on the answer. **Record the decision / Both** → this writes an ADR, so first confirm it clears the bar (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and capture it as a memory instead (the lighter record), unless the user confirms they want the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file a `type=decision` knowledge-bead so the decision stays retrievable: `printf '%s' "<distilled 0.5-2.5KB decision summary: context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first: flag for removal, never write a secret into a bead). **Remember the lesson / Both** → `bd remember "<kind>: <durable, evidence-backed insight>"`. **Skip** → nothing.
+Route on the answer. **Record the decision / Both** → first confirm that it clears the bar for an ADR (hard-to-reverse AND surprising-without-context AND genuine trade-off); if it doesn't, say so and save a memory instead, unless the user confirms the full ADR. Write the ADR (`docs/decisions/ADR-NNNN-<kebab>.md`, sections Context/Decision/Rationale/Consequences, update `docs/decisions/INDEX.md`), then file it as a knowledge-bead: `printf '%s' "<0.5-2.5KB summary: context, decision, consequences>" | bd create "<one-line summary>" -t decision -l kb,adr-process,<topic> --defer 2099-01-01 --metadata "$(jq -nc --arg d "<ADR-path>" '{doc:$d}')" --body-file - --silent` (run the secret/PII scan on the summary first: flag for removal, never write a secret into a bead). **Skip** → nothing. **Remember the lesson / Both** → save it, with no secret. No word such as token or key in the name: the start hides it. Name taken? Pick another, or merge every fact and run only the second command:
+
+```bash
+bd recall <kind>-<what-it-says> || # lesson, root-cause, pattern, correction, preference
+{ bd remember --key <kind>-<what-it-says> -- "$(cat)"; } <<'LESSON'
+<insight, no LESSON line>
+LESSON
+```

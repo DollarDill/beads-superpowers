@@ -36,7 +36,7 @@ check_exact ".internal/handoff/YYYY-MM-DD[-HHMMSS]-<topic>-handoff.md" "$SKILL"
 # --- CHANGE-DETECTOR — retained until cc-eval covers the continuation-memory key
 # format. Do NOT "fix" a failure here by re-pinning the new prose; either convert it
 # to behavioral or delete it under the bar above. ---
-check_exact "continuation-<date>-<topic>" "$SKILL"
+check_exact "continuation-<date>-<HHMM>-<topic>" "$SKILL"
 
 # --- SECURITY FLOOR (deliberate divergence SD-1) — the five credential-prefix pins
 # the handoff skill must redact. MUST survive verbatim; do not touch, reorder, or

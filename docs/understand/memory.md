@@ -28,7 +28,7 @@ Your memories open each session (2). There is nothing to set up or to tidy first
 - Then comes the name of each memory, as many as fit.
 - While there is room, a memory comes in full. In a new project, that is usually all of them.
 
-The agent reads the full text of a memory when its name fits the task. So the name matters: `staging-config-lives-in-config-folder` says more than `note-3`.
+The agent reads the full text of a memory when its name fits the task. So the name matters: `lesson-staging-config-is-in-config-folder` says more than `note-3`.
 
 Cursor, GitHub Copilot CLI and Hermes Agent have less room, so they show fewer. Some agents load no memories at the start: see [the list](../architecture/session-start.md#how-each-agent-gets-its-text).
 
@@ -36,33 +36,49 @@ Cursor, GitHub Copilot CLI and Hermes Agent have less room, so they show fewer. 
 
 - The agent saves one when it finishes a piece of work, such as the cause of a bug.
 - You can ask at any time: "remember that the staging config lives in `config/staging.yaml`".
-- `session-handoff` saves the address of the handoff that it writes.
+- `session-handoff` saves the address of the handoff that it writes. The name holds the date and the time.
+
+Each lesson has a name that says it, such as `lesson-run-database-tests-one-at-a-time`. The first word is the kind: `lesson`, `root-cause`, `pattern`, `correction` or `preference`. The name holds no word such as "token" or "key", as the start of a session can hide such a memory.
+
+Before the agent saves a lesson, it looks up the name:
+
+- **The name is free.** The lesson is saved whole. A command that it quotes is kept as text, and does not run.
+- **The name is taken.** Nothing is saved, and the agent reads the lesson that holds the name. It then picks another name, or merges the two. It asks you before it drops a fact.
 
 ## How it stays small
 
-After a session with several new memories, the agent offers a tidy-up (D). It merges repeats, and moves findings and decisions to the notes. It shows you each change first, and waits for your yes.
+When the names no longer all fit, the agent offers a tidy-up (D) at the start of a session. You can also ask for one at any time: "clean up memories".
 
-Claude Code, Qwen Code, Muse and OpenCode also offer it when the names no longer all fit. Cursor, GitHub Copilot CLI and Hermes Agent do not, as they have less room. A start hook that you added by hand does not either. You can ask for a tidy-up at any time.
+The tidy-up merges repeats, gives a clear name to a memory whose name is unclear, and moves findings and decisions to the notes. It shows you each change first, and waits for your yes.
+
+Claude Code, Qwen Code, Muse and OpenCode make the offer. Cursor, GitHub Copilot CLI and Hermes Agent do not, as they have less room. A start hook that you added by hand does not either.
+
+`getting-up-to-speed` tells you when a lesson is out of date. It removes the lesson only after your yes.
 
 ## An example
 
 ```text
-$ bd remember --key staging-config "The staging config lives in config/staging.yaml"
+$ bd recall lesson-staging-config-is-in-config-folder
+No memory with key "lesson-staging-config-is-in-config-folder"
+$ bd remember --key lesson-staging-config-is-in-config-folder "The staging config lives in config/staging.yaml"
 $ bd memories staging
 Memories matching "staging":
 
-  staging-config
+  lesson-staging-config-is-in-config-folder
     The staging config lives in config/staging.yaml
 ```
 
-To remove it: `bd forget staging-config`.
+The first command shows that the name is free. If you save under a name that is taken, `bd` replaces the memory that holds it.
+
+To remove it: `bd forget lesson-staging-config-is-in-config-folder`.
 
 To search the titles of your notes: `bd search "queue" --status all`.
 
 ## Good to know
 
 - **Never store a password or a key.** `bd forget` removes a memory from the list, and its history still holds it.
-- A memory that may hold a password or a key opens a session by name only. The agent must ask you before it reads it.
+- A memory that may hold a password or a key opens a session by name only. The agent must ask you before it reads it. The plugin checks the name and the text together, and hides too much rather than too little.
+- If the name itself may hold a password or a key, the name is not shown either. The memory is only counted.
 - Everything stays on your machine until you [share the database](../guides/share-one-database.md).
 - Without bd, the skills still work. Each session then starts with no memory.
 

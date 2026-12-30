@@ -38,4 +38,4 @@
 - <skill the next session should invoke and why>.
 
 ## Continuation Memory
-- `continuation-<date>-<topic>`: one-line pointer (written via `bd remember`).
+- `continuation-<date>-<HHMM>-<topic>`: one-line pointer (written via `bd remember`).

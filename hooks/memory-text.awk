@@ -10,6 +10,7 @@
 # - A text that may hold a credential is shown by name only, and a name that may hold one
 #   is not shown. risky() hides too much rather than too little. It must hide all that _cred
 #   and _SECRET find in skills/getting-up-to-speed/scripts/orient.sh: change them together.
+#   The two also share the words of a name that label a value, _LABEL and _LABEL_END there.
 # - Only a plain name is shown, as an agent types names into a terminal.
 # - Each "<" of a text is replaced, so that no text can close our tags or open its own.
 # - Each line of a text stands after "> ", so that none can pose as a heading or as our words.
@@ -74,15 +75,19 @@ function unescape(s) {
 }
 
 # Sort one memory: left out and counted, or a candidate with its kind.
-function remember(key, text, unread,    may_leak, end) {
+function remember(key, text, unread,    may_leak, end, bare) {
     total++
-    may_leak = unread || risky(text) || key ~ /([Kk][Ee][Yy][Ss]?|[Pp][Aa][Ss][Ss]|[Aa][Uu][Tt][Hh]|[Ss][Ii][Dd])$/
+    may_leak = unread || risky(text, key) || key ~ /([Kk][Ee][Yy][Ss]?|[Pp][Aa][Ss][Ss]|[Aa][Uu][Tt][Hh]|[Ss][Ii][Dd])$/
     gsub(/\t/, " ", text)
     sub(/^[ \n]+/, "", text)
+    # The text without its marks, read again after the name. Only here is a no-break space a part
+    # of a mark, as in the text that is shown: risky() reads it as the space that ends one.
+    bare = text
+    if (!may_leak && sub(/^(@(type|created|salience|refs|tags)=[^ \n]*([ \n]+|$))+/, "", bare)) may_leak = risky(bare, key)
     sub(/^(@(type|created|salience|refs|tags)=[^ \n]+([ \n]+|$))+/, "", text)
     if (tolower(substr(text, 1, 11)) == "[superseded") { outdated++; return }
     if (length(key) > 200 || key !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) { odd++; handoff(key, 0, NOT_PLAIN); return }
-    if (risky(key)) { unsafe++; handoff(key, 0, MAY_LEAK); return }
+    if (risky(key, "")) { unsafe++; handoff(key, 0, MAY_LEAK); return }
     n++
     name[n] = key
     ask[n] = may_leak
@@ -227,7 +232,10 @@ function closing(    head, tail, gone, k, best, part, space) {
 # The first copy changes only what _cred changes, so that it matches where _cred does. The
 # second one goes further. Before both, the text as it is: a circled 1 before "sk-" is no
 # letter or digit there, so a token starts after it, and none starts after a plain 1.
-function risky(t,    x, y) {
+# A hint can stand in the name, and the value in the text, so the two are read as one too. Only
+# a plain name is shown with its text, so no copy of the name is needed.
+function risky(t, name,    x, y) {
+    name = tolower(name)
     x = t
     if (x ~ /[\001-\010\013-\037\177]/) return 1
     if (starts_key(x)) return 1
@@ -238,11 +246,11 @@ function risky(t,    x, y) {
     gsub(/I\314\207/, "\304\260", x)  # as NFKC does, before a backtick goes
     gsub(/`/, "", x)
     gsub(/[\n\t]/, " ", x)
-    if (x !~ /[\302-\364]/) return holds_credential(x)
+    if (x !~ /[\302-\364]/) return holds_credential(x, name)
     x = plain(x)
-    if (disguised(x) || holds_credential(x)) return 1
+    if (disguised(x) || holds_credential(x, name)) return 1
     y = plainer(x)
-    return y != x && holds_credential(y)
+    return y != x && holds_credential(y, name)
 }
 
 # Of all the tokens, only a key after "sk-" depends on what stands before it. The copies show
@@ -251,12 +259,22 @@ function starts_key(x) {
     return tolower(x) ~ /(^|[^a-z0-9])sk-/
 }
 
-function holds_credential(x,    s, i) {
+function holds_credential(x, name,    s, i, start) {
     gsub(/  +/, " ", x)
     s = tolower(x)
-    if (passes_credential(s) || x ~ /[a-z0-9](Pw|PW|Cred|CRED)|ASIA[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]/) return 1
+    if (passes_credential(name " " s) || x ~ /[a-z0-9](Pw|PW|Cred|CRED)|ASIA[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]/) return 1
     # The dotless and the dotted i count as an i for _cred, but not in the two checks above.
     gsub(/\304[\260\261]/, "i", s)
+    # The end of the name with the start of the text, which is what stands after its old marks.
+    # Of a match that lies in both, _cred takes at most 20 bytes from the name. A mark may be
+    # empty, as one that held only a backtick is by now. A name such as smtp-pass-staging labels
+    # a text of one word. In names such as tests-pass-with-the-flag the word is common.
+    if (name != "") {
+        start = s
+        sub(/^ *(@(type|created|salience|refs|tags)=[^ ]*( +|$))+/, "", start)
+        if (name ~ /(^|[._-])(keys?|pass|auth|sid)([._-]|$)/ && start !~ /[^ ] [^ ]/) return 1
+        if (names_credential(substr(name, length(name) - 39) " " substr(start, 1, 200))) return 1
+    }
     # In parts, each 200 bytes into the next: longer than all that _cred matches. A part
     # has a byte before what it looks for, so a word that is cut in two starts no word.
     s = " " s " "

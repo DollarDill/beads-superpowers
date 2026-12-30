@@ -23,7 +23,7 @@ Each row is a decision to differ from superpowers on purpose. Do not undo one wh
 | `subagent-driven-development`, `executing-plans` | Beads is the record of progress. No `progress.md`, `task-start` or `task-done` | A progress file and two scripts | Two records drift apart |
 | `using-git-worktrees`, `finishing-a-development-branch` | `bd worktree` always | The agent's own worktree tool first, then `git worktree` | `bd` shares the task database, and refuses to delete unsaved files, ignored ones too |
 | `finishing-a-development-branch` | Ends with closing tasks and pushing them | No end of session step | Unpushed tasks are lost to the next machine |
-| Start hook, and the OpenCode, Hermes and Pi plugins | Add the user's tasks or memories to the first skill | The first skill only | Memory is the product |
+| Start hook, and the OpenCode, Hermes and Pi plugins | Add the user's tasks or memories to the first skill. Where the agent takes two texts, the memories come as a text of their own | The first skill only | Memory is the product |
 | Beads itself | Call `bd` from skills and one hook. No beads plugin and no MCP server | Not used | One way to call it, with every command |
 | Start hook: when it runs | Also on resume | Start, clear and compact | A resumed session needs its tasks |
 | `test-driven-development` | Needs an approved plan or task before code | No such rule | It is the design gate of a default install |

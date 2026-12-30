@@ -11,7 +11,7 @@ Execute the plan yourself, task by task, in this session: no implementer subagen
 
 **Why inline:** beads-superpowers:subagent-driven-development pays for a fresh implementer and reviewer on every task, each re-reading the codebase from zero. Inline gives up a fresh context and a second pair of eyes per task, and recovers both: the brief is the spec, beads are your memory, TDD is the per-task gate, and the final reviewer is the second pair of eyes. A fully specified plan runs well on the standard capability tier; the final review is where the most capable tier earns its cost. Tell your human partner so when they choose inline.
 
-**Core principle:** The plan already did the thinking. Execute it exactly, prove each step with a test you watched fail and then pass, and leave a record in beads that survives your own forgetting.
+**Core principle:** The plan already did the thinking. Execute it exactly, prove each step with a test you watched fail and then pass, and leave a record in beads.
 
 **Narration:** between tool calls, narrate at most one short line. Beads and the tool results carry the record.
 
@@ -57,7 +57,7 @@ Everything you print, and every tool result, stays resident in your context. Red
 
 ### 1. Take the task
 
-- `bd ready --parent <epic-id> --claim` claims the next task in one call (`bd ready --help` if the ordering is unclear). Then `bash ../subagent-driven-development/scripts/task-brief PLAN_FILE N` prints the brief path; `BASE=$(git rev-parse HEAD)` is the commit the task's range is cut from. Read the brief for every task, including ones you remember from setup: what you remember is a summary, the brief has the exact values.
+- `bd ready --parent <epic-id> --claim` claims the next task in one call (`bd ready --help` if the ordering is unclear). Then `bash ../subagent-driven-development/scripts/task-brief PLAN_FILE N` prints the brief path; `BASE=$(git rev-parse HEAD)` is the commit the task's range is cut from. Read the brief for every task, including ones you remember from setup.
 - **Check description quality** before implementing: a bare title with no actionable steps means STOP. The task is now claimed, so flag it (`bd label add <task-id> human`, per the blocker table) and surface what the description is missing.
 
 > **`--claim` consent boundary.** This skill's autonomous take-next flow is the one place `bd ready --claim` is legitimate. That autonomous `--claim` is FORBIDDEN wherever the user picks the work (orientation, brainstorming, session close): the consent gate binds even when this skill is not loaded.
@@ -176,8 +176,11 @@ The stops above are the only reasons to stop the run; a blocker on a single task
 | "I'll fix the minors too while I'm in there" | Every minor you fix is a test, a fix, and a suite run your partner did not ask for. Ledger them; your partner decides. |
 | "It's a security finding but the spec clearly allows it" | A security finding is NEVER rulable. Stop. |
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, save proven insights that hold next month. Never save guesses, one-offs, or secrets (tokens, keys, PII: every later session reads them). No word such as token or key in the name: the start hides it. Name taken? Nothing is saved: pick another, or merge every fact and run only the second command. Ask before dropping one.
 
 ```bash
-bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
+bd recall <kind>-<what-it-says> || # lesson, root-cause, pattern, correction, preference
+{ bd remember --key <kind>-<what-it-says> -- "$(cat)"; } <<'LESSON'
+<insight, no LESSON line>
+LESSON
 ```

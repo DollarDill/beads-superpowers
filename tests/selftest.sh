@@ -296,8 +296,8 @@ SB14=$(mktemp -d)
 if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks AGENTS.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB14"); then
   echo "SELFTEST FAIL: mutation-14 setup copy failed (rig broken, not a caught mutation)"; rc=1
 else
-  # Reword the non-signature 'near-duplicate' tail of the CB-4 line at ONE site.
-  sed 's/adding a near-duplicate/adding a duplicate/' \
+  # Reword the non-signature 'pick another' clause of the CB-4 line at ONE site.
+  sed 's/pick another/choose another/' \
     "$SB14/skills/test-driven-development/SKILL.md" > "$SB14/skills/test-driven-development/SKILL.md.tmp" \
     && mv -f "$SB14/skills/test-driven-development/SKILL.md.tmp" "$SB14/skills/test-driven-development/SKILL.md"
   # Rig-broken guard (stress-test P2): the sed MUST have changed the file; a stale target
@@ -312,6 +312,46 @@ else
     bash "$SB14/scripts/check-convention-sync.sh"
 fi
 rm -rf "$SB14"
+
+# Mutation 14b: the save block — its closing word changed in one block must fail RED. No
+# other check reads that line, and with it changed the block no longer ends where it says.
+SB14B=$(mktemp -d)
+if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks AGENTS.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB14B"); then
+  echo "SELFTEST FAIL: mutation-14b setup copy failed (rig broken, not a caught mutation)"; rc=1
+else
+  sed 's/^LESSON$/LESSONS/' \
+    "$SB14B/skills/writing-plans/SKILL.md" > "$SB14B/skills/writing-plans/SKILL.md.tmp" \
+    && mv -f "$SB14B/skills/writing-plans/SKILL.md.tmp" "$SB14B/skills/writing-plans/SKILL.md"
+  if cmp -s "$SB14B/skills/writing-plans/SKILL.md" "$REPO_ROOT/skills/writing-plans/SKILL.md"; then
+    echo "SELFTEST FAIL: mutation-14b changed nothing (stale fixture, not a caught mutation)"; rc=1
+  fi
+  expect_red "convention-sync: save text changed in one block" \
+    bash "$SB14B/scripts/check-convention-sync.sh"
+  cp -f "$REPO_ROOT/skills/writing-plans/SKILL.md" "$SB14B/skills/writing-plans/SKILL.md"
+  expect_green "convention-sync: save text unmutated copy (control)" \
+    bash "$SB14B/scripts/check-convention-sync.sh"
+fi
+rm -rf "$SB14B"
+
+# Mutation 14c: the rule on words in a name, gone from all copies at once. They stay the same,
+# so only the check that the words are there can fail RED.
+SB14C=$(mktemp -d)
+if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks AGENTS.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB14C"); then
+  echo "SELFTEST FAIL: mutation-14c setup copy failed (rig broken, not a caught mutation)"; rc=1
+else
+  sites14c=0
+  for f in "$SB14C"/skills/*/SKILL.md "$SB14C"/.claude/skills/*/SKILL.md; do
+    grep -qF ' No word such as token or key in the name: the start hides it.' "$f" || continue
+    sed 's/ No word such as token or key in the name: the start hides it\.//' "$f" > "$f.tmp" && mv -f "$f.tmp" "$f"
+    sites14c=$((sites14c + 1))
+  done
+  if [ "$sites14c" -ne 17 ]; then
+    echo "SELFTEST FAIL: mutation-14c changed $sites14c files, not 17 (stale fixture, not a caught mutation)"; rc=1
+  fi
+  expect_red "convention-sync: rule on words in a name gone from every copy" \
+    bash "$SB14C/scripts/check-convention-sync.sh"
+fi
+rm -rf "$SB14C"
 
 # Mutation 15: CB-3 Capture-gate block — a NON-signature line reworded at one site must fail
 # RED (proves assert_block_identical catches block drift beyond the signature line).
@@ -334,6 +374,26 @@ else
     bash "$SB15/scripts/check-convention-sync.sh"
 fi
 rm -rf "$SB15"
+
+# Mutation 15b: the save routing line under the Capture gate — reworded at one site must fail
+# RED. It is outside the CB-3 block, so only its own line check reads it.
+SB15B=$(mktemp -d)
+if ! (cd "$REPO_ROOT" && git ls-files -z skills .claude/skills hooks AGENTS.md scripts/check-convention-sync.sh | tar --null -T - -cf - | tar -xf - -C "$SB15B"); then
+  echo "SELFTEST FAIL: mutation-15b setup copy failed (rig broken, not a caught mutation)"; rc=1
+else
+  sed 's/merge every fact/merge each fact/' \
+    "$SB15B/skills/stress-test/SKILL.md" > "$SB15B/skills/stress-test/SKILL.md.tmp" \
+    && mv -f "$SB15B/skills/stress-test/SKILL.md.tmp" "$SB15B/skills/stress-test/SKILL.md"
+  if cmp -s "$SB15B/skills/stress-test/SKILL.md" "$REPO_ROOT/skills/stress-test/SKILL.md"; then
+    echo "SELFTEST FAIL: mutation-15b changed nothing (stale fixture, not a caught mutation)"; rc=1
+  fi
+  expect_red "convention-sync: save routing line reworded at one site" \
+    bash "$SB15B/scripts/check-convention-sync.sh"
+  cp -f "$REPO_ROOT/skills/stress-test/SKILL.md" "$SB15B/skills/stress-test/SKILL.md"
+  expect_green "convention-sync: save routing unmutated copy (control)" \
+    bash "$SB15B/scripts/check-convention-sync.sh"
+fi
+rm -rf "$SB15B"
 
 # Mutation 16: strip the CB-3 start-anchor line at ALL CB-3 sites — extraction yields empty at
 # every site; the guard must NOT pass vacuously. Must fail RED (anti-vacuous guard).

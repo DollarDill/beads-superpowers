@@ -7,7 +7,7 @@ description: Use when executing implementation plans with independent tasks in t
 
 Execute plan by dispatching fresh subagent per task, with a single read-only task review after each. One reviewer returns a spec-compliance verdict and a code-quality verdict in one pass.
 
-**Why subagents:** You delegate tasks to specialized agents with isolated context. They should never inherit your session's context or history: you construct exactly what they need, so they stay focused. This also preserves your own context for coordination work.
+**Why subagents:** You delegate tasks to specialized agents with isolated context. They should never inherit your session's context or history: you construct exactly what they need, so they stay focused.
 
 **Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are: BLOCKED status you cannot resolve, ambiguity that genuinely prevents progress, or all tasks complete. "Should I continue?" prompts and progress summaries waste their time: they asked you to execute the plan, so execute it.
 
@@ -101,7 +101,7 @@ When a parallel task fails review: **Do not merge** its task branch into the epi
 
 Use the least powerful model that can handle each role.
 
-**Always specify the model explicitly when dispatching a subagent.** An omitted model inherits your session's model (often the most expensive), which silently defeats this section. Where your harness has a separate reasoning-effort setting, set it in the same call: model alone can reset effort to that model's default. **Batching and waiting:** several small same-shape tasks go in ONE dispatch, not one each, and never poll a wait interface with short timeouts. See [references/dispatch-efficiency.md](references/dispatch-efficiency.md).
+**Always specify the model explicitly when dispatching a subagent.** An omitted model inherits your session's model, which silently defeats this section. Where your harness has a separate reasoning-effort setting, set it in the same call: model alone can reset effort to that model's default. **Batching and waiting:** several small same-shape tasks go in ONE dispatch, not one each, and never poll a wait interface with short timeouts. See [references/dispatch-efficiency.md](references/dispatch-efficiency.md).
 
 **Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model. Most implementation tasks are mechanical when the plan is well-specified.
 
@@ -170,10 +170,13 @@ Implementer status (BLOCKED, NEEDS_CONTEXT): see `references/breaker-trip.md`.
 
 Conversation memory does not survive compaction, and a controller that loses its place can re-dispatch completed tasks. **Beads is your durable ledger**: it survives compaction and is reloaded by the session hook's composed beads context (or `bd prime` if that context is missing). After any interruption, run `bd ready --parent <epic-id>`: tasks still open are the remaining work. Closed task beads are done, so do not re-dispatch them. Record each task's commit range in its close reason so `git log` recovery works without a separate file, e.g. `bd close <task-id> --reason "Completed: commits <base7>..<head7>, review clean"`. Do **not** keep a separate markdown progress ledger: the beads DB is the single source of truth.
 
-**Capture what you learned.** At close, record durable, evidence-backed insights (still true next month, tied to a file, test, or command). Never record guesses, one-offs, or secrets (tokens, keys, PII: every memory is injected into all future sessions). Update in place (`bd remember --key <key>`) rather than adding a near-duplicate.
+**Capture what you learned.** At close, save proven insights that hold next month. Never save guesses, one-offs, or secrets (tokens, keys, PII: every later session reads them). No word such as token or key in the name: the start hides it. Name taken? Nothing is saved: pick another, or merge every fact and run only the second command. Ask before dropping one.
 
 ```bash
-bd remember "<kind>: <durable, evidence-backed insight>"   # kind: lesson / pattern / design / root-cause / research
+bd recall <kind>-<what-it-says> || # lesson, root-cause, pattern, correction, preference
+{ bd remember --key <kind>-<what-it-says> -- "$(cat)"; } <<'LESSON'
+<insight, no LESSON line>
+LESSON
 ```
 
 ## Red Flags

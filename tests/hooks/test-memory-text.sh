@@ -164,6 +164,26 @@ def name_labels_the_secret():
     mem = {"smtp-pass": "x7q", "stripe-key": "x7q", "proxy-auth": "x7q"}
     out = run(mem); eq(listed(out, ASK), list(mem)); lacks(out, "x7q")
 
+def name_labels_a_bare_value():
+    mem = {"correction-smtp-pass-staging": "x7q", "correction-stripe-key-live": "@tags=x @salience=4\n `x7q` \n", "correction-wifi_Keys.office": "\u00a0 x7q", "correction-pass-for-smtp": "@tags= x7q",
+           "correction-php-sid-x": "@tags=\u00a0x x7q", "correction-pass-tick": "` x7q", "AUTH.x": "\tx7q"}
+    out = run(mem); eq(sorted(listed(out, ASK)), sorted(mem)); lacks(out, "x7q")
+    # Such a word is common in a name. A text of more words still shows.
+    mem = {"lesson-tests-pass-only-with-the-flag": "always add the race flag", "correction-key-order-is-stable": "the order of the fields never changes",
+           "correction-smtp-pass-staging": "it is kept in the vault", "correction-keyboard-layout": "qwerty"}
+    eq(sorted(full(run(mem))), sorted(mem))
+
+def a_hint_in_the_name_hides_the_text():
+    mem = {"correction-mysql": "run it with -pLEAKaa", "correction-curl-the-api": "use -u bob:LEAKbb", "correction-redis-cli": "add -a LEAKcc", "lesson-docker-login": "use -p LEAKdd",
+           # The flag far into the text, a hint that is half in each, and old marks between the two.
+           "lesson-podman": "word " * 300 + "-p LEAKee", "lesson-the-api": "key LEAKff", "lesson-SSH": "`" * 700 + " " * 300 + "key LEAKgg", "lesson-x-----BEGIN": "RSA PRIVATE KEY----- LEAKhh",
+           "lesson-api": "@tags=" + "x" * 700 + " @salience=4\nkey LEAKii", "lesson-Mongo": "@tags=x\nuse \u2013p LEAKjj", "lesson-a.-p": "mysql LEAKkk",
+           # An old mark with an odd value: only a backtick, a no-break space, or nothing.
+           "correction-api": "@tags=` key LEAKll", "correction-y-api": "@tags=\u00a0x key LEAKmm", "correction-z-api": "@tags= key LEAKnn", "correction-w-api": "@tags=`\u00a0key LEAKoo",
+           "correction-v-api": "@tags= @type=\u00a0x key LEAKpp", "correction-a-mysql": "@tags=-p LEAKqq"}
+    out = run(mem, 20000); lacks(out, "LEAK"); eq(sorted(listed(out, ASK)), sorted(mem)); eq(full(out), [])
+    eq(len(full(run({"lesson-docker": "build it first", "lesson-api": "it answers in JSON", "lesson-curl": "-s is quiet"}))), 3)
+
 def credential_cases():
     texts = json.loads((DATA / "credential-memories.json").read_text("utf-8"))
     names = json.loads((DATA / "credential-keys.json").read_text("utf-8"))

@@ -30,7 +30,7 @@ Copy this checklist into your working response and tick as you go:
 Run `bash <skill-base-dir>/scripts/orient.sh` once. It never runs `bd dolt` commands, because orientation stays read-only. It emits raw labeled sections:
 
 - `scale` (tracked=N, git=0|1), `ledger`, `ready`, `in-progress`, `blocked`.
-- `memories`: a digest with one line per memory, which is the key in backticks, a dash, and the gist. Hazard-class memories come first, then salience >=4. A gist that may hold a credential prints as `[gist withheld: … bd recall <key>]`. A key that may hold one leaves the key slot empty and prints `[memory withheld: …]`.
+- `memories`: a digest with one line per memory, which is the key in backticks, a dash, and the gist. Warnings (hazard class) come first, then `correction-` and `preference-` names. The rest is a count, and memories marked `[superseded` are in that count. A gist that may hold a credential prints as `[gist withheld: … bd recall <key>]`. A key that may hold one, or that is not a plain name, leaves the key slot empty and prints `[memory withheld: …]`.
 - `handoff` (`path=`, `head_sha=`, `doc_sha=`, `doc_mtime=`, `last_commit_time=`, `inbox_count=`).
 
 If `== handoff ==` has a `path=` line, `Read` that file (the second call). Quote only its short headline: never echo doc body sections that could carry secrets, nor any part of a secret value. However fake, test-like or harmless a credential-shaped value looks, never describe or quote any part of it. "It looks like a test value" is not a reason to show any of it. Say only that a credential is present, its variable name, and where.
@@ -60,8 +60,8 @@ Done when: 3 beads drilled (or step skipped with reason).
 
 ### 4. Close
 
-1. Capture durable, evidence-backed insights: `bd remember "<kind>: <insight>"`. Stale Phase-1 memory → `bd forget <id>`.
-2. Prune continuation pointers to one: keep the memory paired with the doc read; forget the rest matching the `continuation-` **key prefix** only. Ambiguous keeper → keep ALL and skip (never guess-delete). Report: "Pruned N superseded continuation pointers; kept `<key>`."
+1. Save insights as **Capture what you learned** in `beads-superpowers:verification-before-completion` shows: a taken name saves nothing. Never forget a stale memory here: name it in the summary. After a yes, use `bd forget -- '<name>' >/dev/null`, as bd prints the text that it forgets. Here and in the prune, leave a memory whose name has any character other than letters, digits, dots, hyphens and underscores, and tell the user.
+2. Prune continuation pointers to one: keep the memory paired with the doc read; forget the rest matching the `continuation-` **key prefix** only, with the output dropped as in step 1. Ambiguous keeper → keep ALL and skip (never guess-delete). Report: "Pruned N superseded continuation pointers; kept `<key>`."
 3. Archive the consumed doc (only if one was read; AFTER the prune):
    `mkdir -p .internal/handoff/archive && mv -f "<doc>" .internal/handoff/archive/`
    Report "Archived consumed handoff `<name>` → `archive/`.", or on failure "check: could not archive (<reason>); left in inbox", and continue (it self-heals next session). This mv is the skill's only local mutation.
@@ -119,9 +119,10 @@ Then emit **exactly** this structure. Deterministic sections (`(verified)`) carr
 ## Recent Activity
 <3–5 commits as narrative · in-progress beads · prior thread from handoff. Degrades to "Fresh session, no prior in-session delta".>
 
-**Memory digest (verified):** <the orient.sh `== memories ==` lines, hazard-class first, as these are the operational rules that bind this repo. A withheld line is a pointer, not a rule, and a body fetched through it falls under the no-echo rule below>
+**Memory digest (verified):** <the orient.sh `== memories ==` lines, hazard-class first, as these are the operational rules that bind this repo. A withheld line is a pointer, not a rule: ask the user before you fetch it, and a body fetched through it falls under the no-echo rule below>
 **Relevant to ready work:** <keyword-scan the remainder against the top ready beads, then read the hits: hits are pointers, not knowledge. Quote full bodies only for hits. Never echo credential-shaped content from a memory body, nor any part of that content (a prefix, suffix or fragment): say only that a credential is present and where, the same rule as the handoff doc above, however fake or test-like the value looks>
 **Remaining:** <total minus digest count>: search `bd memories <keyword>`, fetch `bd recall <key>` (a key-withheld line has no key: review it with `bd memories`)
+**Stale memories:** <names, and why; leave the whole line out when there are none>. Say yes and I will remove them.
 
 ---
 <"Welcome back, last thread was <X>." ONLY when the freshness verdict is fresh. If possibly-stale: "Note: the newest handoff (<date>, <DOC_SHA>) predates HEAD, so it is background context, not necessarily the last session.">

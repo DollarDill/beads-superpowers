@@ -3,8 +3,8 @@
 # check-convention-sync.sh — keep the cross-cutting convention blocks in sync across every
 # site that carries them. Free-form duplication rots (bd-6814 ADR-strip missed skills/; the
 # TodoWrite gate drifted across 4 sites). Two tiers:
-#   * Canonical BLOCKS — CB-3 (Capture gate), CB-4 (memory convention), CB-5 (Reviewer
-#     security floor), CB-6 (one bead owner per plan), CB-7 (ruling citation) and CB-8 (leases) must be
+#   * Canonical BLOCKS — CB-3 (Capture gate), its save routing line, CB-4 (memory convention), the
+#     save text, CB-5 (Reviewer security floor), CB-6 (one bead owner per plan), CB-7 (ruling citation) and CB-8 (leases) must be
 #     BYTE-IDENTICAL at every site: enforced by extract-and-diff (assert_block_identical / assert_line_identical),
 #     backstopped by an ASCII signature-presence grep.
 #   * Per-site FRAGMENT (KB read-depth) and KERNELS — only a fixed sentence / per-skill line
@@ -25,6 +25,8 @@ cd "$ROOT" || exit 1
 # ASCII-only signature slices (no em-dash) so the patterns are shell/grep-safe.
 CB3_SIG="Worth keeping anything"
 CB3_ANCHOR="present the Capture gate"
+# The line under the gate that routes each answer: it is outside the CB-3 block.
+CB3_SAVE_SIG="save it, with no secret"
 CB4_SIG="or secrets (tokens, keys, PII"
 
 CB3_SITES=(
@@ -48,6 +50,10 @@ CB4_SITES=(
   skills/document-release/SKILL.md
   skills/verification-before-completion/SKILL.md
 )
+# In the CB-4 line and in the routing line: a name with such a word is saved and never shown.
+SAVE_NAME_SIG="No word such as token or key in the name: the start hides it."
+# The tidy carries the save text, and rules of its own in place of the CB-4 line.
+SAVE_ONLY_SITE=skills/memory-curator/SKILL.md
 # CB-6 (one bead owner per plan, ADR-0068): byte-identical whole line at both sites.
 CB6_SIG="One bead owner per plan"
 CB6_SITES=(
@@ -341,11 +347,14 @@ fi
 check_block "CB-3 Capture gate"    "$CB3_SIG" "${CB3_SITES[@]}"
 check_block "CB-4 memory convention" "$CB4_SIG" "${CB4_SITES[@]}"
 assert_line_identical "CB-4 memory convention (byte-identity)" "$CB4_SIG" "${CB4_SITES[@]}"
+assert_line_identical "Save routing (byte-identity)" "$CB3_SAVE_SIG" "${CB3_SITES[@]}"
+check_block "Save text: words in a name" "$SAVE_NAME_SIG" "${CB3_SITES[@]}" "${CB4_SITES[@]}"
 check_block "CB-6 one bead owner per plan" "$CB6_SIG" "${CB6_SITES[@]}"
 assert_line_identical "CB-6 one bead owner per plan (byte-identity)" "$CB6_SIG" "${CB6_SITES[@]}"
 assert_line_identical "CB-8 leases (byte-identity)" "$CB8_SIG" "${CB8_SITES[@]}"
 check_block "CB-8 never-reclaim" "$CB8_RECLAIM_SIG" "${CB8_RECLAIM_SITES[@]}"
 assert_block_identical "CB-3 Capture gate (byte-identity)" "$CB3_ANCHOR" '^```$' "${CB3_SITES[@]}"
+assert_block_identical "Save text (byte-identity)" 'bd recall <kind>-<what-it-says>' '^```$' "${CB3_SITES[@]}" "${CB4_SITES[@]}" "$SAVE_ONLY_SITE"
 check_block "KB read-depth fragment" "$KB_SIG" "${KB_SITES[@]}"
 check_block "CB-5 Reviewer security floor" "$CB5_SIG" "${CB5_SITES[@]}"
 assert_block_identical "CB-5 Reviewer security floor (byte-identity)" "$CB5_ANCHOR" "$CB5_ENDRE" "${CB5_SITES[@]}"

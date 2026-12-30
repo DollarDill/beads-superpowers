@@ -66,7 +66,7 @@ Every agent gets all the skills. They differ in how your tasks and lessons reach
 | Devin CLI | The agent loads them itself | No |
 | Gemini CLI | The agent loads them itself | No |
 | Kimi Code | The agent loads them itself | No |
-| Pi | The agent loads them itself | No |
+| Pi | The agent loads them itself, if they are not there yet | No |
 | Antigravity | The agent loads them itself | No |
 
 "Start of a session only" means that we installed it in the real agent and checked what its model is given, on Linux. Nobody has run a full session on it with us yet.
@@ -113,9 +113,9 @@ For larger work, the agent stops for you at five points. [Build a feature](docs/
 
 ![A question starts research-driven-development and leaves findings that are kept. Separate problems start dispatching-parallel-agents. Work that needs its own space starts using-git-worktrees. You run bd-worktree for a second session on the same task list](docs/assets/skills-scale.svg)
 
-### When a session ends
+### Between sessions
 
-![You run session-handoff, and the next session picks up from it. When lessons pile up, memory-curator offers to merge and remove old ones](docs/assets/skills-memory.svg)
+![You run session-handoff, and the next session picks up from it. When there are too many lessons to list, memory-curator offers to merge them and to name them well](docs/assets/skills-memory.svg)
 
 ## The skills
 

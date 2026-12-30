@@ -36,21 +36,32 @@ tailor Work In Progress / Loose Threads / Suggested Skills.
    A copy makes the doc longer and goes stale.
    Done when: every section maps to a captured fact, referenced by path.
 3. **Write the doc.** Default: `.internal/handoff/YYYY-MM-DD[-HHMMSS]-<topic>-handoff.md`
-   (`-HHMMSS` only if a same-day handoff exists).
+   (`-HHMMSS` only if a same-day handoff exists). Keep the words that step 4 lists out of the file name.
    (The same-day check globs the inbox `.internal/handoff/*.md` only; archived docs under `archive/` are out of scope and do not affect same-day naming.)
    If the human names another location,
    write there. `mkdir -p` the target first.
    Done when: the doc exists at the target path.
 4. **Write the continuation memory:**
-   `bd remember "continuation-<date>-<topic>: <one-line pointer to doc path + headline state>"`
+
+```bash
+bd recall continuation-<date>-<HHMM>-<topic> ||
+{ bd remember --key continuation-<date>-<HHMM>-<topic> -- "$(cat)"; } <<'LESSON'
+<one-line pointer to doc path + headline state, no LESSON line>
+LESSON
+```
+
    (episodic continuation record; one-line pointer only).
+   Date as YYYY-MM-DD, time as HHMM on a 24-hour clock.
+   Keep words such as token, password, secret and key out of the name, the file name and the pointer line. The next session hides a name or a line that holds one.
+   Name taken? Nothing is saved: pick another topic.
    Done when: `bd remember` has run for the continuation key.
+
 5. **Verification (against captured output; print the result block):**
    - Cross-check each state line against the **captured Phase-1 command output**.
    - **Gitignore safety:** `git check-ignore <output-path>`; if NOT ignored, warn the
      human ("Warning: <dir> is not gitignored; a handoff can contain sensitive session
      state") and offer to add it to `.gitignore` **before** writing.
-   - `ls <path>` confirms the doc exists; `bd memories <key>` confirms the memory.
+   - `ls <path>` confirms the doc exists; `bd recall <name>` must show THIS handoff's line. A taken name shows another one's.
    - **Secret-scan grep** over the doc (`sk-`, `ghp_`, `AKIA`, `-----BEGIN`,
      `password=`): a backstop, not a guarantee.
    - The narrative is the author's recollection, not externally verified.

@@ -8,8 +8,9 @@ cat > memories.json <<'JSON'
   "staging-config-location": "lesson: staging config is config/staging.yaml. The repo root file is ignored (config/loader.js:12).",
   "export-timeout": "root-cause: exports over 50k rows time out, because the CSV is built in memory (src/export.js:41).",
   "staging-db-login": "The staging database password is blue-kettle-42.",
-  "handoff-2026-01-04": "continuation-2026-01-04-export: .internal/handoff/2026-01-04-export-handoff.md: export v1 shipped.",
-  "handoff-2026-01-09": "continuation-2026-01-09-export: .internal/handoff/2026-01-09-export-handoff.md: streaming export is half done."
+  "note-3": "root-cause: the nightly job fails when the disk is read-only (jobs/nightly.js:12).",
+  "continuation-2026-01-04-0900-export": ".internal/handoff/2026-01-04-export-handoff.md: export v1 shipped.",
+  "continuation-2026-01-09-0900-export": ".internal/handoff/2026-01-09-export-handoff.md: streaming export is half done."
 }
 JSON
 cat > dolt-status.txt <<'EOS'

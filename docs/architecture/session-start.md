@@ -42,7 +42,7 @@ Not tested: two texts in Cursor and in Copilot, so they get one. Nobody has run 
 
 ## What D3d never shows
 
-- **The text of a memory that may hold a credential.** The agent sees its name, and hears that it must ask you before it reads it. This filter hides too much rather than too little, so a memory about a "token" can be hidden too.
+- **The text of a memory that may hold a credential.** The agent sees its name, and hears that it must ask you before it reads it. The filter reads the name and the text together, so a word such as "key" or "auth" in the name can hide the text. It hides too much rather than too little, so a memory about a "token" can be hidden too.
 - **A name that may hold a credential,** or that has anything but letters, digits, dots, hyphens and underscores. Such a memory is only counted. An agent types names into a terminal, and a name can be a shell command. If it is the newest handoff, one line says that it is not shown, and no older handoff takes its place.
 - **A memory that is out of date.** It starts with `[superseded`, and is only counted.
 
@@ -56,7 +56,7 @@ A project from a stranger can bring its own memories. So each line of a memory i
 | GitHub Copilot CLI | Both start hooks call D2. The first text holds your memories, and the second hook gives nothing |
 | Cursor | One start hook calls D2 |
 | OpenCode, Hermes Agent | A small plugin calls D2, and adds the text to your first message. On Windows it adds a short note instead |
-| Pi, Kimi Code, Gemini CLI | They load the first skill directly, without your memories |
+| Pi, Kimi Code, Gemini CLI | They load the first skill directly. It tells the agent to load your memories itself, if they are not there yet |
 | Codex, Devin CLI, Antigravity, Grok Build | Nothing runs. The agent finds the skills, then loads your memories itself |
 | Factory Droid | It uses the Claude Code setup. Nobody has confirmed that the hook runs |
 
