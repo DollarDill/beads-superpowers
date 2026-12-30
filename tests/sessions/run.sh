@@ -3,7 +3,7 @@
 #
 #   run.sh --free [--case <glob>]
 #     Loads each session with a fake model and no network. Fails when one does not load.
-#   run.sh --paid <label> [--case <glob>] [--runs <n>] [--break <session>] [--cases <dir>] [--check-only]
+#   run.sh --paid <label> --runs <n> [--case <glob>] [--break <session>] [--cases <dir>] [--check-only]
 #     Real models, on the sign-in of the evals. Ask before you run it.
 #     --break cuts one piece of skill text first (breaks.py). --cases plays the cases in <dir>
 #     in place of those in evals/. --check-only stops before Docker, so it cannot check the image.
@@ -17,7 +17,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 READ="$ROOT/tests/sessions/read_in_full.py"
 die() { echo "sessions: $*" >&2; exit 1; }
-usage() { echo "usage: run.sh --free | --paid <label> | --mark-read. The top of the file lists the rest." >&2; exit 2; }
+usage() { echo "usage: run.sh --free | --paid <label> --runs <n> | --mark-read. The top of the file lists the rest." >&2; exit 2; }
 mode='' label='' glob='' runs='' cut='' cases='' check_only='' other_root=''
 while [ $# -gt 0 ]; do
   case $1 in
@@ -41,6 +41,7 @@ done
 [ "$mode" = paid ] || [ -z "$runs$cut$check_only" ] || die "--runs, --break and --check-only go only with --paid"
 [ "$mode" != free ] || [ -z "$cases" ] || die "--cases goes only with --paid and --mark-read"
 [[ -z $runs || $runs =~ ^[1-8]$ ]] || die "--runs takes a number from 1 to 8"
+[ "$mode" != paid ] || [ -n "$runs$check_only" ] || die "--paid needs --runs <n>: how many times each session is paid for"
 [ -z "$cases" ] || cases=$(cd "$cases" && pwd)
 cd "$ROOT"
 RECORD=.internal/evals/read-in-full.json
@@ -54,12 +55,12 @@ if [ "$mode" != free ] && [ -n "$(git status --porcelain --untracked-files=no)" 
   git status --short --untracked-files=no; die "uncommitted changes. Commit them first"
 fi
 
-# What runs is this copy, and what is checked is this copy. It holds tracked files only.
+# What runs is this copy, and what is checked is this copy. It holds only the tracked files that a session uses.
 if git ls-files -s | grep '^160000 '; then die "another repository inside this one, listed above. It may not be in the copy"; fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-mkdir "$T/plugin" "$T/cases"
-git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$T/plugin"
+mkdir "$T/plugin"
 [ -z "$cases" ] || cp -R "$cases/." "$T/cases"
+python3 -I "$READ" list "$T" | tar --null -T - -cf - | tar -xf - -C "$T/plugin"
 python3 -I "$READ" links "$T" || exit 1
 [ "$mode" != paid ] || python3 -I "$READ" files "$T" "$RECORD" "$(git rev-parse HEAD)" || die "stopped before Docker"
 
@@ -74,7 +75,7 @@ if [ "$mode" = mark-read ]; then
   build; python3 -I "$READ" mark "$T" "$RECORD" "$(git rev-parse HEAD)" "$image"; exit
 fi
 
-if [ -n "$cases" ]; then mv -f "$T/plugin/evals" "$T/evals-off"; mkdir "$T/plugin/evals"; mv -f "$T/cases" "$T/plugin/evals/cases"; fi
+if [ -n "$cases" ]; then mkdir -p "$T/plugin/evals"; mv -f "$T/cases" "$T/plugin/evals/cases"; fi
 if [ -n "$cut" ]; then python3 -I "$T/plugin/tests/sessions/breaks.py" "$T/plugin" "$cut"; fi
 if [ -n "$check_only" ]; then echo "sessions: checked. Nothing was started, and the image is not checked"; exit 0; fi
 
@@ -91,7 +92,7 @@ if [ -n "$glob" ]; then inside+=(--case "$glob"); fi
 if [ "$mode" = free ]; then
   docker run --network none "$@" "${inside[@]}"
 else
-  if [ -n "$runs" ]; then inside+=(--runs "$runs"); fi
+  inside+=(--runs "$runs")
   mkdir -p "$OUT"
   docker run -v bsp-eval-login:/home/tester/.claude -v "$OUT:/home/tester/out" "$@" "${inside[@]}"
   [ -s "$OUT/result.json" ] || die "no result file in $OUT"

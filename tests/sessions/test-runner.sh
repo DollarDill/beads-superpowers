@@ -26,11 +26,15 @@ FRESH="$T/fresh"; mkdir "$FRESH" && files | tar -xf - -C "$FRESH" && g "$FRESH" 
 fresh_copy() { local d; d=$(mktemp -d "$T/copy.XXXXXX") && cp -R "$FRESH/." "$d" && echo "$d"; }
 fin=skills/finishing-a-development-branch/SKILL.md
 
-# This docker starts nothing. It writes down what it was asked, and a build gives the ID in $T/image.
+# This docker starts nothing. It writes down what it was asked, and which files are in the plugin that it
+# was given ($T/copied). A build gives the ID in $T/image.
 mkdir "$T/bin" && cat >"$T/bin/docker" <<SH && chmod +x "$T/bin/docker" && : >"$T/docker.log" && echo sha256:one >"$T/image" || exit 1
 #!/bin/sh
 echo "\$*" >>"$T/docker.log"
-while [ \$# -gt 0 ]; do [ "\$1" != --iidfile ] || cat "$T/image" >"\$2"; shift; done
+while [ \$# -gt 0 ]; do
+  case \$1 in --iidfile) cat "$T/image" >"\$2" ;; *:/home/tester/source:ro) (cd "\${1%%:*}" && find . -type f) >"$T/copied" ;; esac
+  shift
+done
 SH
 real_path=$PATH; PATH="$T/bin:$PATH"
 
@@ -56,15 +60,17 @@ unread() { # name, words to find, then pairs of (file, content)
 }
 unread "a hook in a skill's frontmatter"   "$fin" "$fin" '---\nname: x\ndescription: y\nhooks:\n  Stop: []\n---\nText.\n'
 unread "a plugin that a prompt names"      "evals/x/us-new/prompt.md" evals/x/us-new/prompt.md '---\ntags: [session]\nplugins: [../../../more]\n---\nHi.\n'
-unread "a language server"                 ".lsp.json" .lsp.json '{}\n'
-unread "the script of a language server"   "tools/serve.sh" .lsp.json '{}\n' tools/serve.sh 'true\n'
-unread "an unknown new file at the root"   "whatever" whatever 'x\n'
-unread "a name with a newline and an escape code" 'odd\n\x1b[2Kname' $'odd\n\e[2Kname' 'x\n'
+unread "an unknown new file in hooks"      "hooks/whatever" hooks/whatever 'x\n'
+unread "a new script in a skill"           "skills/a/run.sh" skills/a/run.sh 'true\n'
+unread "how many files to read"            "sessions: 2 files" hooks/one 'x\n' hooks/two 'x\n'
+unread "a name with a newline and an escape code" 'hooks/odd\n\x1b[2Kname' $'hooks/odd\n\e[2Kname' 'x\n'
+unread "a session with tags on lines of their own" "evals/x/lines/case.yaml" evals/x/lines/prompt.md '---\ntags:\n  - session\n---\nHi.\n' evals/x/lines/case.yaml 'x: 1\n'
 
-# Every file counts, except plain text in a few places. One copy holds all of them.
+# Every file in the copy counts, except plain text in a few places. One project holds all of them.
 ODD=$(fresh_copy); PLAIN=$(fresh_copy); odd=()
 add() { mkdir -p "$(dirname "$1/$2")" && printf '%b' "$3" >"$1/$2"; }
 counts() { add "$ODD" "$1" "$2"; odd+=("$1"); }
+session='---\ntags: [x, session]\n---\nHi.\n'
 fm='---\nname: x\ndescription: y\n---\nText.\n'
 counts skills/a/env.md            '---\nname: x\nallowed-tools: Bash\n---\n'
 counts skills/a/crlf.md           '---\r\nname: x\r\nhooks: {}\r\n---\r\n'
@@ -79,26 +85,29 @@ counts skills/a/not-utf8.md       '\xff\xfe\n'
 counts skills/a/UPPER.MD          "$fm"
 counts skills/a/scripts/run.sh    'true\n'
 counts skills/loose.md            "$fm"
-counts agents/helper.md           "$fm"
-counts commands/go.md             "$fm"
-counts monitors/monitors.json     '[]\n'
+add "$ODD" evals/x/one/prompt.md  "$session"
 counts evals/x/one/graders/g.md   'type: llm\n'
 counts evals/mocks/tool/prompt.md 'Hi.\n'
-counts evals/x/mocks/prompt.md    'Hi.\n'
-counts evals/x/env/prompt.md      '---\ntags: [a]\nenv: {}\n---\n'
-counts evals/x/after/prompt.md    '---\nappend_system_prompt: |\n  text\nplugins: [x]\n---\n'
-counts docs/run.sh                'true\n'
+counts evals/x/mocks/prompt.md    "$session"
+counts evals/x/env/prompt.md      '---\ntags: [session]\nenv: {}\n---\n'
+counts evals/x/after/prompt.md    '---\ntags: [session]\nappend_system_prompt: |\n  text\nplugins: [x]\n---\n'
 commit_all "$ODD" odd
 (eval "$check \"$ODD\"") >"$T/out" 2>&1
 for f in "${odd[@]}"; do if grep -qF "'$f'" "$T/out"; then ok "it counts: $f"; else echo "FAIL: it counts: $f"; rc=1; fi; done
 add "$PLAIN" skills/a/SKILL.md       '---\nname: x\ndescription: y: "z"\ndisable-model-invocation: true\n---\nText.\n'
 add "$PLAIN" skills/a/references/b.md '# Text\n\n---\nhooks: this is not frontmatter\n---\n'
 add "$PLAIN" evals/x/one/prompt.md   '---\ndescription: "a: b"\ntags: [session]\nmodel: opus\nruns: 3\nmax_turns: 9\ntimeout_seconds: 9\nallowed_tools: [Bash]\nappend_system_prompt: |\n  A rule.\n\n  plugins: this is text\n---\nHi.\n'
-add "$PLAIN" docs/a/b.md             '---\nany: thing\n---\n'
-add "$PLAIN" NEW.md                  'Text.\n'
 commit_all "$PLAIN" plain
 expect_ok   "plain text does not count"  "$check \"\$PLAIN\""
-NEW_MOCK=$(fresh_copy); mkdir -p "$NEW_MOCK/evals/x/us-new/mocks/user"; echo hi >"$NEW_MOCK/evals/x/us-new/mocks/user/ask.md"; commit_all "$NEW_MOCK" mock
+
+# Any other file is not in the copy. So it cannot run, and nobody has to read it.
+LEFT_OUT=$(fresh_copy); left_out=(.lsp.json whatever NEW.md tools/serve.sh agents/helper.md commands/go.md monitors/monitors.json
+  docs/run.sh tests/run.sh tests/agents/more.sh evals/more evals/x/plain/scaffold.sh evals/x/plain/graders/g.md)
+for f in "${left_out[@]}"; do add "$LEFT_OUT" "$f" 'x\n'; done
+add "$LEFT_OUT" evals/x/plain/prompt.md '---\ntags: [session-write, x]\n---\ntags: [session]\n'
+commit_all "$LEFT_OUT" new
+expect_ok   "a file that no session uses" "$check \"\$LEFT_OUT\""
+NEW_MOCK=$(fresh_copy); mkdir -p "$NEW_MOCK/evals/x/us-new/mocks/user"; echo hi >"$NEW_MOCK/evals/x/us-new/mocks/user/ask.md"; add "$NEW_MOCK" evals/x/us-new/prompt.md "$session"; commit_all "$NEW_MOCK" mock
 expect_fail "a new mock"                 "$check \"\$NEW_MOCK\"" "evals/x/us-new/mocks/user/ask.md"
 GONE=$(fresh_copy); g "$GONE" rm -q hooks/session-start-memories && g "$GONE" commit -qm gone
 expect_fail "a hook that is gone"        "$check \"\$GONE\"" "hooks/session-start-memories"
@@ -108,8 +117,8 @@ DIRTY=$(fresh_copy); echo "One more line." >>"$DIRTY/$fin"
 expect_fail "uncommitted changes"        "$check \"\$DIRTY\"" "uncommitted"
 LINK=$(fresh_copy); ln -s /etc/hosts "$LINK/skills/link"; commit_all "$LINK" link
 expect_fail "a symlink"                  "$check \"\$LINK\"" "skills/link"
-MCP=$(fresh_copy); mkdir "$MCP/docs/deep"; echo '{}' >"$MCP/docs/deep/.MCP.json"; commit_all "$MCP" mcp
-expect_fail "an .mcp.json"               "$check \"\$MCP\"" "docs/deep/.MCP.json"
+MCP=$(fresh_copy); mkdir "$MCP/hooks/deep"; echo '{}' >"$MCP/hooks/deep/.MCP.json"; commit_all "$MCP" mcp
+expect_fail "an .mcp.json"               "$check \"\$MCP\"" "hooks/deep/.MCP.json"
 SUB=$(fresh_copy); mkdir "$SUB/skills/sub"; g "$SUB" update-index --add --cacheinfo "160000,$(git rev-parse HEAD),skills/sub"; g "$SUB" commit -qm sub
 expect_fail "another repository inside"  "$check \"\$SUB\"" "skills/sub"
 expect_fail "a stale break stops the run" 'commit_all "$CHANGED" stale; bash tests/sessions/run.sh --mark-read --root "$CHANGED"; bash tests/sessions/run.sh --paid t --break us-session-finish --check-only --root "$CHANGED"' "found 0 times"
@@ -120,6 +129,10 @@ expect_fail "other cases, with a plugin" "$check \"\$FRESH\" --cases \"\$CASES\"
 (eval "$check \"\$FRESH\" --cases \"\$CASES\"") >"$T/out" 2>&1
 if grep -qF us-other/case.yaml "$T/out" && ! grep -qF us-other/prompt.md "$T/out"; then ok "other cases, with a plain prompt"; else bad "other cases, with a plain prompt"; fi
 expect_ok   "other cases, marked as read" 'bash tests/sessions/run.sh --mark-read --cases "$CASES" --root "$FRESH" && '"$check"' "$FRESH" --cases "$CASES"'
+expect_ok   "after that, the project's own cases are still read" "$check \"\$FRESH\""
+OWN_NEW=$(fresh_copy); add "$OWN_NEW" evals/x/us-new/prompt.md "$session"; add "$OWN_NEW" evals/x/us-new/case.yaml 'x: 1\n'; add "$OWN_NEW" evals/mocks/user/ask.md 'x\n'; commit_all "$OWN_NEW" own
+(eval "$check \"\$OWN_NEW\" --cases \"\$CASES\"") >"$T/out" 2>&1
+if grep -qF evals/mocks/user/ask.md "$T/out" && ! grep -qF us-new "$T/out"; then ok "other cases use the shared mocks, and not the project's own cases"; else bad "other cases use the shared mocks, and not the project's own cases"; fi
 expect_fail "a label that is a path"     'bash tests/sessions/run.sh --paid ../t --check-only --root "$FRESH"' "label"
 expect_fail "a label that has a result"  'mkdir -p "$FRESH/.internal/evals/sessions/old" && echo "{}" >"$FRESH/.internal/evals/sessions/old/result.json"; bash tests/sessions/run.sh --paid old --check-only --root "$FRESH"' "already"
 expect_fail "no mode, no run"            'bash tests/sessions/run.sh --case x --root "$FRESH"' "usage"
@@ -133,15 +146,22 @@ for option in --runs --case --break --cases --root; do
 done
 expect_fail "--paid with no label"       "$own --paid --check-only" "usage: run.sh"
 for n in 0 9 08 10 x; do expect_fail "--runs $n" "$own --paid t --runs $n --check-only" "from 1 to 8"; done
+expect_fail "a paid run with no --runs"  "$own --paid t" "--paid needs --runs"
 expect_ok   "--runs 8"                   "$own --paid t --runs 8 --check-only"
-expect_fail "a paid run of another checkout" 'bash tests/sessions/run.sh --paid t --root "$FRESH"' "--root goes only with --check-only"
+expect_fail "a paid run of another checkout" 'bash tests/sessions/run.sh --paid t --runs 1 --root "$FRESH"' "--root goes only with --check-only"
 cp "$T/docker.log" "$T/out"
 if grep -q '^build ' "$T/docker.log" && ! grep -vqE '^(info|build) ?' "$T/docker.log" && ! grep -q bsp-eval-login "$T/docker.log"; then
   ok "nothing above started a container or named the volume"; else bad "nothing above started a container or named the volume"; fi
+bash tests/sessions/run.sh --free --root "$LEFT_OUT" >/dev/null 2>&1; cp "$T/copied" "$T/out"
+for f in "${left_out[@]}" evals/x/plain/prompt.md; do if grep -qxF "./$f" "$T/copied"; then echo "FAIL: it is not in the copy: $f"; rc=1; else ok "it is not in the copy: $f"; fi; done
+for f in hooks/session-start "$fin" .claude-plugin/plugin.json tests/sessions/inside.sh tests/agents/Dockerfile evals/using-superpowers/us-session-idea-to-build-choice/case.yaml; do
+  if grep -qxF "./$f" "$T/copied"; then ok "it is in the copy: $f"; else echo "FAIL: it is in the copy: $f"; rc=1; fi; done
+add "$LEFT_OUT" evals/x/plain/prompt.md "$session"; commit_all "$LEFT_OUT" tag
+expect_fail "a case that became a session" "$check \"\$LEFT_OUT\"" "evals/x/plain/scaffold.sh"
 : >"$T/docker.log"
 expect_ok   "a check says that it left out the image" "$own --paid t --check-only | grep -F 'image is not checked' && [ ! -s \"\$T/docker.log\" ]"
 echo sha256:two >"$T/image"
-expect_fail "an image that changed"      "$own --paid t" "the image is not the one"
+expect_fail "an image that changed"      "$own --paid t --runs 2" "look at what tests/agents/Dockerfile and its base image are now"
 if grep -q '^run ' "$T/docker.log"; then cp "$T/docker.log" "$T/out"; bad "an image that changed starts nothing"; else ok "an image that changed starts nothing"; fi
 echo sha256:one >"$T/image"; : >"$T/docker.log"
 expect_fail "a paid run with no result"  "$own --paid t --runs 2" "no result file"
@@ -150,6 +170,9 @@ paid=$(grep '^run ' "$T/docker.log")
 if [ "$(printf '%s\n' "$paid" | grep -c .)" = 1 ] && [ "$(grep -o bsp-eval-login "$T/docker.log" | grep -c .)" = 1 ] \
   && [[ $paid == *"-v bsp-eval-login:/home/tester/.claude "* && $paid == *" sha256:one bash "* ]]; then
   ok "a paid run mounts the volume once, and runs the image that was checked"; else bad "a paid run mounts the volume once, and runs the image that was checked"; fi
+expect_fail "a paid run of other cases"  "ln -s cases '$T/linked'; $own --paid t --runs 2 --cases '$T/linked'" "no result file"
+cp "$T/copied" "$T/out"
+if grep -qxF ./evals/cases/us-other/case.yaml "$T/copied" && ! grep -qvE '^\./(evals/cases|skills|hooks|tests|\.claude-plugin)/' "$T/copied"; then ok "it plays only those"; else bad "it plays only those"; fi
 if command -v just >/dev/null 2>&1; then
   : >"$T/docker.log"; touch "$T/us-a"; just --justfile "$FRESH/justfile" sessions --free --case "$T/us-*  ;echo x" >/dev/null 2>&1; cp "$T/docker.log" "$T/out"
   if grep -qF -- "--case $T/us-*  ;echo x" "$T/docker.log"; then ok "just passes each value as it is"; else bad "just passes each value as it is"; fi
@@ -166,7 +189,7 @@ if ! { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }; then
 TOY="$T/toy"; mkdir -p "$TOY/evals/free" "$TOY/.claude-plugin" && files tests/sessions tests/agents | tar -xf - -C "$TOY" || exit 1
 cp -R tests/sessions/free/us-session-free "$TOY/evals/free/"
 echo '{"name":"toy","version":"0.0.1","description":"A toy"}' >"$TOY/.claude-plugin/plugin.json"
-python3 -I - tests/sessions/free/1-look.sh tests/sessions/free/2-work.sh >"$TOY/script.json" <<'PY' || exit 1
+python3 -I - tests/sessions/free/1-look.sh tests/sessions/free/2-work.sh >"$TOY/tests/sessions/script.json" <<'PY' || exit 1
 import json, sys
 print(json.dumps([{"name": "Bash", "input": {"command": open(f, encoding="utf-8").read(), "description": "x"}} for f in sys.argv[1:]]))
 PY
@@ -188,7 +211,7 @@ echo '{"cases":[{"name":"us-session-free","arms":{"with":[{"tracePath":"'$d'/tra
 SH
 inside() { docker run --rm --network none -v "$TOY:/home/tester/source:ro" -v "$T/stub:/stub:ro" -v "$T/saved:/home/tester/out" bsp-sessions \
   bash -c 'PATH=/stub:$PATH exec bash /home/tester/source/tests/sessions/inside.sh "$@"' x "$@"; }
-expect_ok   "as many runs as the case asks" 'inside paid && [ -f "$T/saved/traces/us-session-free-1.jsonl" ]'
+expect_ok   "as many runs as were asked" 'inside paid --runs 1 && [ -f "$T/saved/traces/us-session-free-1.jsonl" ]'
 expect_fail "fewer runs than were asked" 'inside paid --runs 2' "us-session-free: 1 of 2 runs"
 rm -f "$T/saved/traces/"*; touch "$T/stub/link"
 expect_fail "a trace that is a symlink" 'inside free' "its trace is a symlink"
@@ -198,7 +221,5 @@ echo 'false' >>"$TOY/$sc/scaffold.sh"
 expect_fail "a scaffold that fails" 'bash tests/sessions/run.sh --free --root "$TOY"' "scaffold failed"
 cp "tests/sessions/free/us-session-free/scaffold.sh" "$TOY/$sc/scaffold.sh"; echo 'type: no-such-type' >"$TOY/$sc/graders/ends.md"
 expect_fail "a case that does not load" 'bash tests/sessions/run.sh --free --root "$TOY"' "us-session-free did not load"
-cp tests/sessions/free/us-session-free/graders/ends.md "$TOY/$sc/graders/ends.md"; grep -v '^runs:' tests/sessions/free/us-session-free/prompt.md >"$TOY/$sc/prompt.md"
-expect_fail "a case that does not say how many runs" 'bash tests/sessions/run.sh --free --root "$TOY"' "write how many runs"
 expect_fail "no case with that name" 'bash tests/sessions/run.sh --free --case no-such-case --root "$TOY"' "no case"
 exit "$rc"

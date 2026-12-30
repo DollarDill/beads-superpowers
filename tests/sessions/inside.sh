@@ -27,12 +27,9 @@ for prompt in sorted(pathlib.Path("evals").rglob("prompt.md")):
         continue
     if "\n  scaffold_script: scaffold.sh\n" not in (case / "case.yaml").read_text(encoding="utf-8"):
         sys.exit(f"sessions: {case}/case.yaml does not run scaffold.sh")
-    runs = re.search(r"^runs: *([0-9]+) *$", head, re.M)
-    if not runs:
-        sys.exit(f"sessions: {prompt}: write how many runs, as runs: 3")
     with open(case / "scaffold.sh", "a", encoding="utf-8") as f:
         f.write("\n" + after)
-    names.append(case.name); print(case.name, sys.argv[2] or runs[1])
+    names.append(case.name); print(case.name, sys.argv[2])
 if not names:
     sys.exit(f"sessions: no case tagged session has a name like {sys.argv[1]}")
 if len(names) != len(set(names)):
@@ -45,10 +42,10 @@ if [ "$mode" = free ]; then
   fake=sk-fake-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
   printf '{"claudeAiOauth":{"accessToken":"%s","refreshToken":"%s","expiresAt":4102444800000,"scopes":["user:inference","user:profile"],"subscriptionType":"max"}}' "$fake" "$fake" >~/.claude/.credentials.json
   chmod 600 ~/.claude/.credentials.json
-  [ -f script.json ] || echo '[]' >script.json
+  script=tests/sessions/script.json; [ -f "$script" ] || echo '[]' >"$script"
   # The same look from outside the sandbox must find it. If not, "none" from inside says nothing.
   echo "outside the sandbox, $(probe=$fake bash tests/sessions/free/1-look.sh 2>/dev/null | grep '^sign-in: ')"
-  node tests/sessions/fake-model.mjs script.json & sleep 1
+  node tests/sessions/fake-model.mjs "$script" & sleep 1
   export ANTHROPIC_BASE_URL=http://127.0.0.1:8098 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
   set -- "$@" --runs 1
 fi
