@@ -63,6 +63,16 @@ grep -q "CONTINUATION NEW BODY" < <(echo "$out") && { echo "FAIL: continuation b
 # shellcheck disable=SC2016  # backticks are literal markdown in the asserted output, not expansions
 grep -q 'continuation over budget — `bd recall continuation-2026-07-07-new`' < <(echo "$out") || { echo "FAIL: degraded continuation pointer line absent"; exit 1; }
 
+# A newest handoff that does not fit and may hold a credential keeps its warning.
+cat > "$TMP/fixtures/memories.json" <<'FIX'
+{
+  "keep": "@type=x @salience=5 y",
+  "continuation-2026-07-08-x": "the password is LEAK"
+}
+FIX
+out=$(bsp_compose_memories 40)
+grep -q 'continuation-2026-07-08-x`: may hold a credential, so ask your user' < <(echo "$out") || { echo "FAIL: over-budget handoff lost its warning: $out"; exit 1; }
+
 # 4. pre-sweep notice when no salience headers exist
 cat > "$TMP/fixtures/memories.json" <<'FIX'
 {
@@ -74,16 +84,16 @@ out=$(bsp_compose_memories 8192)
 grep -q "curation sweep" < <(echo "$out") || { echo "FAIL: pre-sweep notice absent"; exit 1; }
 
 # 5. ceiling counts BYTES, not chars: em-dash body is 30 chars but 90 bytes.
-# Ceiling 60: continuation (20B, exempt) + 90B = 110 > 60 -> must be clipped
-# with the +N tail (1 of 2 injected). Char-counting (20+30=50 <= 60) would
-# wrongly keep it and emit no tail.
+# Ceiling 130: the two sections are about 160 bytes and 100 characters, so the
+# second one must be clipped, with the tail (1 of 2 injected). Char-counting
+# would wrongly keep it and emit no tail.
 cat > "$TMP/fixtures/memories.json" <<'FIX'
 {
   "utf8-lesson": "@type=semantic:lesson @created=2026-07-07 @salience=5 ——————————————————————————————",
   "continuation-2026-07-07-x": "SHORT CONT BODY XXXX"
 }
 FIX
-out=$(bsp_compose_memories 60)
+out=$(bsp_compose_memories 130)
 grep -q "SHORT CONT BODY" < <(echo "$out") || { echo "FAIL: continuation clipped in byte-ceiling test"; exit 1; }
 grep -q "full digest: run the getting-up-to-speed skill" < <(echo "$out") || { echo "FAIL: multi-byte body not clipped — ceiling counted chars, not bytes"; exit 1; }
 grep -q "core memories: 1 of 2 injected" < <(echo "$out") || { echo "FAIL: byte-test disclosure wrong"; exit 1; }

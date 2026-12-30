@@ -105,6 +105,18 @@ _CRED_I=re.compile(r"token|secret|passw|pass[\s_.-]*(?:phrase|code|word)|[a-z0-9
 # with an operator. A camelCase Pass, Sess or Auth name with an operator or a
 # credential suffix is already caught above (dbPass=, authKey).
 _CRED_CAMEL=re.compile(r"ASIA[0-9A-Z]{8}|[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
+# The starts of known tokens, and phrases that give a password, a PIN or a signature. The session
+# start has the same list, in names_credential and looks_random of hooks/memory-text.awk.
+_SHAPES=re.compile(r"(?<![a-z0-9])(?:(?:hf|sbp|ntn|gsk|r8|glsa)_|(?:pplx|tvly|nvapi|key)-|(?:sg|hv[sbr]|dp\.[a-z]{1,8})\.|gl[a-z]{1,8}-)[a-z0-9]{10}"
+    r"|do[opr]_v1_|whsec_|shp(?:at|ca|pa|ss)_|at[ac]tt3x|lin_api_|xapp-[0-9]|dckr_pat_|sq0[a-z]{1,8}-|xkeysib-|figd_|sntry[su]_|rubygems_|pscale_[a-z]{1,8}_|pypi-age|pat-[a-z]{1,8}[0-9]-"
+    r"|(?<![a-z0-9+])(?:sk|dapi)[0-9a-f]{32,}(?![a-z0-9+])|[0-9]{8}:aa[a-z0-9_-]{5}"
+    r"|(?<![a-z0-9])(?:root|admin|db|database|login|wifi|smtp|sudo|user|account|my|your) pass is \S|(?<![a-z0-9])pass (?:is )?[a-z]\S{0,80}[0-9]"
+    r"|(?<![a-z0-9])pin(?: is| ?[:=]) ?[0-9]{4}|wi-?fi ?[:=] ?\S|(?<![a-z0-9])sig=\S|(?<![a-z0-9])basic [a-z0-9+/]{1,200}="
+    r"|:[0-9]{1,9}:[^\s:]{1,80}:[^\s:]{1,80}:\S",re.I)
+# A run of 20 letters and digits that mixes capitals, small letters and digits is a token, whoever
+# made it. A commit or a checksum has no capitals, and a name such as getUserFromStore no digit.
+def _random(t):
+    return any(len(w)>=20 and re.search("[A-Z]",w) and re.search("[a-z]",w) and re.search("[0-9]",w) for w in re.split(r"[^A-Za-z0-9+]+",t))
 # Tools whose -p is a password (mysql -pX, docker login -p X, sshpass -p X,
 # mongosh -p X), redis-cli -a X, and curl -u user:value, including combined
 # short flags (-su, -sSu, -ku), -U and --proxy-user. Over-withholds the same
@@ -127,7 +139,7 @@ def _cred(t):
     # a zero-width or fullwidth split hides it from the gist-path mask.
     if _SECRET.search(t):
         return True
-    if _CRED_I.search(t) or _CRED_CAMEL.search(t):
+    if _CRED_I.search(t) or _CRED_CAMEL.search(t) or _SHAPES.search(t) or _random(t):
         return True
     low=t.lower()
     if any(x in low for x in _PW_P) and _PFLAG.search(t):

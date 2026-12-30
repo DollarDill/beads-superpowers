@@ -212,8 +212,8 @@ total=7 digest=7 hazard=3
   # (T2d) What the start hides, the list hides too: a hint in the name or in the old marks, a name
   # that labels the value, and a mark or a blank that is written to look like something else.
   fake_bd "$TMP/bin-t2d"
-  if ! PATH="$TMP/bin-t2d:$PATH" python3 -I - "$SCRIPT" "$TMP/bin-t2d/mem.json" <<'PY'
-import json, subprocess, sys
+  if ! PATH="$TMP/bin-t2d:$PATH" python3 -I - "$SCRIPT" "$TMP/bin-t2d/mem.json" "$DATA/more-shapes.json" <<'PY'
+import json, re, subprocess, sys
 S = "@salience=4 "
 def digest(mem):
     with open(sys.argv[2], "w", encoding="utf-8") as fh: json.dump(mem, fh, ensure_ascii=False)
@@ -266,6 +266,14 @@ for k, v in shown.items():
         bad = 1; print("FAIL: T2d not shown: " + k)
 if any("LEAK" in line for line in got):
     bad = 1; print("FAIL: T2d a value was printed")
+# tests/hooks/test-memory-text.sh reads the same shapes, so that the start and the list hide the same.
+fill = lambda t: re.sub(r"<(h?)(\d+)>", lambda m: (("1ea47c09" if m[1] else "Leak7Qx2Nd9Vw4") * 9)[:int(m[2])], t)
+with open(sys.argv[3], encoding="utf-8") as fh: shapes = json.load(fh)
+for kind, texts in shapes.items():
+    got = "\n".join(digest({"lesson-%d" % i: S + fill(t) for i, t in enumerate(texts)}))
+    for i, t in enumerate(texts):
+        if ("`lesson-%d` — [gist withheld" % i in got) != (kind == "hidden"):
+            bad = 1; print("FAIL: T2d %s: not %s" % (t, kind))
 # A name that is not plain prints no name and no text, as a line break in one fakes a section.
 odd = "`` — [memory withheld: its name is not plain; run bd memories to review]"
 long = "a" * 200

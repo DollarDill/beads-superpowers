@@ -292,8 +292,9 @@ bsp_compose_memories() {
                 # continuation: first claim on the allowance, but no bypass —
                 # degrade to a pointer line that preserves the key (ADR-0052)
                 # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
-                entry="continuation over budget — \`bd recall ${key}\`
-"
+                # One that may hold a credential is a single line, with its warning: it stays.
+                case "$entry" in "### "*) entry="continuation over budget — \`bd recall ${key}\`
+" ;; esac
                 section="${section}${entry}"
                 used=$((used + $(printf '%s' "$entry" | wc -c)))
             fi

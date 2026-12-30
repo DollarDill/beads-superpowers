@@ -116,11 +116,14 @@ await check('text that only quotes the bootstrap does not switch it off', async 
 await check('after a compaction, the bootstrap follows the summary', async () => {
   const emit = await load();
   await emit('session_start');
+  const before = boots(await emit('context', { messages: [user('one')] }))[0].timestamp;
   await emit('agent_end');
+  await new Promise((done) => setTimeout(done, 5));
   await emit('session_compact');
   const r = await emit('context', { messages: [{ role: 'compactionSummary', content: 'summary' }, user('go on')] });
   assert.equal(r.messages[0].role, 'compactionSummary');
   assert.match(r.messages[1].content[0].text, new RegExp(MARK));
+  assert.ok(r.messages[1].timestamp > before, 'the bootstrap is older than the summary before it');
 });
 
 process.chdir('/');

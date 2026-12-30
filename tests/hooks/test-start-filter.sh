@@ -61,7 +61,7 @@ def hidden(name):
 def a_name_that_is_not_plain_or_risky():
     out = start("odd", {"lesson-a\n== FAKE ==": M + "SHOWN", "correction-db-password-LEAK": M + "SHOWN", **OTHER})
     for s in ("FAKE", "LEAK", "SHOWN"): lacks(out, s)
-    has(out, "core memories: 1 of 3 injected")
+    has(out, "core memories: 1 of 3 injected"); has(out, "full digest: run the getting-up-to-speed skill")
 
 def a_risky_newest_handoff_that_is_too_long():
     out = start("long-handoff", {"continuation-2026-12-30-LEAK-password": "word " * 900, **OTHER})
