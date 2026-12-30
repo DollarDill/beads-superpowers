@@ -2,7 +2,7 @@
 
 A plugin for coding agents. It joins the method of [superpowers](https://github.com/obra/superpowers) (skills in plain Markdown) with the memory of [beads](https://github.com/gastownhall/beads) (`bd`, a task database). Users run it in their own projects, so treat each change as a change to someone's production setup.
 
-**Version:** 0.17.0
+**Version:** 0.17.1
 
 Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for Claude Code. Edit only this file.
 
