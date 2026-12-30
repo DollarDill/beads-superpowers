@@ -91,7 +91,7 @@ _OP=r"[\\\"\x27\]*]{0,4}\s{0,8}[=:]"
 # followed by an operator; a compound key name with an optional separator (api
 # key, aws.access.key, ssh-key); any word ending in key or keys followed by an
 # operator.
-_CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]"
+_CRED_I=re.compile(r"token|secret|passw|pass[\s_.-]*(?:phrase|code|word)|[a-z0-9_-]\.eyj|ya29\.|[\x00-\x08\x0e-\x1f\x7f-\x84\x86-\x9f]|passphrase|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]"
     r"|(?:pass|sess|auth)[a-z0-9_.-]{0,16}"+_OP+
     r"|(?<![a-z0-9-])--?[a-z0-9_.-]{0,32}(?:pass|auth)"
     r"|session[\s_.-]?(?:id|key|token|cookie|secret)"
@@ -104,7 +104,29 @@ _CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|
 # camelCase segments, case-sensitive: mysqlPwd, dbPw, dbCreds, and userSid only
 # with an operator. A camelCase Pass, Sess or Auth name with an operator or a
 # credential suffix is already caught above (dbPass=, authKey).
-_CRED_CAMEL=re.compile(r"[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
+_CRED_CAMEL=re.compile(r"ASIA[0-9A-Z]{8}|[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
+# The starts of known tokens, and phrases that give a password, a PIN or a signature. The session
+# start has the same list, in names_credential and looks_random of hooks/memory-text.awk.
+_SHAPES=re.compile(r"(?<![a-z0-9])(?:(?:(?:hf|sbp|ntn|gsk|glsa)_|(?:pplx|tvly|nvapi)-|sg\.)[a-z0-9]{10}"
+    r"|(?:gl(?:[a-z]{0,8}t|oas)-|hv[sbr]\.|dp\.(?:pt|st|ct|sa|scim|audit)\.)[a-z0-9_-]{10}"
+    r"|(?:sk_|key-|pat[a-z0-9]{1,40}\.)[0-9a-f]{10}|pat-[a-z]{1,8}[0-9]-)|[0-9a-f]{10}-us[0-9]"
+    r"|do[opr]_v1_|whsec_|shp(?:at|ca|pa|ss)_|at[ac]tt3x|lin_api_|xapp-[0-9]|dckr_[a-z]{1,8}_|sq0[a-z]{1,8}-|xkeysib-|figd_|sntry[su]_|rubygems_|pscale_[a-z]{1,8}_|pypi-age"
+    r"|gocspx-|pmak-|nrak-|hrku-|bkua_|lsv2_|[0-9]{8}:aa[a-z0-9_-]{5}|(?<![a-z0-9])sk-|gh[oprsu]_|glpat-|xox[a-z]-|begin [a-z ]{0,40}private"
+    r"|(?<![a-z0-9])(?:root|admin|db|database|wifi|smtp|sudo|mail) pass is \S|(?<![a-z0-9])pass is [a-z]\S{0,80}[0-9]|[/|] ?pass [a-z]\S{0,80}[0-9]"
+    r"|(?<![a-z0-9])pin(?: is| ?:) ?[0-9]{4,40}(?:[^0-9.]|\.? |\.?$)|wi-?fi ?[:=] ?\S{0,80}[0-9]|[?&]sig=\S|(?<![a-z0-9])basic [a-z0-9+/]{10,150}="
+    r"|(?:localhost|\.[a-z0-9-]{1,60}):[0-9]{4,5}:[a-z*][^\s:]{0,60}:[a-z*][^\s:]{0,60}:\S",re.I)
+# A run of 20 letters and digits that mixes capitals, small letters and digits is a token, whoever
+# made it. A commit or a checksum has no capitals, and a name such as getUserFromStore no digit.
+# Two makers put a short word before 32 hex digits. A seed for one-time codes is capitals and the
+# digits 2 to 7. A secret key of AWS is 40 characters, and a slash can cut it.
+def _mixed(w):
+    return re.search("[A-Z]",w) and re.search("[a-z]",w) and re.search("[0-9]",w)
+def _random(t):
+    return (any(len(w)>=20 and _mixed(w) or re.fullmatch("[A-Z2-7]{32,}|(?:[Ss][Kk]|[Dd][Aa][Pp][Ii])[0-9a-fA-F]{32,}",w) for w in re.split(r"[^A-Za-z0-9+]+",t))
+        or any(len(w)==40 and _mixed(w) for w in re.split(r"[^A-Za-z0-9+/]+",t)))
+# Characters that show nothing, or that turn the text around: each can split or hide a word. The
+# session start hides a text with one, so the list does too.
+_UNSEEN=re.compile("[\u115f\u1160\u17b4\u17b5\u180b-\u180f\u3164\uffa0\U000e0000-\U000e0fff]")
 # Tools whose -p is a password (mysql -pX, docker login -p X, sshpass -p X,
 # mongosh -p X), redis-cli -a X, and curl -u user:value, including combined
 # short flags (-su, -sSu, -ku), -U and --proxy-user. Over-withholds the same
@@ -116,6 +138,16 @@ _PFLAG=re.compile(r"(?<![A-Za-z0-9-])-p")
 _AFLAG=re.compile(r"(?<![A-Za-z0-9-])-a")
 _UFLAG=re.compile(r"(?<![A-Za-z0-9-])(?:-[A-Za-z]{0,8}[uU]|--user|--proxy-user)")
 def _cred(t):
+    if _UNSEEN.search(t) or any(unicodedata.category(c)=="Cf" for c in t):
+        return True
+    # What only looks like a hyphen, like a quote or like nothing at all, as the session start reads
+    # it. Both are read, as a hyphen more can also end a match.
+    t=unicodedata.normalize("NFKC",t).replace("—","-")
+    u=re.sub("[\u034f\ufe00-\ufe0f]","",t)
+    u=re.sub("[\u2010-\u2015\u2212]","-",u)
+    u=re.sub("[\u2018-\u201f]",chr(34),u)
+    return _holds(t) or u!=t and _holds(u)
+def _holds(t):
     # Normalize first so fullwidth letters and zero-width joiners cannot split
     # a credential word: NFKC folds compatibility forms, Cf characters drop.
     t=unicodedata.normalize("NFKC",t)
@@ -127,7 +159,7 @@ def _cred(t):
     # a zero-width or fullwidth split hides it from the gist-path mask.
     if _SECRET.search(t):
         return True
-    if _CRED_I.search(t) or _CRED_CAMEL.search(t):
+    if _CRED_I.search(t) or _CRED_CAMEL.search(t) or _SHAPES.search(t) or _random(t):
         return True
     low=t.lower()
     if any(x in low for x in _PW_P) and _PFLAG.search(t):
@@ -210,12 +242,15 @@ for k,v in sorted(items.items()):
     # of a mark, and here a mark may be empty too. Blanks are folded as in the
     # body, so a run of them cannot split a hint. Each is read after the name, as
     # the hint may stand in the name and the value in the text. Without marks the
-    # texts are the same, and one read is enough.
+    # texts are the same, and one read is enough. Last, the text with no backtick and no
+    # invisible character: before a mark, either one keeps the mark, and alone it counts as a word.
     bare=re.sub(r"[\t-\r\x85\u2028\u2029]"," ",v)
     bare=re.sub(r"^ *(?:@(?:type|created|salience|refs|tags)=[^ ]*(?: +|$))+","",bare)
-    texts={re.sub(r"\s+"," ",t).strip() for t in (body,v,bare)}
+    clean="".join(c for c in v.replace("`","") if unicodedata.category(c)!="Cf")
+    clean=re.sub(r"^\s*(?:@(?:type|created|salience|refs|tags)=\S*(?:\s+|$))+","",clean)
+    texts={re.sub(r"\s+"," ",t).strip() for t in (body,v,bare,clean)}
     if (any(_cred(re.sub(r"\s+"," ",k+" "+t)) for t in texts) or _LABEL_END.search(k)
-            or _LABEL.search(k) and any(len(t.replace("`","").split())<2 for t in texts)):
+            or _LABEL.search(k) and any(len(re.sub("[`\u034f\ufe00-\ufe0f]","",t).split())<2 for t in texts)):
         excerpt=_WITHHELD.format(k)
     # The key prints raw, so it gets the same checks: a flagged key withholds
     # the key and the gist, even when the body itself holds no indicator.

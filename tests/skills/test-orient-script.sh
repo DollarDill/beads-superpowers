@@ -380,6 +380,38 @@ total=8 digest=8 hazard=1
   fi
   echo "PASS: name_not_plain"
 
+  # (T2d) The list hides and shows the same as the start.
+  fake_bd "$TMP/bin-t2d"
+  if ! PATH="$TMP/bin-t2d:$PATH" python3 -I - "$SCRIPT" "$TMP/bin-t2d/mem.json" "$DATA/more-shapes.json" <<'PY'
+import json, re, subprocess, sys
+def digest(mem):
+    with open(sys.argv[2], "w", encoding="utf-8") as fh: json.dump(mem, fh, ensure_ascii=False)
+    out = subprocess.run(["bash", sys.argv[1]], capture_output=True, text=True).stdout
+    return out.split("== memories ==\n")[1].rsplit("== handoff ==", 1)[0].splitlines()
+bad = 0
+# tests/hooks/test-memory-text.sh reads the same shapes, so that the start and the list hide the same.
+fill = lambda t: re.sub(r"<([hld]?)(\d+)>", lambda m: ({"h": "1ea47c09", "l": "leak7qx2nd9vw4", "d": "le4k-q_", "": "Leak7Qx2Nd9Vw4"}[m[1]] * 13)[:int(m[2])], t)
+with open(sys.argv[3], encoding="utf-8") as fh: shapes = json.load(fh)
+for kind, texts in shapes.items():
+    got = "\n".join(digest({"correction-%d" % i: fill(t) for i, t in enumerate(texts)}))
+    for i, t in enumerate(texts):
+        if ("`correction-%d` — [gist withheld" % i in got) != (kind == "hidden"):
+            bad = 1; print("FAIL: T2d %s: not %s" % (t, kind))
+withheld = {
+    "correction-smtp-pass-test": "\u034f x7q",
+    "correction-smtp-pass-dev": "\ufe0f x7q",
+    "correction-smtp-pass-prod": "\u200b x7q",
+    "correction-t-api": "`@tags=x key x7q",
+    "correction-v-api": "\u200b@tags=x key x7q",
+}
+got = digest(withheld)
+for k in withheld:
+    if "`%s` — [gist withheld: may hold a credential; bd recall %s]" % (k, k) not in got:
+        bad = 1; print("FAIL: T2d not withheld: " + k)
+sys.exit(bad)
+PY
+  then echo "FAIL: T2d"; exit 1; fi
+
   # (T3) Linear time: 32 KB bodies finish in under 2 s each. Timed and compared in Python, so a
   # comma-decimal locale cannot make the comparison vacuous; a crash fails on the missing total= line.
   fake_bd "$TMP/bin-t3"

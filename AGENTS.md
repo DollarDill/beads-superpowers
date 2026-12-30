@@ -2,7 +2,7 @@
 
 A plugin for coding agents. It joins the method of [superpowers](https://github.com/obra/superpowers) (skills in plain Markdown) with the memory of [beads](https://github.com/gastownhall/beads) (`bd`, a task database). Users run it in their own projects, so treat each change as a change to someone's production setup.
 
-**Version:** 0.17.0
+**Version:** 0.17.1
 
 Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for Claude Code. Edit only this file.
 
@@ -40,7 +40,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 
 ## Rules that always hold
 
-- **Never weaken a security control.** `hooks/` must never run a program from inside the user's project. Four places hold that path rule: `hooks/run-hook-unix.sh`, `hooks/session-start`, `.opencode/plugins/beads-superpowers.js` and `.hermes-plugin/__init__.py`. Change all four together.
+- **Never weaken a security control.** `hooks/` must never run a program from inside the user's project. Four places hold that path rule: `hooks/run-hook-unix.sh`, `hooks/session-start`, `.opencode/plugins/beads-superpowers.js` and `.hermes-plugin/__init__.py`. Change all four together. The Pi extension starts no program at all: keep it so.
 - **Never print a secret.** Examples check that a value exists, and do not show it.
 - **Skills name no agent and no model.** Write "ask the user", not the name of one tool. Write "most capable", not a model's name.
 - **Skills track work with `bd`.** Never add `TodoWrite` or a Markdown task list.
@@ -127,6 +127,15 @@ Do steps 1 to 5 on `dev`.
 8. Publish the release: `gh release create v<version> --title "v<version>" --latest --notes-file <notes>`. The notes are the page from step 4, without its frontmatter and title, and with the picture's address changed to `https://raw.githubusercontent.com/DollarDill/beads-superpowers/v<version>/docs/assets/releases/v<X-Y-Z>.svg`.
 
 A fix reaches users only through a release.
+
+### A security fix for the version that users have
+
+When `dev` holds work that is not ready to ship, release the fix from the last release:
+
+1. Branch from `main`. Take only the fix and its tests, and do steps 1 to 5 there.
+2. Install the built `dist` in a clean container, and start a session.
+3. `git switch main && git merge --ff-only <branch>`. Then do steps 7 and 8, and push `main`, `dist` and the tag, without `dev`.
+4. In the same session, merge `main` into `dev`, and run the new tests there. Until then, `dev` can lose the fix, and the next release cannot fast-forward.
 
 ## Traps
 
