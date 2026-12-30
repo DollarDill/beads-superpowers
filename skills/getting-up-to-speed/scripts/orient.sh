@@ -91,7 +91,7 @@ _OP=r"[\\\"\x27\]*]{0,4}\s{0,8}[=:]"
 # followed by an operator; a compound key name with an optional separator (api
 # key, aws.access.key, ssh-key); any word ending in key or keys followed by an
 # operator.
-_CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]"
+_CRED_I=re.compile(r"token|secret|passw|pass[\s_.-]*(?:phrase|code|word)|[a-z0-9_-]\.eyj|ya29\.|[\x00-\x08\x0e-\x1f\x7f-\x84\x86-\x9f]|passphrase|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]"
     r"|(?:pass|sess|auth)[a-z0-9_.-]{0,16}"+_OP+
     r"|(?<![a-z0-9-])--?[a-z0-9_.-]{0,32}(?:pass|auth)"
     r"|session[\s_.-]?(?:id|key|token|cookie|secret)"
@@ -104,7 +104,7 @@ _CRED_I=re.compile(r"token|secret|passw|passphrase|credential|bearer|cookie|jwt|
 # camelCase segments, case-sensitive: mysqlPwd, dbPw, dbCreds, and userSid only
 # with an operator. A camelCase Pass, Sess or Auth name with an operator or a
 # credential suffix is already caught above (dbPass=, authKey).
-_CRED_CAMEL=re.compile(r"[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
+_CRED_CAMEL=re.compile(r"ASIA[0-9A-Z]{8}|[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
 # Tools whose -p is a password (mysql -pX, docker login -p X, sshpass -p X,
 # mongosh -p X), redis-cli -a X, and curl -u user:value, including combined
 # short flags (-su, -sSu, -ku), -U and --proxy-user. Over-withholds the same
@@ -215,6 +215,9 @@ for k,v in sorted(items.items()):
     clean="".join(c for c in v.replace("`","") if unicodedata.category(c)!="Cf")
     clean=re.sub(r"^\s*(?:@(?:type|created|salience|refs|tags)=\S*(?:\s+|$))+","",clean)
     texts={re.sub(r"\s+"," ",t).strip() for t in (body,v,bare,clean)}
+    # What only looks like a hyphen, or like nothing at all, as the session start reads it. A copy,
+    # as a hyphen more can also end a match.
+    texts|={re.sub(r"[\u2010-\u2015\u2212]","-",re.sub(r"[\u034f\ufe00-\ufe0f]","",t)) for t in texts}
     if (any(_cred(re.sub(r"\s+"," ",k+" "+t)) for t in texts) or _LABEL_END.search(k)
             or _LABEL.search(k) and any(len(t.replace("`","").split())<2 for t in texts)):
         excerpt=_WITHHELD.format(k)

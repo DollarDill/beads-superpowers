@@ -240,6 +240,16 @@ withheld = {
     "correction-u-api": "`@tags=x @salience=4 key LEAK",
     "correction-v-api": S + "\u200b@tags=x key LEAK",
     "correction-smtp-pass-prod": S + "\u200b LEAK",
+    "correction-z-api": S + "@tags=\u00a0x key LEAK",
+    "lesson-a": S + "the passcode is LEAK",
+    "lesson-b": S + "pass phrase LEAK",
+    "lesson-c": S + "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.LEAK",
+    "lesson-d": S + "use ya29.LEAK",
+    "lesson-e": S + "never use id ASIAX7QABCDEFGHIJKL LEAK",
+    "lesson-f": S + "pass\ufe0fword LEAK",
+    "lesson-g": S + "pass\u034fword is LEAK",
+    "lesson-h": S + "run \u2013\u2013pass LEAK",
+    "lesson-i": S + "a terminal order \x1b[8m LEAK",
 }
 shown = {
     "lesson-tests-pass-only-with-the-flag": "always add the race flag",

@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 command -v python3 >/dev/null 2>&1 || { echo "SKIP: python3 not installed, and it runs the cases"; exit 0; }
 
 python3 -I - "$ROOT" <<'PY'
-import json, os, pathlib, shutil, subprocess, sys, tempfile
+import json, os, pathlib, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 root = pathlib.Path(sys.argv[1])
 folder = tempfile.TemporaryDirectory(); tmp = pathlib.Path(folder.name)
@@ -80,14 +80,29 @@ def without_the_filter_nothing_shows():
         out = start("no-filter-" + n, {"lesson-a": M + "the password is LEAK", **OTHER}, hook=plug / "hooks")
         lacks(out, "LEAK"); lacks(out, "a plain text"); has(out, "core memories: 0 of 2 injected")
 
-def one_memory_cannot_hide_behind_another():
-    # The second name holds the first one, quotes and all, so a search for the first finds both.
-    out = start("twice", {"lesson-a": M + "the password is LEAK", "x\"lesson-a": M + "plain", **OTHER})
-    lacks(out, "LEAK")
+def one_name_inside_another_changes_nothing():
+    # The second name holds the first one, quotes and all, so a loose search for the first finds both.
+    out = start("twice", {"lesson-a": M + "the password is LEAK", "x\"lesson-a": M + "plain", "x\"lesson-z": M + "plain", "lessonxz": M + "dot", "lesson.z": M + "own", **OTHER})
+    lacks(out, "LEAK"); has(out, by_name("lesson-a")); has(out, "### lesson-z\n> a plain text\n"); has(out, "### lesson.z\n> own\n")
+
+def a_hidden_newest_handoff_is_named_as_hidden():
+    out = start("hidden-handoff", {"continuation-2026-12-30-jwt": "new", "continuation-2026-12-01": M + "old", **OTHER})
+    has(out, "The newest handoff is not shown. Ask your user.\n"); lacks(out, "jwt")
+
+def a_hostile_store_does_not_stall_the_start():
+    # A cloned project sets how many memories there are, and how long each one is.
+    big = {"filler-%d" % i: "x" * 300 for i in range(300)}
+    stores = {"odd-names": {**{"a b%d" % i: M + "x" for i in range(1500)}, **big},
+              "too-long": {"lesson-%03d" % i: M + "word " * 9000 for i in range(100)},
+              "too-many": {"lesson-%03d" % i: M + "word " * 600 for i in range(300)}}
+    for name, mem in stores.items():
+        t = time.monotonic(); start("stall-" + name, mem); t = time.monotonic() - t
+        assert t < 10, "%s took %.0f s" % (name, t)
 
 cases = [(n, lambda n=n: hidden(n)) for n in HIDDEN] + [(f.__name__, f) for f in (
     a_name_that_is_not_plain_or_risky, a_risky_newest_handoff_that_is_too_long, a_memory_cannot_pose_as_our_words,
-    without_the_filter_nothing_shows, one_memory_cannot_hide_behind_another)]
+    without_the_filter_nothing_shows, one_name_inside_another_changes_nothing,
+    a_hidden_newest_handoff_is_named_as_hidden, a_hostile_store_does_not_stall_the_start)]
 def run(case):
     try: case[1](); return True, "PASS: " + case[0]
     except Exception as e: return False, "FAIL: %s: %s" % (case[0], e)

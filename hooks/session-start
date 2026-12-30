@@ -216,14 +216,14 @@ bsp_backlog_lines() {
     fi
 }
 
-# One memory as the session may see it, or nothing. $1 = the JSON listing, $2 = the name as
-# the listing writes it. hooks/memory-text.awk holds the filter for credentials. It writes the
+# One memory as the session may see it, or nothing. $1 = the JSON listing, $2 = its name, which
+# is plain: letters, digits, ".", "_" and "-" only. hooks/memory-text.awk holds the filter for credentials. It writes the
 # text with "> " before each line, so that no memory can pose as our words, and it names a
 # memory that may hold a credential. Only its two exact answers for one memory count: with no
 # awk, no file or two matches, the memory stays hidden. What prints is what the filter read.
 bsp_memory_entry() {
     local out
-    out=$(printf '%s\n' "$1" | grep -F -- "\"$2\":" \
+    out=$(printf '%s\n' "$1" | grep -- "^[[:space:]]*\"${2//./\\.}\":" \
         | LC_ALL=C awk -v budget=60000 -v advise=0 -f "${SCRIPT_DIR}/memory-text.awk" 2>/dev/null) || return 0
     case "$(printf '%s\n' "$out" | grep '^Shown: ')" in
         "Shown: 1 in full, 0 by name, of 1."*) printf '%s\n' "$out" | grep -E '^(### |>)' ;;
@@ -257,13 +257,32 @@ bsp_compose_memories() {
     selected=$(printf '%s\n' "$listing" | bsp_select_memory_keys)
     [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected" | awk '!seen[$2]++')
 
-    local sal key entry len
+    # A cloned project sets how many memories there are and how long each is, so the work has a
+    # limit. A line this long does not fit even without its marks. At most 40 memories are read.
+    local sal key entry len reads=0 short
+    short=$(printf '%s\n' "$listing" | LC_ALL=C awk 'length($0) < 8000')
     while IFS=$'\t' read -r sal key; do
         [ -z "$key" ] && continue
-        # Not even its name fits: do not read it. The first one is the newest handoff.
-        if [ "$sal" != "9" ] && [ $((used + ${#key} + 6)) -gt "$ceiling" ]; then skipped=$((skipped + 1)); continue; fi
-        entry=$(bsp_memory_entry "$listing" "$key")
-        if [ -z "$entry" ]; then skipped=$((skipped + 1)); continue; fi
+        entry=""
+        case "$key" in
+            *[!A-Za-z0-9._-]*) ;;  # not a plain name, so the filter would hide it
+            *)  if [ "$sal" = "9" ]; then
+                    entry=$(bsp_memory_entry "$listing" "$key")
+                elif [ "$reads" -lt 40 ] && [ $((used + ${#key} + 6)) -le "$ceiling" ]; then
+                    reads=$((reads + 1))
+                    entry=$(bsp_memory_entry "$short" "$key")
+                fi ;;
+        esac
+        if [ -z "$entry" ]; then
+            skipped=$((skipped + 1))
+            # Or an older handoff below would look like the newest.
+            if [ "$sal" = "9" ]; then
+                entry="The newest handoff is not shown. Ask your user.
+"
+                section="${section}${entry}"; used=$((used + ${#entry}))
+            fi
+            continue
+        fi
         entry="${entry}
 
 "
