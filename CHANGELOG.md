@@ -12,10 +12,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Security
 
 - **The Pi extension no longer runs a `bd` that a project supplies.** 0.17.0 closed this hole for the start hook and the other plugins, and missed Pi. It affects Pi users on 0.7.2 to 0.17.0, when `PATH` has an empty or relative entry, or a folder inside the project. The extension now starts no program. Your agent runs `bd prime` itself to load your tasks and memories, so keep project folders out of `PATH`.
+- **A memory that may hold a password or a key no longer opens your session.** The start text gives its name only, and tells the agent to ask you before it reads it. Every version up to 0.17.0 gave the whole text. If you saved a password in a memory, change that password.
+- **A memory can no longer pose as the plugin's own instructions.** A project from someone else can bring its own memories. Each one is now shown as a quote. It affects every version up to 0.17.0.
+- `getting-up-to-speed` hides more memories that may hold a password: it reads the name and the old marks too. A memory whose name is not plain shows neither its name nor its text.
 
 ### Fixed
 
 - Pi: the first skill now stays with the agent for the whole session. Before, it was gone after your first message, or when a file that quotes it was read.
+
+### Known issues
+
+- The filter can miss a password, and it hides some harmless memories. Do not store passwords in memories.
+- `getting-up-to-speed` lists the titles of your tasks with no filter.
+- `bd prime` prints a memory with no filter when your agent runs it.
+- If `PATH` names a folder inside the project, your agent can still run a `bd` from there when it uses bd itself. Keep such folders out of `PATH`.
+- The filter is tested on macOS and Linux, and not on Windows. If it cannot run, the session starts without memories.
 
 ## [0.17.0] - 2026-12-27
 

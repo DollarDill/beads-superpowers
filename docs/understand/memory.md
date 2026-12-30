@@ -24,6 +24,8 @@ A memory is a rule to follow without being asked. A note is something to read wh
 
 Only a few memories open each session (2). The last handoff comes first, then the memories marked important, until the space is full.
 
+A filter reads each one first. If a memory may hold a password or a key, the session gets its name only, and the agent asks you before it reads it. The filter can miss one, and it hides some harmless ones.
+
 That is on purpose. This project had 202 memories on 2026-12-27, about 156,000 characters. A session opened with two of them.
 
 `getting-up-to-speed` shows the agent one line for each of the others that matter. Some agents load no memories at the start: see [the list](../architecture/session-start.md#how-each-agent-gets-its-text).
