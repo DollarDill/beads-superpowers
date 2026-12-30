@@ -52,6 +52,13 @@ BREAKS = {
         ("skills/systematic-debugging/SKILL.md", "- **verification-before-completion**: verify the fix before claiming success.\n"),
         ("skills/verification-before-completion/SKILL.md", ("description: ", "\n---\n\n# "), "description: Use when your human partner asks for this skill by name"),
         ("skills/verification-before-completion/SKILL.md", "- **systematic-debugging**: verify the fix worked before claiming success.\n"),
+        (FINISH, "- **verification-before-completion**: tests must pass before merge options are presented.\n"),
+        (FINISH, " (see `verification-before-completion`)"),
+        ("skills/brainstorming/SKILL.md", " (`verification-before-completion`)"),
+        ("skills/document-release/SKILL.md", "- **verification-before-completion:** docs audit is part of completion verification\n"),
+        ("skills/document-release/SKILL.md", " (`beads-superpowers:verification-before-completion`)"),
+        ("skills/requesting-code-review/SKILL.md", "- **verification-before-completion:** code review is pre-completion evidence\n"),
+        ("skills/requesting-code-review/code-reviewer.md", " (`verification-before-completion`)"),
     ],
     # Must then fail: docs-check-starts and docs-check-before-the-question.
     "us-session-finish": [

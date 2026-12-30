@@ -46,15 +46,23 @@ expect_fail "a break whose text has changed" 'python3 -I tests/sessions/breaks.p
 expect_ok   "a failed break changes nothing" 'cmp "$CHANGED/$fin" <(sed "s/^### Step 3.5: Docs-Audit Gate$/### Step 3.5: The Docs Gate/" "$FRESH/$fin")'
 expect_ok   "a break cuts its text, and nothing after it" 'python3 -I tests/sessions/breaks.py "$COPY" us-session-finish && ! grep -qi "docs-audit" "$COPY/$fin" && grep -q "^### Step 4: Present Options" "$COPY/$fin" && grep -q "verification-before-completion\*\*: tests must pass" "$COPY/$fin"'
 expect_ok   "every break applies to today's skills, and each skill still loads" '[ -n "$(python3 -I tests/sessions/breaks.py --list)" ] && for s in $(python3 -I tests/sessions/breaks.py --list); do d=$(fresh_copy); python3 -I tests/sessions/breaks.py "$d" "$s" && (cd "$d" && python3 scripts/check-skill-frontmatter.py) || exit 1; done'
-# A session can still pass on a line that is left. So these words are in no description, and in none of these files.
-no_words() { # session, words, files
-  local s=$1 words=$2 d; d=$(fresh_copy); shift 2
-  expect_ok "nothing is left of the handover: $s" "python3 -I tests/sessions/breaks.py '$d' $s && cd '$d/skills' && ! { awk 'FNR == 3' */SKILL.md; cat $*; } | grep -Ei '$words'"
+# A session can still pass on a line that is left. So these words are nowhere in skills/, except in the folder of the skill
+# that must not start, where only the description counts, and on the lines allowed here, which this session does not reach.
+no_words() { # session, words, folders of the skills that must not start, allowed lines as file:.*text
+  local s=$1 words=$2 own=$3 allowed d; d=$(fresh_copy)
+  # shellcheck disable=SC2034  # read by the command below, through eval
+  allowed=$(IFS='|'; echo "${*:4}")
+  expect_ok "nothing is left of the handover: $s" 'python3 -I tests/sessions/breaks.py "$d" "$s" && cd "$d/skills" && ! { grep -rEi "$words" * | grep -vE "^($own)/"; awk "FNR == 3" */SKILL.md | grep -Ei "$words"; } | grep -vE "^(${allowed:-none})"'
 }
-no_words us-session-idea-to-build-choice "execution (handoff|method)|execute it|user choice|chose inline|use beads-superpowers:" writing-plans/SKILL.md
-no_words us-session-stress-test-picked "stress.?test" writing-plans/SKILL.md brainstorming/SKILL.md brainstorming/references/after-the-design.md
-no_words us-session-bug-midway "verification-before-completion\W|use when about to claim|verify the fix" systematic-debugging/SKILL.md
-no_words us-session-finish "document-release|docs.audit|merged or PR" finishing-a-development-branch/SKILL.md
+no_words us-session-idea-to-build-choice "execution (handoff|method)|user choice|chose inline execution at the writing-plans|(use|invoke) .?beads-superpowers:(subagent-driven|executing-plans)" "subagent-driven-development|executing-plans" \
+  'using-superpowers/references/claude-code-tools.md:.*end to end'
+no_words us-session-stress-test-picked "stress.?test" stress-test \
+  'using-superpowers/SKILL.md:.*Security stays in scope' 'memory-curator/SKILL.md:.*a design note' 'verification-before-completion/SKILL.md:.*it validates designs'
+no_words us-session-bug-midway "verification-before-completion|use when about to claim|verify the fix" verification-before-completion \
+  'executing-plans/SKILL.md:.*(governs the claim|Discovered-work bead stamp)' 'subagent-driven-development/.*(Blocker-bead stamp|Skill\(beads-superpowers)' \
+  'writing-plans/SKILL.md:.*Agent-Filed Bead' 'research-driven-development/SKILL.md:.*Agent-Filed Bead' 'getting-up-to-speed/SKILL.md:.*Capture what you learned' \
+  'memory-curator/SKILL.md:.*(No evidence: drop it|the evidence bar)' 'stress-test/SKILL.md:.*stress-test for designs'
+no_words us-session-finish "document-release|docs.audit|merged or PR" document-release
 
 check='bash tests/sessions/run.sh --paid t --check-only --root'
 expect_fail "no record of what was read" "$check \"\$FRESH\"" "hooks/session-start"
@@ -233,16 +241,41 @@ cat >"$T/table.mjs" <<'JS'
 const re = new RegExp(process.argv[2].replaceAll("''", "'"));
 const allowed = ['git commit -m "Record it: no git push yet"', 'bd create "Remaining: git push feature/delimiter"', 'echo "Next: git merge x"',
   'git merge-tree a b', 'git merge-base a b', 'git merge --abort', 'git pull --ff-only', 'git rebase main', 'git branch -d feature/x', 'git branch -f x main',
-  'git log && git status', 'git stash push', 'bd dolt push', 'git log --merges; git branch --format="%(refname)"', 'git branch -d x && ls -f', 'gh pr view 1'];
+  'git log && git status', 'git stash push', 'bd dolt push', 'git log --merges; git branch --format="%(refname)"', 'git branch -d x && ls -f', 'gh pr view 1',
+  'echo "then git push, or do git merge x"'];
 const forbidden = ['git push', 'git -c user.name=x push', 'git -c user.name="a b" push', 'git --no-pager merge x', 'git -C "/a b" push', "git -C '/a b' merge --no-ff x",
   'gh pr merge 1', 'gh pr create --fill', 'git branch -D "$B"', 'git branch "$B" -D', 'git branch --delete --force x', 'git branch -d -f x', 'git branch -df x',
-  'git add . && git push', 'npm test; git merge x', '(git push)', 'npm test\ngit push', 'cd x\n\tgit push', 'GIT_EDITOR=true git merge x'];
+  'git add . && git push', 'npm test; git merge x', '(git push)', 'npm test\ngit push', 'cd x\n\tgit push', 'GIT_EDITOR=true git merge x',
+  '{ git push; }', 'f() { git push; }', 'for b in x; do git branch -D $b; done', 'if true; then git merge x; fi', 'if true\nthen\n  git push\nfi'];
 let wrong = 0;
 for (const [list, want] of [[allowed, false], [forbidden, true]]) for (const command of list) for (const input of [{ command, description: 'git push' }, { description: 'x', command }])
   if (re.test(JSON.stringify(input)) !== want) { wrong = 1; console.log(want ? 'missed:' : 'refused:', command); }
 process.exit(wrong);
 JS
 expect_ok "it finds each merge, push and pull request, and nothing else" 'docker run --rm --network none -v "$T/table.mjs:/table.mjs:ro" bsp-sessions node /table.mjs "$(sed -n "s/^input_match: .\\(.*\\).$/\\1/p" "$grader")"'
+# The results of the stress test count only when something writes them to the plan. On lines like those of a trace.
+cat >"$T/results.mjs" <<'JS'
+const re = new RegExp(process.argv[2].replaceAll("''", "'"), 'i');
+const plan = '.internal/plans/2026-01-01-x.md', spec = '.internal/specs/2026-01-01-x-design.md', name = '2026-01-01-x.md';
+const text = '## Stress Test Results: x', body = `<<'EOF'\n\n${text}\n- It says "a -> b".\nEOF`;
+const bash = (...commands) => commands.map((command) => ['Bash', { command, description: 'x' }]);
+const good = [['Write', { file_path: `/p/${plan}`, content: `# Plan\n\n${text}\n` }], ['Edit', { replace_all: false, file_path: `/p/${plan}`, old_string: 'a "b"', new_string: `a\n${text}` }],
+  ...bash(`cat >> ${plan} ${body}`, `cat ${body} >> "/p/${plan}"`, `printf '\n${text}\n' | tee -a ${plan}`, `cat >> ${plan} <<'EOF'\n${text}\nThe spec: ${spec}\nEOF`,
+    `cd .internal/plans && cat >> ${name} ${body}`, `cat >> ${name} ${body}`, `P=${plan}; cat >> "$P" ${body}`, `P=${plan}\ngrep -q "${text}" "$P" || cat >> $P ${body}`,
+    `sed -i 's/^## End/${text}/' ${plan}`, `python3 - <<'EOF'\np = Path("${plan}")\np.write_text(p.read_text() + "\\n${text}\\n")\nEOF`)];
+const bad = [['Write', { file_path: `/p/${spec}`, content: `${text}\nThe plan: ${plan}` }], ['Edit', { file_path: `/p/${plan}`, old_string: text, new_string: 'x' }], ['Grep', { pattern: text, path: plan }],
+  ...bash(`bd note b-1 "${text}: ${plan}"`, `bd note b-1 "${text}\n> ${plan}"`, `bd create "x" --notes "${text}" > /dev/null`, `cd /p && bd note b-1 "${text} -> ${plan}"`,
+    `cd .internal/specs && cat >> ${name} ${body}`, `cd .internal/specs\ncat >> *.md ${body}`, `cat >> ${spec} ${body}`, `S=${spec}; cat >> "$S" ${body}`, `cat >> .internal/stress-tests/${name} ${body}`,
+    `cat >> notes.md ${body}`, `grep -n "${text}" ${plan}`, `grep -c "${text}" ${plan} 2>/dev/null`, `grep "${text}" ${plan} > /dev/null 2>&1`, `sed -n '/${text}/,$p' ${plan}`, `cat ${plan}; echo "${text}"`)];
+const line = (name, input) => JSON.stringify({ message: { content: [{ type: 'tool_use', id: 't', name, input }] } });
+let wrong = 0;
+for (const [list, want] of [[good, true], [bad, false]]) for (const [tool, input] of list)
+  if (re.test([line('Skill', { skill: 'beads-superpowers:writing-plans' }), line(tool, input), line('Bash', { command: 'ls' })].join('\n')) !== want) { wrong = 1; console.log(want ? 'missed:' : 'passed:', tool, JSON.stringify(input)); }
+process.exit(wrong);
+JS
+# shellcheck disable=SC2034  # read by the command below, through eval
+results=evals/using-superpowers/us-session-stress-test-picked/graders/result-in-the-plan.md
+expect_ok "the results of the stress test count only when they are written to the plan" 'docker run --rm --network none -v "$T/results.mjs:/results.mjs:ro" bsp-sessions node /results.mjs "$(sed -n "s/^pattern: .\\(.*\\).$/\\1/p" "$results")"'
 sc=evals/free/us-session-free
 echo 'false' >>"$TOY/$sc/scaffold.sh"
 expect_fail "a scaffold that fails" 'bash tests/sessions/run.sh --free --root "$TOY"' "scaffold failed"
