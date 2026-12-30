@@ -55,7 +55,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Your memories load by themselves in Claude Code, Copilot, Cursor, Hermes, Muse, OpenCode and Qwen Code.** A new session gets every name that fits, and full texts while there is room, so [you no longer have to tidy first](docs/understand/memory.md).
 - Claude Code, Qwen Code and Muse get the memories as a second text, with much more room. After this update, Muse needs your approval again: [the command](INSTALL.md#update).
 - A session starts much faster when many memories are marked as important. With 200 of them, the start took over 30 seconds on a Mac, and now takes under 2.
-- The start text shows a memory that may hold a password or a key by its name only, and tells the agent to ask you before it reads it.
 - **Each lesson has its own name, which says what it holds.** If a name is taken, nothing is saved over it. The agent picks another name, or [merges the two](docs/understand/memory.md#how-a-lesson-gets-in).
 - A lesson with a command in it is saved whole, as plain text.
 - Marks such as `@salience` no longer have an effect. They can stay in your old memories, and you need to do nothing.
@@ -66,6 +65,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Removed
 
 - The settings `BSP_MEM_NUDGE_AT` and `BSP_MEM_ESCALATE_AT`. The agent now offers a tidy when the names of your memories no longer fit. Copilot, Cursor and Hermes have less room and make no such offer, and nor does a start hook that you added by hand.
+
+## [0.17.1] - 2026-12-30
+
+[What's new in 0.17.1](docs/releases/v0-17-1.md) is the short version, with the steps to upgrade.
+
+### Security
+
+- **The Pi extension no longer runs a `bd` that a project supplies.** 0.17.0 closed this hole for the start hook and the other plugins, and missed Pi. It affects Pi users on 0.7.2 to 0.17.0, when `PATH` has an empty or relative entry, or a folder inside the project. The extension now starts no program. Your agent runs `bd prime` itself to load your tasks and memories, so keep project folders out of `PATH`.
+- **A memory that may hold a password or a key no longer opens your session.** The start text gives its name only, and tells the agent to ask you before it reads it. Every version up to 0.17.0 gave the whole text. If you saved a password in a memory, change that password. The filter knows the keys of about 40 services, long random texts, and phrases such as "the root pass is".
+- **A memory can no longer pose as the plugin's own instructions.** A project from someone else can bring its own memories. Each one is now shown as a quote. It affects every version up to 0.17.0.
+- A project with a very large number of memories can no longer hold up the start. It reads at most 40 of the important ones, and none longer than 8,000 bytes.
+- `getting-up-to-speed` hides more memories that may hold a password: it reads the name and the old marks too. A memory whose name is not plain shows neither its name nor its text.
+
+### Fixed
+
+- Pi: the first skill now stays with the agent for the whole session. Before, it was gone after your first message, or when a file that quotes it was read.
+
+### Known issues
+
+- The filter can miss a password, such as a short one with no hint beside it, and it hides some harmless memories. Do not store passwords in memories.
+- `getting-up-to-speed` lists the titles of your tasks with no filter.
+- `bd prime` prints a memory with no filter when your agent runs it.
+- If `PATH` names a folder inside the project, your agent can still run a `bd` from there when it uses bd itself. Keep such folders out of `PATH`.
+- The filter is tested on macOS and Linux, and not on Windows. If it cannot run, the session starts without memories.
 
 ## [0.17.0] - 2026-12-27
 

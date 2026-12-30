@@ -78,6 +78,6 @@ On Claude Code, it runs again when you resume, clear or compact a session.
 - Run `just hooks` after any change here, then `just agents`. For D2, run `just shells` too.
 - A longer first skill leaves less room for memories in Cursor, Copilot and Hermes. `tests/hooks/test-bootstrap-budget.sh` fails first.
 - D3d must hide every credential that the script of `getting-up-to-speed` hides. Change both together.
-- The path rule lives in four places: D2, D3, and the OpenCode and Hermes plugins. Change all four together.
+- The path rule lives in four places: D2, D3, and the OpenCode and Hermes plugins. Change all four together. The Pi extension needs no rule, because it starts no program.
 
 Up: [the main parts](containers.md)

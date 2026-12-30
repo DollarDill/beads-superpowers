@@ -282,6 +282,15 @@ def hides_more_than_the_older_filter():
     out = run({"lesson-%d" % i: t for i, t in enumerate(texts)}, 10**6)
     eq(len(listed(out, ASK)), len(texts)); lacks(out, "x7q")
 
+def known_shapes_hide_and_plain_text_shows():
+    # The list in getting-up-to-speed reads the same file, so that both hide the same.
+    fill = lambda t: re.sub(r"<([hld]?)(\d+)>", lambda m: ({"h": "1ea47c09", "l": "leak7qx2nd9vw4", "d": "le4k-q_", "": "Leak7Qx2Nd9Vw4"}[m[1]] * 13)[:int(m[2])], t)
+    shapes = json.loads((DATA / "more-shapes.json").read_text("utf-8"))
+    out = run({"lesson-%d" % i: fill(t) for i, t in enumerate(shapes["hidden"])}, 10**6)
+    eq([shapes["hidden"][int(k[7:])] for k in full(out)], [])
+    out = run({"lesson-%d" % i: fill(t) for i, t in enumerate(shapes["shown"])}, 10**6)
+    eq([shapes["shown"][int(k[7:])] for k in listed(out, ASK)], [])
+
 def a_secret_deep_in_a_text():
     # The filter reads a long text in parts. A match may lie across the end of a part.
     texts = [w * n + s for w, at in (("a ", 3), ("words ", 7)) for s in ("the pw x7q", "sk-" + "a-" * 6 + "b" * 20 + " x7q", "--" + "a" * 32 + "pass x7q", "pass" + "a" * 16 + '\\"*] = x7q', "pass`" + " " * 300 + "= x7q", "pa" + "`" * 700 + "ss: x7q", "u:" + "y" * 900 + "x7q@h",
