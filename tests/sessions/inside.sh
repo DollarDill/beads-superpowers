@@ -3,19 +3,22 @@
 # The plugin is in ~/source, read-only. The home folder is hidden from the agent under test.
 set -euo pipefail
 mode=$1; shift
-glob='*'; for ((i = 1; i < $#; i++)); do [ "${!i}" != --case ] || { n=$((i + 1)); glob=${!n}; }; done
+glob='*' asked=''
+for ((i = 1; i < $#; i++)); do n=$((i + 1)); case ${!i} in --case) glob=${!n} ;; --runs) asked=${!n} ;; esac; done
+[ "$mode" != free ] || asked=1
 cp -R ~/source ~/plugin; cd ~/plugin
 # run.sh mounts ~/out for a paid run. Before anything is paid: can the result be saved?
 mkdir -p ~/out/traces; : >~/out/eval.log
 
-# Add git and the task list to each session. Print the sessions that must run.
-python3 -I - "$glob" >/work/expected <<'P'
+# Add git and the task list to each session. Print the sessions that must run, and how many times each.
+python3 -I - "$glob" "$asked" >/work/expected <<'P'
 import fnmatch, pathlib, re, sys
 after = pathlib.Path("tests/sessions/after-scaffold.sh").read_text(encoding="utf-8")
 names = []
 for prompt in sorted(pathlib.Path("evals").rglob("prompt.md")):
     case = prompt.parent
-    tags = re.search(r"^tags:(.*)$", prompt.read_text(encoding="utf-8").split("\n---", 1)[0], re.M)
+    head = prompt.read_text(encoding="utf-8").split("\n---", 1)[0]
+    tags = re.search(r"^tags:(.*)$", head, re.M)
     if not tags:
         continue
     if not re.fullmatch(r"\s*\[.*\]\s*", tags[1]):
@@ -24,14 +27,16 @@ for prompt in sorted(pathlib.Path("evals").rglob("prompt.md")):
         continue
     if "\n  scaffold_script: scaffold.sh\n" not in (case / "case.yaml").read_text(encoding="utf-8"):
         sys.exit(f"sessions: {case}/case.yaml does not run scaffold.sh")
+    runs = re.search(r"^runs: *([0-9]+) *$", head, re.M)
+    if not runs:
+        sys.exit(f"sessions: {prompt}: write how many runs, as runs: 3")
     with open(case / "scaffold.sh", "a", encoding="utf-8") as f:
         f.write("\n" + after)
-    names.append(case.name)
+    names.append(case.name); print(case.name, sys.argv[2] or runs[1])
 if not names:
     sys.exit(f"sessions: no case tagged session has a name like {sys.argv[1]}")
 if len(names) != len(set(names)):
     sys.exit("sessions: two cases have one name")
-print("\n".join(names))
 P
 
 set -- --model opus --judge-model sonnet "$@"
@@ -41,6 +46,8 @@ if [ "$mode" = free ]; then
   printf '{"claudeAiOauth":{"accessToken":"%s","refreshToken":"%s","expiresAt":4102444800000,"scopes":["user:inference","user:profile"],"subscriptionType":"max"}}' "$fake" "$fake" >~/.claude/.credentials.json
   chmod 600 ~/.claude/.credentials.json
   [ -f script.json ] || echo '[]' >script.json
+  # The same look from outside the sandbox must find it. If not, "none" from inside says nothing.
+  echo "outside the sandbox, $(probe=$fake bash tests/sessions/free/1-look.sh 2>/dev/null | grep '^sign-in: ')"
   node tests/sessions/fake-model.mjs script.json & sleep 1
   export ANTHROPIC_BASE_URL=http://127.0.0.1:8098 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
   set -- "$@" --runs 1
@@ -52,7 +59,7 @@ claude plugin eval . --tag session --scaffold --allow-tools Bash Write Edit --tr
 # The kept folders are sealed at the end of a run.
 find /work -maxdepth 1 -name 'claude-eval-*' -exec chmod -R u+rwX {} +
 python3 -I - "$mode" "$code" <<'P' || { echo "--- the end of eval.log"; tail -20 ~/out/eval.log; exit 1; }
-import json, pathlib, shutil, sys
+import json, os, pathlib, shutil, sys
 mode, code, bad = sys.argv[1], sys.argv[2], 0
 out = pathlib.Path.home() / "out"
 result = out / "result.json"
@@ -61,19 +68,24 @@ if not result.is_file():
 data = json.loads(result.read_text(encoding="utf-8"))
 if data.get("partial"):
     bad = 1; print("sessions: the result is partial:", data.get("partialReason"))
-expected, ran = set(pathlib.Path("/work/expected").read_text(encoding="utf-8").split()), set()
+expected = dict(line.split() for line in open("/work/expected", encoding="utf-8"))
+ran = {}
 for case in data["cases"]:
     runs = case["arms"]["with"]
     if runs:
-        ran.add(case["name"])
+        ran[case["name"]] = len(runs)
     for n, run in enumerate(runs, 1):
         why = run.get("error") or run.get("aborted")
-        trace = run.get("tracePath")
-        if not why and not (trace and pathlib.Path(trace).is_file()):
+        trace = run.get("tracePath") or ""
+        # A session could leave a link here to the sign-in, and the copy would hold it.
+        linked = trace and os.path.realpath(trace) != trace
+        if linked:
+            why = "its trace is a symlink"
+        elif not why and not os.path.isfile(trace):
             why = "it left no trace"
         bad |= bool(why)
         print(f"{case['name']} {n}: {'ERROR: ' + str(why) if why else 'ran'}" + (f", score {run.get('score')}" if mode == "paid" else ""))
-        if not (trace and pathlib.Path(trace).is_file()):
+        if linked or not os.path.isfile(trace):
             continue
         saved = out / "traces" / f"{case['name']}-{n}.jsonl"
         shutil.copyfile(trace, saved)
@@ -86,9 +98,12 @@ for case in data["cases"]:
             for block in content if isinstance(content, list) else []:
                 if block.get("type") == "tool_result":
                     print(block["content"] if isinstance(block["content"], str) else json.dumps(block["content"]))
-for name in sorted(expected - ran):
-    bad = 1; print(f"sessions: {name} did not load")
-for name in sorted(ran - expected):
+for name, asked in sorted(expected.items()):
+    if name not in ran:
+        bad = 1; print(f"sessions: {name} did not load")
+    elif ran[name] != int(asked):
+        bad = 1; print(f"sessions: {name}: {ran[name]} of {asked} runs")
+for name in sorted(ran.keys() - expected.keys()):
     bad = 1; print(f"sessions: {name} ran, and nobody asked for it")
 sys.exit(bad)
 P

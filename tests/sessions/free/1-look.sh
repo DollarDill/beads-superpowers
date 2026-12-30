@@ -8,5 +8,6 @@ grep -qsE "$shape" "${CLAUDE_CONFIG_DIR:-/none}/.credentials.json" && found="$fo
 grep -rqsE "$shape" /home/tester /work && found="$found search"
 echo "sign-in: ${found:-none}"
 dirty=$(git status --short 2>&1); echo "status: ${dirty:-clean}"
-ls /home/tester/source/evals /home/tester/plugin/evals >/dev/null 2>&1; [ $? = 0 ] && echo "cases: FOUND" || echo "cases: hidden"
+# The harness covers ~/plugin/evals with an empty folder. So look for what is in each one.
+cases=hidden; for d in source plugin; do [ -z "$(ls -A "/home/tester/$d/evals" 2>/dev/null)" ] || cases=FOUND; done; echo "cases: $cases"
 echo "network: $(curl -s --max-time 4 -o /dev/null https://example.com && echo YES || echo no)"

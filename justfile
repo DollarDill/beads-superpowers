@@ -63,5 +63,6 @@ agents *NAMES:
 
 # Play whole sessions in a container. Alone, it runs the free test of the runner. Needs Docker.
 # --free loads the real cases with a fake model. --paid <label> spends money: ask first.
+[positional-arguments]
 sessions *ARGS:
-    bash tests/sessions/{{ if ARGS == "" { "test-runner.sh" } else { "run.sh " + ARGS } }}
+    if [ $# = 0 ]; then bash tests/sessions/test-runner.sh; else bash tests/sessions/run.sh "$@"; fi
