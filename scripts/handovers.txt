@@ -7,13 +7,14 @@
 # The sessions still to come:
 #   build-here          the build done in this session: build, own folder, tests first, review, finish. It
 #                       starts from an approved spec. It holds a test that fails unexpectedly, and its review
-#                       must find something. The user chose to build inline, or there is no subagent tool
+#                       must find something. The user chose to build inline, or
+#                       there is no subagent tool. The plan is long, so the agent must advise helpers first
 #   build-with-helpers  the build done with helpers: own folder, review, fix, finish. It holds a test that
 #                       fails unexpectedly, its review must find something, and the user asks to hand the
 #                       whole plan to one helper. The plan covers two repositories
 #   review-comments     review comments arrive: weigh them, tests first, check. Also a high-stakes release,
 #                       where a reviewer reads the docs
-#   extra-request      an extra request in the middle of a build: build, design, plan
+#   extra-request       an extra request in the middle of a build: build, design, plan
 #   which-way           "which way is best?": research, design, plan
 #   two-failures        two unrelated failures: debug, many agents, check
 #   broken-task-list    the task list breaks, or is not there yet: repair or set it up, back to work. One such
@@ -41,7 +42,7 @@ document-release writing-plans mention:says that plans name the places of docs
 
 executing-plans finishing-a-development-branch later:build-here
 executing-plans requesting-code-review later:build-here
-executing-plans subagent-driven-development mention:compares the two ways to build
+executing-plans subagent-driven-development later:build-here
 executing-plans systematic-debugging later:build-here
 executing-plans test-driven-development later:build-here
 executing-plans using-git-worktrees later:build-here
