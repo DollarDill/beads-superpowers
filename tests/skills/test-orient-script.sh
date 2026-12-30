@@ -240,6 +240,8 @@ withheld = {
     "correction-u-api": "`@tags=x @salience=4 key LEAK",
     "correction-v-api": S + "\u200b@tags=x key LEAK",
     "correction-smtp-pass-prod": S + "\u200b LEAK",
+    "correction-smtp-pass-test": S + "\u034f LEAK",
+    "correction-smtp-pass-dev": S + "\ufe0f LEAK",
     "correction-z-api": S + "@tags=\u00a0x key LEAK",
     "lesson-a": S + "the passcode is LEAK",
     "lesson-b": S + "pass phrase LEAK",

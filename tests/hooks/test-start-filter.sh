@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 command -v python3 >/dev/null 2>&1 || { echo "SKIP: python3 not installed, and it runs the cases"; exit 0; }
 
 python3 -I - "$ROOT" <<'PY'
-import json, os, pathlib, shutil, subprocess, sys, tempfile, time
+import json, os, pathlib, resource, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 root = pathlib.Path(sys.argv[1])
 folder = tempfile.TemporaryDirectory(); tmp = pathlib.Path(folder.name)
@@ -24,7 +24,7 @@ def start(name, mem, hook=root / "hooks", flags=()):
     (w / "bin/bd").write_text(BD); (w / "bin/bd").chmod(0o755)
     (w / "bin/mem.json").write_text(json.dumps(mem, indent=2, ensure_ascii=False))
     for k, v in mem.items():
-        if "/" not in k and "\n" not in k: (w / "bin" / ("recall-" + k)).write_text(v + "\n")
+        if "/" not in k and "\n" not in k and len(k) < 200: (w / "bin" / ("recall-" + k)).write_text(v + "\n")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("BEADS_", "BD_", "BSP_", "CURSOR", "COPILOT", "CLAUDE"))}
     env.update(PATH="%s:/usr/bin:/bin" % (w / "bin"), HOME=str(w / "home"), XDG_RUNTIME_DIR=str(w), CLAUDE_PLUGIN_ROOT=str(hook.parent))
     p = subprocess.run(["bash", str(hook / "session-start"), *flags], cwd=w / "proj", env=env, capture_output=True, text=True, timeout=60,
@@ -33,6 +33,9 @@ def start(name, mem, hook=root / "hooks", flags=()):
     out = p.stdout if flags else json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]
     assert "using-superpowers" in out, "no first skill"
     return out
+
+def used():  # processor time of all programs so far, as a busy computer makes the clock useless
+    r = resource.getrusage(resource.RUSAGE_CHILDREN); return r.ru_utime + r.ru_stime
 
 def has(out, s): assert s in out, "missing: %r" % s
 def lacks(out, s): assert s not in out, "present: %r" % s
@@ -91,6 +94,10 @@ def a_hidden_newest_handoff_is_named_as_hidden():
     out = start("quoted-handoff", {"continuation-2026-12-30-\"x\"": "new", "continuation-2026-12-01": M + "old", **OTHER})
     has(out, "The newest handoff is not shown. Ask your user.\n")
 
+def a_very_long_name_hides_only_itself():
+    out = start("long-name", {"lesson-a" + "a" * 1200000: M + "SHOWN", "continuation-9" + "9" * 1200000: "SHOWN", **OTHER})
+    has(out, "### lesson-z\n> a plain text\n"); lacks(out, "SHOWN"); lacks(out, "a" * 200); has(out, "The newest handoff is not shown. Ask your user.\n")
+
 def a_blank_in_a_name_changes_nothing():
     out = start("blank", {" lesson-z": M + "planted", "continuation-2026-01-01": "h", **OTHER})
     has(out, "### lesson-z\n> a plain text\n"); lacks(out, "planted")
@@ -102,17 +109,19 @@ def a_hostile_store_does_not_stall_the_start():
               "too-long": {"lesson-%03d" % i: M + "word " * 9000 for i in range(100)},
               "too-many": {"lesson-%04d" % i: M + "word " * 1550 for i in range(1300)}}  # 10 MB
     for name, mem in stores.items():
-        t = time.monotonic(); start("stall-" + name, mem); t = time.monotonic() - t
-        assert t < 10, "%s took %.0f s" % (name, t)
+        t = used(); start("stall-" + name, mem); t = used() - t
+        assert t < 15, "%s took %.0f seconds" % (name, t)
 
 cases = [(n, lambda n=n: hidden(n)) for n in HIDDEN] + [(f.__name__, f) for f in (
     a_name_that_is_not_plain_or_risky, a_risky_newest_handoff_that_is_too_long, a_memory_cannot_pose_as_our_words,
     without_the_filter_nothing_shows, one_name_inside_another_changes_nothing,
-    a_hidden_newest_handoff_is_named_as_hidden, a_blank_in_a_name_changes_nothing, a_hostile_store_does_not_stall_the_start)]
+    a_hidden_newest_handoff_is_named_as_hidden, a_blank_in_a_name_changes_nothing, a_very_long_name_hides_only_itself)]
 def run(case):
     try: case[1](); return True, "PASS: " + case[0]
     except Exception as e: return False, "FAIL: %s: %s" % (case[0], e)
 with ThreadPoolExecutor(4) as ex: results = list(ex.map(run, cases))
+# Alone, as it measures what every program uses.
+results.append(run(("a_hostile_store_does_not_stall_the_start", a_hostile_store_does_not_stall_the_start)))
 print("\n".join(r[1] for r in results))
 sys.exit(not all(r[0] for r in results))
 PY

@@ -108,7 +108,7 @@ _CRED_CAMEL=re.compile(r"ASIA[0-9A-Z]{8}|[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-
 # The starts of known tokens, and phrases that give a password, a PIN or a signature. The session
 # start has the same list, in names_credential and looks_random of hooks/memory-text.awk.
 _SHAPES=re.compile(r"(?<![a-z0-9])(?:(?:(?:hf|sbp|ntn|gsk|glsa)_|(?:pplx|tvly|nvapi)-|sg\.)[a-z0-9]{10}"
-    r"|(?:gl[a-z]{0,8}t-|hv[sbr]\.|dp\.(?:pt|st|ct|sa|scim|audit)\.)[a-z0-9_-]{10}"
+    r"|(?:gl(?:[a-z]{0,8}t|oas)-|hv[sbr]\.|dp\.(?:pt|st|ct|sa|scim|audit)\.)[a-z0-9_-]{10}"
     r"|(?:sk_|key-|pat[a-z0-9]{1,40}\.)[0-9a-f]{10}|pat-[a-z]{1,8}[0-9]-)|[0-9a-f]{10}-us[0-9]"
     r"|do[opr]_v1_|whsec_|shp(?:at|ca|pa|ss)_|at[ac]tt3x|lin_api_|xapp-[0-9]|dckr_[a-z]{1,8}_|sq0[a-z]{1,8}-|xkeysib-|figd_|sntry[su]_|rubygems_|pscale_[a-z]{1,8}_|pypi-age"
     r"|gocspx-|pmak-|nrak-|hrku-|bkua_|lsv2_|[0-9]{8}:aa[a-z0-9_-]{5}|(?<![a-z0-9])sk-|gh[oprsu]_|glpat-|xox[a-z]-|begin [a-z ]{0,40}private"
@@ -248,7 +248,7 @@ for k,v in sorted(items.items()):
     clean=re.sub(r"^\s*(?:@(?:type|created|salience|refs|tags)=\S*(?:\s+|$))+","",clean)
     texts={re.sub(r"\s+"," ",t).strip() for t in (body,v,bare,clean)}
     if (any(_cred(re.sub(r"\s+"," ",k+" "+t)) for t in texts) or _LABEL_END.search(k)
-            or _LABEL.search(k) and any(len(t.replace("`","").split())<2 for t in texts)):
+            or _LABEL.search(k) and any(len(re.sub("[`\u034f\ufe00-\ufe0f]","",t).split())<2 for t in texts)):
         excerpt=_WITHHELD.format(k)
     # The key prints raw, so it gets the same checks: a flagged key withholds
     # the key and the gist, even when the body itself holds no indicator.

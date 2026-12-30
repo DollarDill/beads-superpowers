@@ -255,13 +255,14 @@ bsp_compose_memories() {
 
     cont=$(printf '%s\n' "$listing" | bsp_latest_continuation)
     selected=$(printf '%s\n' "$listing" | bsp_select_memory_keys)
-    [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected" | awk -F'\t' '!seen[$2]++')
+    [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected")
 
     # A cloned project sets how many memories there are and how long each is, so the work has a
     # limit: at most 40 are read, none longer than 8000 bytes, and only their lines are searched.
     local sal key entry len reads=0 short wanted
-    selected=$(printf '%s\n' "$selected" | LC_ALL=C sort -t$'\t' -k1,1nr)
-    wanted=$(printf '%s\n' "$selected" | LC_ALL=C awk -F'\t' '$1 != 9 && $2 ~ /^[A-Za-z0-9._-]+$/ && n < 40 { n++; printf "%s ", $2 }')
+    # A name over 200 characters is never shown: 201 of them are enough to see that it is one.
+    selected=$(printf '%s\n' "$selected" | LC_ALL=C awk -F'\t' '{ key = substr($2, 1, 201) } !seen[key]++ { print $1 "\t" key }' | LC_ALL=C sort -t$'\t' -k1,1nr)
+    wanted=$(printf '%s\n' "$selected" | LC_ALL=C awk -F'\t' '$1 != 9 && length($2) <= 200 && $2 ~ /^[A-Za-z0-9._-]+$/ && n < 40 { n++; printf "%s ", $2 }')
     short=$(printf '%s\n' "$listing" | LC_ALL=C awk -v wanted="$wanted" '
         BEGIN { n = split(wanted, name, " "); for (i = 1; i <= n; i++) want[name[i]] = 1 }
         length($0) < 8000 { key = $0; sub(/^[ \t]*"/, "", key); sub(/".*/, "", key); if (key in want) print }')
@@ -269,8 +270,9 @@ bsp_compose_memories() {
         [ -z "$key" ] && continue
         entry=""
         case "$key" in
-            *[!A-Za-z0-9._-]*) ;;  # not a plain name, so the filter would hide it
-            *)  if [ "$sal" = "9" ]; then
+            *[!A-Za-z0-9._-]*) ;;  # not a plain name, as the filter would find
+            *)  if [ "${#key}" -gt 200 ]; then :
+                elif [ "$sal" = "9" ]; then
                     entry=$(bsp_memory_entry "$listing" "$key")
                 elif [ "$reads" -lt 40 ] && [ $((used + ${#key} + 6)) -le "$ceiling" ]; then
                     reads=$((reads + 1))

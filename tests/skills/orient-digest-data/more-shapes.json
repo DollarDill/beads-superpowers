@@ -19,6 +19,7 @@
   "use glrt-<l20>",
   "use glrt-<d20>",
   "use gldt-<d20>",
+ "use gloas-<h64>",
   "use SK<h32>",
   "bot 1234567890:AA<l33>",
   "use sq0atp-<l22>",

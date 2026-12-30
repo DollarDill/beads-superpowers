@@ -375,7 +375,7 @@ function disguised(x) {
 # of its own ends the word, as NFKC makes the two one letter.
 function names_credential(s) {
     return s ~ /[^a-z0-9]((hf|sbp|ntn|gsk|glsa)_|(pplx|tvly|nvapi)-|sg\.)[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]/ ||
-        s ~ /[^a-z0-9](gl[a-z]*t-|hv[sbr]\.|dp\.(pt|st|ct|sa|scim|audit)\.)[a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-]/ ||
+        s ~ /[^a-z0-9](gl([a-z]*t|oas)-|hv[sbr]\.|dp\.(pt|st|ct|sa|scim|audit)\.)[a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-]/ ||
         s ~ /[^a-z0-9]((sk_|key-)[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]|pat[a-z0-9]+\.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]|pat-[a-z]+[0-9]-)|[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-us[0-9]/ ||
         s ~ /do[opr]_v1_|whsec_|shp(at|ca|pa|ss)_|at[ac]tt3x|lin_api_|xapp-[0-9]|dckr_[a-z]+_|sq0[a-z]+-|xkeysib-|figd_|sntry[su]_|rubygems_|pscale_[a-z]+_|pypi-age|gocspx-|pmak-|nrak-|hrku-|bkua_|lsv2_/ ||
         s ~ /[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]:aa[a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-]/ ||
