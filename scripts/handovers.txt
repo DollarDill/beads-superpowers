@@ -1,0 +1,120 @@
+# Every handover between two skills. scripts/check-handovers.py compares this list with skills/.
+#
+# <from> <to> session:<case>    The graders of this eval name both skills, and it has played the handover.
+# <from> <to> later:<session>   The text sends the agent there, and no session plays it yet. A release fails on it.
+# <from> <to> mention:<reason>  The text only names the other skill. When in doubt, use later.
+#
+# The sessions still to come:
+#   build-here          the build done in this session: build, own folder, tests first, review, finish
+#   build-with-helpers  the build done with helpers: own folder, review, fix, finish
+#   review-comments     review comments arrive: weigh them, tests first, check
+#   extra-request       an extra request in the middle of a build: build, design, plan
+#   which-way           "which way is best?": research, design, plan
+#   two-failures        two unrelated failures: debug, many agents, check
+#   broken-task-list    the task list breaks: repair it, back to work
+#   full-day            a day from start to end: catch up, work, tidy the memories, hand off
+#   missing-fact        a design needs a fact: design, research, design, plan
+
+brainstorming research-driven-development later:missing-fact
+brainstorming stress-test session:us-session-stress-test-picked
+brainstorming verification-before-completion mention:points to the rule for the notes on a new bead
+brainstorming writing-plans session:us-session-idea-to-build-choice
+
+diagnosing-superpowers executing-plans mention:points to a file format that is described there
+diagnosing-superpowers getting-up-to-speed mention:compares its checklist with the one there, and does not start it
+
+dispatching-parallel-agents getting-up-to-speed mention:listed as a caller of this skill
+dispatching-parallel-agents subagent-driven-development mention:listed as a caller of this skill
+dispatching-parallel-agents systematic-debugging mention:listed as a caller of this skill
+
+document-release finishing-a-development-branch mention:listed as the caller. The word "invokes" is about the call to this skill
+document-release requesting-code-review later:build-here
+document-release verification-before-completion mention:points to the rule for the notes on a new bead
+document-release writing-plans mention:says that plans name the places of docs
+
+executing-plans finishing-a-development-branch later:build-here
+executing-plans requesting-code-review later:build-here
+executing-plans subagent-driven-development later:build-with-helpers
+executing-plans systematic-debugging later:build-here
+executing-plans test-driven-development later:build-here
+executing-plans using-git-worktrees later:build-here
+executing-plans verification-before-completion later:build-here
+executing-plans writing-plans mention:says where the plan came from, before this skill started
+
+finishing-a-development-branch document-release session:us-session-finish
+finishing-a-development-branch executing-plans mention:listed as a caller of this skill
+finishing-a-development-branch subagent-driven-development mention:listed as a caller of this skill
+finishing-a-development-branch verification-before-completion mention:points to the rule for the notes on a new bead. This skill runs the tests itself
+
+getting-up-to-speed dispatching-parallel-agents later:full-day
+getting-up-to-speed project-init later:broken-task-list
+getting-up-to-speed verification-before-completion mention:points to the way to save a memory. The word "use" is about a bd command
+
+memory-curator getting-up-to-speed mention:listed as a pair, with no instruction
+memory-curator stress-test mention:the start of a memory's name, not the skill
+memory-curator verification-before-completion mention:compares its bar for evidence with the one there
+
+project-init finishing-a-development-branch mention:says what that skill needs from this one
+project-init using-superpowers mention:says where the short guide to bd is
+
+receiving-code-review requesting-code-review mention:says which of the two skills does what. The review has already come
+receiving-code-review subagent-driven-development mention:listed as a caller of this skill
+
+requesting-code-review executing-plans mention:listed as a caller of this skill
+requesting-code-review receiving-code-review later:review-comments
+requesting-code-review subagent-driven-development mention:listed as a caller of this skill
+requesting-code-review verification-before-completion mention:points to the rule for the notes on a new bead, and says that a review is evidence
+
+research-driven-development brainstorming later:which-way
+research-driven-development verification-before-completion mention:points to the rule for the notes on a new bead
+
+session-handoff getting-up-to-speed mention:says which skill reads the handoff in the next session
+
+stress-test brainstorming mention:listed as a caller of this skill
+stress-test verification-before-completion mention:says that one is for designs and the other for code
+stress-test writing-plans session:us-session-stress-test-picked
+
+subagent-driven-development dispatching-parallel-agents later:build-with-helpers
+subagent-driven-development executing-plans later:build-here
+subagent-driven-development finishing-a-development-branch later:build-with-helpers
+subagent-driven-development receiving-code-review later:build-with-helpers
+subagent-driven-development requesting-code-review later:build-with-helpers
+subagent-driven-development systematic-debugging later:build-with-helpers
+subagent-driven-development test-driven-development later:build-with-helpers
+subagent-driven-development using-git-worktrees later:build-with-helpers
+subagent-driven-development verification-before-completion later:build-with-helpers
+subagent-driven-development writing-plans mention:says where the plan came from, before this skill started
+
+systematic-debugging dispatching-parallel-agents later:two-failures
+systematic-debugging subagent-driven-development mention:listed as a caller of this skill
+systematic-debugging test-driven-development later:two-failures
+systematic-debugging verification-before-completion session:us-session-bug-midway
+
+test-driven-development brainstorming later:extra-request
+test-driven-development executing-plans mention:listed as a caller of this skill
+test-driven-development subagent-driven-development mention:listed as a caller of this skill
+test-driven-development systematic-debugging mention:says that debugging comes back here for its failing test
+
+using-git-worktrees executing-plans mention:listed as a caller of this skill
+using-git-worktrees finishing-a-development-branch later:build-with-helpers
+using-git-worktrees subagent-driven-development mention:listed as a caller, with a link to how it runs tasks side by side
+
+using-superpowers brainstorming later:missing-fact
+using-superpowers dispatching-parallel-agents mention:an example of a skill that needs a setting in one agent. The word "use" is about its tools
+using-superpowers finishing-a-development-branch later:build-with-helpers
+using-superpowers requesting-code-review mention:a table of tools, with the path of a prompt file
+using-superpowers subagent-driven-development later:build-with-helpers
+using-superpowers systematic-debugging later:two-failures
+using-superpowers test-driven-development mention:an example of how one agent writes the call
+using-superpowers using-git-worktrees mention:points to a step that reads the same signals
+
+verification-before-completion document-release mention:says that a docs check is part of the evidence
+verification-before-completion finishing-a-development-branch later:build-here
+verification-before-completion stress-test mention:says that one is for designs and the other for code
+verification-before-completion systematic-debugging mention:listed as a pair. The check follows the fix, not the other way round
+
+writing-plans brainstorming mention:listed as the caller. The word "invokes" is about the call to this skill
+writing-plans executing-plans later:build-here
+writing-plans stress-test session:us-session-stress-test-picked
+writing-plans subagent-driven-development later:build-with-helpers
+writing-plans verification-before-completion mention:points to the rule for the notes on a new bead

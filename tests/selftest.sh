@@ -612,4 +612,33 @@ rm -f "$SB25/evals/demo/demo-choice/graders/every-choice.md"
 expect_red "question evals: no eval" python3 -I "$REPO_ROOT/scripts/check-question-evals.py" "$SB25"
 rm -rf "$SB25"
 
+# Mutation 26: check-handovers.py fails when a handover is not on the list, or its line on the list is wrong.
+SB26=$(mktemp -d)
+mkdir -p "$SB26/skills/alpha" "$SB26/skills/beta" "$SB26/scripts" "$SB26/evals/alpha/demo/graders"
+handovers() { python3 -I "$REPO_ROOT/scripts/check-handovers.py" "$SB26" "$@"; }
+list26() { printf '%s\n' "$@" > "$SB26/scripts/handovers.txt"; }
+printf 'Invoke beads-superpowers:beta now.\nSee `my-beta` and `alpha/beta/x.md`.\n' > "$SB26/skills/alpha/SKILL.md"
+echo '**Called by:** **alpha**' > "$SB26/skills/beta/SKILL.md"
+echo 'input_match: "alpha"' > "$SB26/evals/alpha/demo/graders/first.md"
+echo 'input_match: "beta"' > "$SB26/evals/alpha/demo/graders/second.md"
+list26 'alpha beta session:demo' 'beta alpha mention:'
+expect_green "handovers: a session, and a mention with no trigger (control)" handovers --release
+list26 'alpha beta session:demo'
+expect_red "handovers: a pair with no line" handovers
+list26 'alpha beta session:demo' 'beta alpha mention:' 'beta gamma later:a-day'
+expect_red "handovers: a line with no pair" handovers
+list26 'alpha beta mention:' 'beta alpha mention:'
+expect_red "handovers: a mention with no reason beside a trigger" handovers
+list26 'alpha beta mention:an example of a call' 'beta alpha mention:'
+expect_green "handovers: a mention with a reason (control)" handovers --release
+list26 'alpha beta later:a-day' 'beta alpha mention:'
+expect_green "handovers: later, before a release (control)" handovers
+expect_red "handovers: later, at a release" handovers --release
+list26 'alpha beta session:demo' 'beta alpha mention:'
+printf 'input_match: "beta"\nmin: 0\nmax: 0\n' > "$SB26/evals/alpha/demo/graders/second.md"
+expect_red "handovers: the session only checks that the next skill never starts" handovers
+rm -f "$SB26/evals/alpha/demo/graders/second.md"
+expect_red "handovers: the session does not name both skills" handovers
+rm -rf "$SB26"
+
 exit "$rc"
