@@ -60,3 +60,8 @@ shells:
 # Name one to run it alone: just agents muse. Needs Docker.
 agents *NAMES:
     bash tests/agents/run.sh {{NAMES}}
+
+# Play whole sessions in a container. Alone, it runs the free test of the runner. Needs Docker.
+# --free loads the real cases with a fake model. --paid <label> spends money: ask first.
+sessions *ARGS:
+    bash tests/sessions/{{ if ARGS == "" { "test-runner.sh" } else { "run.sh " + ARGS } }}
