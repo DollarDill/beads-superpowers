@@ -618,7 +618,7 @@ mkdir -p "$SB26/skills/alpha" "$SB26/skills/beta" "$SB26/skills/gamma-ray" "$SB2
 handovers() { python3 -I "$REPO_ROOT/scripts/check-handovers.py" "$SB26" "$@"; }
 list26() { printf '%s\n' "$@" > "$SB26/scripts/handovers.txt"; }
 # A longer word, a path, and a plain name with no hyphen are no handover.
-printf 'Invoke beads-superpowers:beta now.\nSee my-gamma-ray, gamma-ray-x and alpha/gamma-ray/x.md.\n' > "$SB26/skills/alpha/SKILL.md"
+printf 'Invoke beads-superpowers:beta now.\nSee my-gamma-ray, gamma-ray-x, gamma-rays, x/gamma-ray and gamma-ray/x.md.\n' > "$SB26/skills/alpha/SKILL.md"
 echo '**Called by:** **alpha**' > "$SB26/skills/beta/SKILL.md"
 echo 'Unlike beta, this one waits.' > "$SB26/skills/gamma-ray/SKILL.md"
 echo 'tags: [demo, session]' > "$SB26/evals/alpha/demo/prompt.md"
@@ -634,7 +634,7 @@ list26 "${good26[@]}" 'beta gamma-ray later:a-day'
 expect_red "handovers: a line with no pair" handovers
 list26 "${good26[@]}" 'alpha beta session:demo'
 expect_red "handovers: a line that is there twice" handovers
-list26 "${good26[@]}" 'alpha beta sesion:demo'
+list26 'alpha beta sesion:demo' 'beta alpha mention:listed as a caller'
 expect_red "handovers: a kind that is misspelled" handovers
 list26 'alpha beta session:demo' 'beta alpha mention:'
 expect_red "handovers: a mention with no reason" handovers

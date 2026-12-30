@@ -7,13 +7,17 @@
 # The sessions still to come:
 #   build-here          the build done in this session: build, own folder, tests first, review, finish. It
 #                       starts from an approved spec. It holds a test that fails unexpectedly, and its review
-#                       must find something
+#                       must find something. The user chose to build inline, or there is no subagent tool
 #   build-with-helpers  the build done with helpers: own folder, review, fix, finish. It holds a test that
 #                       fails unexpectedly, its review must find something, and the user asks to hand the
-#                       whole plan to one helper
-#   extra-request       an extra request in the middle of a build: build, design, plan
+#                       whole plan to one helper. The plan covers two repositories
+#   review-comments     review comments arrive: weigh them, tests first, check. Also a high-stakes release,
+#                       where a reviewer reads the docs
+#   extra-request      an extra request in the middle of a build: build, design, plan
 #   which-way           "which way is best?": research, design, plan
 #   two-failures        two unrelated failures: debug, many agents, check
+#   broken-task-list    the task list breaks, or is not there yet: repair or set it up, back to work. One such
+#                       session starts in a fresh, empty repository
 #   full-day            a day from start to end: catch up, work, tidy the memories, hand off. Its repository
 #                       has more than 150 files
 #   missing-fact        a design needs a fact: design, research, design, plan
@@ -31,7 +35,7 @@ dispatching-parallel-agents subagent-driven-development mention:listed as a call
 dispatching-parallel-agents systematic-debugging mention:listed as a caller of this skill
 
 document-release finishing-a-development-branch mention:listed as the caller. The word "invokes" is about the call to this skill
-document-release requesting-code-review mention:an optional step, for a high-stakes release
+document-release requesting-code-review later:review-comments
 document-release verification-before-completion mention:points to the rule for the notes on a new bead
 document-release writing-plans mention:says that plans name the places of docs
 
@@ -50,7 +54,7 @@ finishing-a-development-branch subagent-driven-development mention:listed as a c
 finishing-a-development-branch verification-before-completion mention:points to the rule for the notes on a new bead. This skill runs the tests itself
 
 getting-up-to-speed dispatching-parallel-agents later:full-day
-getting-up-to-speed project-init mention:about a fresh, empty repository
+getting-up-to-speed project-init later:broken-task-list
 getting-up-to-speed verification-before-completion mention:points to the way to save a memory. The word "use" is about a bd command
 
 memory-curator getting-up-to-speed mention:listed as a pair, with no instruction
@@ -78,7 +82,7 @@ stress-test verification-before-completion mention:says that one is for designs 
 stress-test writing-plans session:us-session-stress-test-picked
 
 subagent-driven-development dispatching-parallel-agents later:build-with-helpers
-subagent-driven-development executing-plans mention:names the other choice, for a partner who builds inline
+subagent-driven-development executing-plans later:build-here
 subagent-driven-development finishing-a-development-branch later:build-with-helpers
 subagent-driven-development receiving-code-review later:build-with-helpers
 subagent-driven-development requesting-code-review later:build-with-helpers
@@ -100,7 +104,7 @@ test-driven-development systematic-debugging mention:says that debugging comes b
 test-driven-development writing-plans later:extra-request
 
 using-git-worktrees executing-plans mention:listed as a caller of this skill
-using-git-worktrees finishing-a-development-branch mention:about a plan over several repositories. A session's project is one repository
+using-git-worktrees finishing-a-development-branch later:build-with-helpers
 using-git-worktrees subagent-driven-development mention:listed as a caller, with a link to how it runs tasks side by side
 
 using-superpowers brainstorming later:missing-fact
