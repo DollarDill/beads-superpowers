@@ -143,11 +143,20 @@ def _cred(t):
         if i>=0 and w.find("@",i)>0:
             return True
     return False
+# A name can label the value, so that the text needs no hint. A name that ends in one of these
+# words hides any text. One that holds it as a whole part, between hyphens, dots or underscores,
+# hides a text of one word only: "tests-pass-with-the-flag" is a common name.
+_LABEL_END=re.compile(r"(?:keys?|pass|auth|sid)$",re.I)
+_LABEL=re.compile(r"(?:^|[._-])(?:keys?|pass|auth|sid)(?:[._-]|$)",re.I)
 _WITHHELD="[gist withheld: may hold a credential; bd recall {}]"
 # A key that may hold a credential prints no key text at all, so the pointer
 # cannot name it: the key slot stays an empty pair of backticks, which keeps
 # the `key` — gist line shape (no real key is empty) for anything parsing it.
 _KEY_WITHHELD="[memory withheld: key may hold a credential; run bd memories to review]"
+# An agent types names into a terminal, and a line break in one would fake a section. So
+# only a plain name prints, as at the session start.
+_PLAIN=re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+_NAME_ODD="[memory withheld: its name is not plain; run bd memories to review]"
 for k,v in sorted(items.items()):
     # Strip leading @key=value metadata tokens by known key name, not any
     # @\S+ token: an unclassified @-prefixed token is body content, not
@@ -193,12 +202,29 @@ for k,v in sorted(items.items()):
                 excerpt=excerpt[:cut]
         excerpt=excerpt.rstrip()+"…"
     # A body that may hold a credential prints only the pointer, never any of
-    # its text; the check runs on the whole pre-redaction body.
-    if _cred(body):
+    # its text. The check reads the whole memory too, marks included, as a hint
+    # may stand only in a mark that was removed. It also reads the text without
+    # its marks as the session start removes them: there a no-break space is part
+    # of a mark, and here a mark may be empty too. Blanks are folded as in the
+    # body, so a run of them cannot split a hint. Each is read after the name, as
+    # the hint may stand in the name and the value in the text. Without marks the
+    # texts are the same, and one read is enough. Last, the text with no backtick and no
+    # invisible character: before a mark, either one keeps the mark, and alone it counts as a word.
+    bare=re.sub(r"[\t-\r\x85\u2028\u2029]"," ",v)
+    bare=re.sub(r"^ *(?:@(?:type|created|salience|refs|tags)=[^ ]*(?: +|$))+","",bare)
+    clean="".join(c for c in v.replace("`","") if unicodedata.category(c)!="Cf")
+    clean=re.sub(r"^\s*(?:@(?:type|created|salience|refs|tags)=\S*(?:\s+|$))+","",clean)
+    texts={re.sub(r"\s+"," ",t).strip() for t in (body,v,bare,clean)}
+    if (any(_cred(re.sub(r"\s+"," ",k+" "+t)) for t in texts) or _LABEL_END.search(k)
+            or _LABEL.search(k) and any(len(t.replace("`","").split())<2 for t in texts)):
         excerpt=_WITHHELD.format(k)
     # The key prints raw, so it gets the same checks: a flagged key withholds
     # the key and the gist, even when the body itself holds no indicator.
     shown=k
+    if len(k)>200 or not _PLAIN.fullmatch(k):
+        shown=""
+        excerpt=_NAME_ODD
+    # A name that is both gets this line, as it is the more serious of the two.
     if _cred(k) or _SECRET.search(k.replace("`","").replace("—","-")):
         shown=""
         excerpt=_KEY_WITHHELD

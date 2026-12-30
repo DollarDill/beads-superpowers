@@ -45,6 +45,7 @@ README.md
 gemini-extension.json
 hooks/hooks-cursor.json
 hooks/hooks.json
+hooks/memory-text.awk
 hooks/run-hook.cmd
 hooks/session-start
 package.json
@@ -54,6 +55,15 @@ is "every tracked skill file ships" "$(grep '^skills/' <<< "$files")" "$(g ls-tr
 is "no eval or test folder inside a skill" "$(grep -Ei '^skills/.*/(evals|tests?|__tests__)/' <<< "$files")" ""
 # The hook must keep its executable bit and its bytes.
 is "hook is the same file, with the same mode" "$(g ls-tree dist hooks/session-start)" "$(g ls-tree main hooks/session-start)"
+# A file that the hook reads and that does not ship would hide every memory, with no error.
+mkdir -p "$T/d/bin" "$T/d/home" "$T/d/proj/.beads" && g archive dist | tar -xf - -C "$T/d"
+printf '%s\n' '{' '  "lesson-a": "@type=x @salience=5 it is here"' '}' > "$T/d/bin/mem.json"
+# shellcheck disable=SC2016  # the stand-in for bd expands these itself
+printf '%s\n' '#!/bin/sh' 'case "$1" in memories) cat "${0%/*}/mem.json" ;; esac' > "$T/d/bin/bd"; chmod +x "$T/d/bin/bd"
+got="$(cd "$T/d/proj" && env -u CLAUDE_PROJECT_DIR -u CURSOR_PROJECT_DIR PATH="$T/d/bin:/usr/bin:/bin" HOME="$T/d/home" XDG_RUNTIME_DIR="$T/d" \
+  bash "$T/d/hooks/session-start" --emit-plain < /dev/null | grep -A1 '^### lesson-a')"
+is "the shipped hook shows a plain memory" "$got" "### lesson-a
+> it is here"
 for d in hooks .claude-plugin .codex-plugin .cursor-plugin .devin-plugin .kimi-plugin .antigravity-plugin .hermes-plugin .opencode .pi .agents; do
   is "nothing in $d/ is left out" "$(g ls-tree -r --name-only dist "$d")" "$(g ls-tree -r --name-only main "$d")"
 done

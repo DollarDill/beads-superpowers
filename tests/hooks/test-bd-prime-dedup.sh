@@ -16,7 +16,6 @@ cat > "$TMP/bin/bd" <<'FAKE'
 #!/usr/bin/env bash
 case "$1" in
   memories)          cat "$BSP_FIXTURES/memories.json" ;;
-  recall)            printf 'RECALLED BODY %s\n' "$2" ;;
   --version|version) printf 'bd version 1.3.1 (test)\n' ;;
   *) exit 0 ;;
 esac

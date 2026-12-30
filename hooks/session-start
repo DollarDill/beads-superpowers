@@ -216,8 +216,25 @@ bsp_backlog_lines() {
     fi
 }
 
+# One memory as the session may see it, or nothing. $1 = the JSON listing, $2 = the name as
+# the listing writes it. hooks/memory-text.awk holds the filter for credentials. It writes the
+# text with "> " before each line, so that no memory can pose as our words, and it names a
+# memory that may hold a credential. Only its two exact answers for one memory count: with no
+# awk, no file or two matches, the memory stays hidden. What prints is what the filter read.
+bsp_memory_entry() {
+    local out
+    out=$(printf '%s\n' "$1" | grep -F -- "\"$2\":" \
+        | LC_ALL=C awk -v budget=60000 -v advise=0 -f "${SCRIPT_DIR}/memory-text.awk" 2>/dev/null) || return 0
+    case "$(printf '%s\n' "$out" | grep '^Shown: ')" in
+        "Shown: 1 in full, 0 by name, of 1."*) printf '%s\n' "$out" | grep -E '^(### |>)' ;;
+        "Shown: 0 in full, 1 by name, of 1."*)
+            # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
+            printf '`%s`: may hold a credential, so ask your user before you read it\n' "$2" ;;
+    esac
+}
+
 # Compose the memories section under a byte ceiling.
-# $1 = ceiling bytes. Uses `bd memories --json` (selection) + `bd recall` (bodies).
+# $1 = ceiling bytes. Uses `bd memories --json`, and each text only through the filter.
 bsp_compose_memories() {
     local ceiling="$1" listing total_count selected cont section="" used=0 skipped=0 injected=0
     listing=$(bd memories --json 2>/dev/null) || listing=""
@@ -240,12 +257,14 @@ bsp_compose_memories() {
     selected=$(printf '%s\n' "$listing" | bsp_select_memory_keys)
     [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected" | awk '!seen[$2]++')
 
-    local sal key body entry len
+    local sal key entry len
     while IFS=$'\t' read -r sal key; do
         [ -z "$key" ] && continue
-        body=$(bd recall "$key" 2>/dev/null) || continue
-        entry="### ${key}
-${body}
+        # Not even its name fits: do not read it. The first one is the newest handoff.
+        if [ "$sal" != "9" ] && [ $((used + ${#key} + 6)) -gt "$ceiling" ]; then skipped=$((skipped + 1)); continue; fi
+        entry=$(bsp_memory_entry "$listing" "$key")
+        if [ -z "$entry" ]; then skipped=$((skipped + 1)); continue; fi
+        entry="${entry}
 
 "
         len=$(printf '%s' "$entry" | wc -c)  # FULL section BYTES: header+body+scaffolding (ADR-0052); not ${#var} — UTF-8

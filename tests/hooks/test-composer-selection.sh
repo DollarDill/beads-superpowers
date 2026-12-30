@@ -10,7 +10,6 @@ cat > "$TMP/bin/bd" <<'FAKE'
 #!/usr/bin/env bash
 case "$1" in
   memories) cat "$BSP_FIXTURES/memories.json" ;;
-  recall)   cat "$BSP_FIXTURES/recall-$2.txt" 2>/dev/null || exit 1 ;;
   *) exit 0 ;;
 esac
 FAKE
@@ -22,21 +21,18 @@ export PATH="$TMP/bin:$PATH" BSP_FIXTURES="$TMP/fixtures"
 # char 150 — plain-listing preview parsing would silently drop it.
 cat > "$TMP/fixtures/memories.json" <<'FIX'
 {
-  "big-lesson": "@type=semantic:lesson @created=2026-07-01 @salience=5 @tags=x big lesson full body",
-  "medium-design": "@type=semantic:design @created=2026-07-02 @salience=4 @tags=y medium design full body",
-  "long-refs-lesson": "@type=semantic:lesson @created=2026-07-03 @refs=aaaa,bbbb,cccc,dddd,eeee,ffff,gggg,hhhh,iiii,jjjj,kkkk,llll,mmmm,nnnn @tags=alpha,beta,gamma,delta,epsilon @salience=4 late-salience body",
+  "big-lesson": "@type=semantic:lesson @created=2026-07-01 @salience=5 @tags=x FULL BODY OF BIG LESSON (salience 5)",
+  "medium-design": "@type=semantic:design @created=2026-07-02 @salience=4 @tags=y FULL BODY OF MEDIUM DESIGN (salience 4)",
+  "long-refs-lesson": "@type=semantic:lesson @created=2026-07-03 @refs=aaaa,bbbb,cccc,dddd,eeee,ffff,gggg,hhhh,iiii,jjjj,kkkk,llll,mmmm,nnnn @tags=alpha,beta,gamma,delta,epsilon @salience=4 LATE SALIENCE FULL BODY",
   "low-note": "@type=episodic:done @created=2026-07-03 @salience=2 @tags=z low note body",
   "continuation-2026-07-06-old": "continuation old body",
-  "continuation-2026-07-07-new": "continuation new body"
+  "continuation-2026-07-07-new": "CONTINUATION NEW BODY"
 }
 FIX
-printf 'FULL BODY OF BIG LESSON (salience 5)\n' > "$TMP/fixtures/recall-big-lesson.txt"
-printf 'FULL BODY OF MEDIUM DESIGN (salience 4)\n' > "$TMP/fixtures/recall-medium-design.txt"
-printf 'LATE SALIENCE FULL BODY\n' > "$TMP/fixtures/recall-long-refs-lesson.txt"
-printf 'CONTINUATION NEW BODY\n' > "$TMP/fixtures/recall-continuation-2026-07-07-new.txt"
 
 # shellcheck disable=SC1090
 BSP_SOURCED=1 . "$HOOK"
+SCRIPT_DIR="$(dirname "$HOOK")"   # sourced, the hook takes the folder of this test for its own
 
 # 1. selection: salience 4/5 keys + latest continuation — incl. the late-@salience regression
 sel=$(bd memories --json | bsp_select_memory_keys)
@@ -82,12 +78,10 @@ grep -q "curation sweep" < <(echo "$out") || { echo "FAIL: pre-sweep notice abse
 # wrongly keep it and emit no tail.
 cat > "$TMP/fixtures/memories.json" <<'FIX'
 {
-  "utf8-lesson": "@type=semantic:lesson @created=2026-07-07 @salience=5 multi-byte body",
-  "continuation-2026-07-07-x": "continuation x body"
+  "utf8-lesson": "@type=semantic:lesson @created=2026-07-07 @salience=5 ——————————————————————————————",
+  "continuation-2026-07-07-x": "SHORT CONT BODY XXXX"
 }
 FIX
-{ printf '—%.0s' {1..30}; echo; } > "$TMP/fixtures/recall-utf8-lesson.txt"
-printf 'SHORT CONT BODY XXXX\n' > "$TMP/fixtures/recall-continuation-2026-07-07-x.txt"
 out=$(bsp_compose_memories 60)
 grep -q "SHORT CONT BODY" < <(echo "$out") || { echo "FAIL: continuation clipped in byte-ceiling test"; exit 1; }
 grep -q "full digest: run the getting-up-to-speed skill" < <(echo "$out") || { echo "FAIL: multi-byte body not clipped — ceiling counted chars, not bytes"; exit 1; }
@@ -100,7 +94,7 @@ grep -q "core memories: 1 of 2 injected" < <(echo "$out") || { echo "FAIL: byte-
 # filler lines of ~120B), @salience=5 on line 2 — reproduces reliably.
 {
     echo '{'
-    echo '  "salient-early": "@type=semantic:lesson @created=2026-07-07 @salience=5 early salient body",'
+    echo '  "salient-early": "@type=semantic:lesson @created=2026-07-07 @salience=5 EARLY SALIENT FULL BODY",'
     pad=$(printf 'x%.0s' {1..80})
     for i in $(seq 1 2000); do
         printf '  "filler-%04d": "plain filler body %04d %s",\n' "$i" "$i" "$pad"
@@ -108,7 +102,6 @@ grep -q "core memories: 1 of 2 injected" < <(echo "$out") || { echo "FAIL: byte-
     echo '  "filler-last": "plain tail body"'
     echo '}'
 } > "$TMP/fixtures/memories.json"
-printf 'EARLY SALIENT FULL BODY\n' > "$TMP/fixtures/recall-salient-early.txt"
 out=$(bsp_compose_memories 8192)
 grep -q "curation sweep" < <(echo "$out") && { echo "FAIL: pre-sweep misfired on large store (pipefail SIGPIPE)"; exit 1; }
 grep -q "EARLY SALIENT FULL BODY" < <(echo "$out") || { echo "FAIL: salient body absent from large-store composition"; exit 1; }
@@ -132,7 +125,6 @@ cat > "$TMP/fixtures/memories.json" <<'FIX'
   "keep-lesson": "@type=semantic:lesson @created=2026-07-08 @salience=5 body"
 }
 FIX
-printf 'KEEP\n' > "$TMP/fixtures/recall-keep-lesson.txt"
 out=$(BSP_MEM_NUDGE_AT=1 bsp_compose_memories 8192)   # total_count=1 >= 1 -> nudge
 grep -qi "memory-curator" < <(echo "$out") || { echo "FAIL: size-nudge absent above threshold"; exit 1; }
 out=$(BSP_MEM_NUDGE_AT=999 bsp_compose_memories 8192)  # below threshold -> no nudge
@@ -163,10 +155,9 @@ grep -q "file ONE chore bead" < <(echo "$out") || { echo "FAIL: directive absent
 #    (49 <= 60) would wrongly inject; section accounting (66 > 60) clips.
 cat > "$TMP/fixtures/memories.json" <<'FIX'
 {
-  "pad-lesson": "@type=semantic:lesson @created=2026-07-09 @salience=5 pad body"
+  "pad-lesson": "@type=semantic:lesson @created=2026-07-09 @salience=5 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
 }
 FIX
-{ printf 'y%.0s' {1..49}; echo; } > "$TMP/fixtures/recall-pad-lesson.txt"
 out=$(bsp_compose_memories 60)
 grep -q "yyyy" < <(echo "$out") && { echo "FAIL: section over ceiling injected — accounting ignores scaffolding"; exit 1; }
 grep -q "core memories: 0 of 1 injected" < <(echo "$out") || { echo "FAIL: scaffolding-test disclosure wrong"; exit 1; }
@@ -189,7 +180,6 @@ cat > "$TMP/fixtures/memories.json" <<'FIX'
   "real-lesson": "@type=semantic:lesson @created=2026-07-09 @salience=5 real body"
 }
 FIX
-echo "real body" > "$TMP/fixtures/recall-real-lesson.txt"
 out=$(bsp_compose_memories 8192)
 grep -q "core memories: 1 of 1 injected" < <(echo "$out") || { echo "FAIL: schema_version counted in injected-of-N line: $out"; exit 1; }
 

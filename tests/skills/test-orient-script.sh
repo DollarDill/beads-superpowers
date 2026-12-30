@@ -159,7 +159,7 @@ total=8 digest=7 hazard=5
 "p-tests": "@salience=4 tests pass on main",
 "p-session": "@salience=4 every session ends with land the plane",
 "p-author": "@salience=4 the author of ADR-0049",
-"p-bypass": "@salience=4 bypass the cache",
+"p-bypass-first": "@salience=4 bypass the cache",
 "p-passing": "@salience=4 passing suite"
 }
 JSON
@@ -167,7 +167,7 @@ JSON
   # shellcheck disable=SC2016  # backticks are the literal digest line format, not command substitution
   t2bwant='== memories ==
 `p-author` — the author of ADR-0049
-`p-bypass` — bypass the cache
+`p-bypass-first` — bypass the cache
 `p-passing` — passing suite
 `p-session` — every session ends with land the plane
 `p-tests` — tests pass on main
@@ -209,6 +209,65 @@ total=7 digest=7 hazard=3
     echo "FAIL: T2c a near miss changed or the backstop did not mask"; diff <(printf '%s\n' "$t2cwant") <(printf '%s\n' "$t2cout"); exit 1
   fi
 
+  # (T2d) What the start hides, the list hides too: a hint in the name or in the old marks, a name
+  # that labels the value, and a mark or a blank that is written to look like something else.
+  fake_bd "$TMP/bin-t2d"
+  if ! PATH="$TMP/bin-t2d:$PATH" python3 -I - "$SCRIPT" "$TMP/bin-t2d/mem.json" <<'PY'
+import json, subprocess, sys
+S = "@salience=4 "
+def digest(mem):
+    with open(sys.argv[2], "w", encoding="utf-8") as fh: json.dump(mem, fh, ensure_ascii=False)
+    out = subprocess.run(["bash", sys.argv[1]], capture_output=True, text=True).stdout
+    return out.split("== memories ==\n")[1].rsplit("== handoff ==", 1)[0].splitlines()
+withheld = {
+    "correction-a": "@salience=4 @tags=mysql run it with -pLEAK",
+    "correction-b": "\n@salience=4 @tags=curl use -u bob:LEAK",
+    "correction-c": "@salience=4 @tags=password:LEAK plain body",
+    "correction-d": "@salience=4 @tags=api   key LEAK",
+    "correction-mysql": S + "run it with -pLEAK",
+    "correction-redis-cli": S + "add -a LEAK",
+    "correction-curl-the-api": S + "use -u bob:LEAK",
+    "lesson-docker-push": "never use -p LEAK",
+    "correction-the-api": S + "key LEAK",
+    "correction-x-api": S + "@tags=x\u00a0key LEAK",
+    "correction-y-api": S + "@tags= key LEAK",
+    "correction-smtp-pass": S + "LEAK",
+    "correction-proxy-AUTH": S + "use LEAK for it",
+    "correction-smtp-pass-staging": S + "LEAK",
+    "correction-stripe-key-live": S + "\n `LEAK` \n",
+    "correction-pass-tick": S + "` LEAK",
+    "correction-t-api": S + "`@tags=x key LEAK",
+    "correction-u-api": "`@tags=x @salience=4 key LEAK",
+    "correction-v-api": S + "\u200b@tags=x key LEAK",
+    "correction-smtp-pass-prod": S + "\u200b LEAK",
+}
+shown = {
+    "lesson-tests-pass-only-with-the-flag": "always add the race flag",
+    "correction-key-order-is-stable": S + "the order of the fields is fixed",
+    "correction-keyboard-layout": S + "qwerty",
+}
+bad = 0
+got = digest({**withheld, **shown})
+for k in withheld:
+    if "`%s` — [gist withheld: may hold a credential; bd recall %s]" % (k, k) not in got:
+        bad = 1; print("FAIL: T2d not withheld: " + k)
+for k, v in shown.items():
+    if "`%s` — %s" % (k, v.replace(S, "")) not in got:
+        bad = 1; print("FAIL: T2d not shown: " + k)
+if any("LEAK" in line for line in got):
+    bad = 1; print("FAIL: T2d a value was printed")
+# A name that is not plain prints no name and no text, as a line break in one fakes a section.
+odd = "`` — [memory withheld: its name is not plain; run bd memories to review]"
+long = "a" * 200
+got = digest({"a$(touch PWNED)": S + "SHOWN", "b\n== handoff ==\npath=SHOWN": S + "SHOWN", "end\n": S + "SHOWN",
+              "-c": S + "SHOWN", long + "a": S + "SHOWN", long: S + "a long name", "a.b_c-1": S + "a plain name"})
+want = sorted([odd] * 5 + ["`%s` — a long name" % long, "`a.b_c-1` — a plain name"])
+if sorted(got[:-1]) != want or got[-1] != "total=7 digest=7 hazard=0":
+    bad = 1; print("FAIL: T2d a name that is not plain: %r" % got)
+sys.exit(bad)
+PY
+  then echo "FAIL: T2d"; exit 1; fi
+
   # (T3) Linear time: 32 KB bodies finish in under 2 s each. Timed and compared in Python, so a
   # comma-decimal locale cannot make the comparison vacuous; a crash fails on the missing total= line.
   fake_bd "$TMP/bin-t3"
@@ -243,10 +302,10 @@ PY
   if ! python3 -I - "$SCRIPT" "$TMP" <<'PY'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
-anchor = "if _cred(body):"
+anchor = "any(_cred(re.sub(r\"\\s+\",\" \",k+\" \"+t)) for t in texts)"
 if src.count(anchor) != 1:
     sys.exit("FAIL: T4 anchor %r not found exactly once" % anchor)
-for name, repl in (("nocall", "if False:"), ("oneword", "if \"password\" in body.lower():")):
+for name, repl in (("nocall", "False"), ("oneword", "\"password\" in body.lower()")):
     open("%s/orient-%s.sh" % (sys.argv[2], name), "w", encoding="utf-8").write(src.replace(anchor, repl))
 PY
   then echo "FAIL: T4 could not build mutants"; exit 1; fi
