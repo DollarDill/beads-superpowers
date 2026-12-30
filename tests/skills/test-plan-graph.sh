@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The plan file and the command that ledger-setup.md teaches, run against real bd:
 # a good plan makes the epic, its tasks and their order, and a bad one saves nothing.
+# Then the file that adds tasks to work that exists: its links hold, and a wrong ID saves nothing.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DOC="$ROOT/skills/executing-plans/references/ledger-setup.md"
@@ -9,7 +10,7 @@ fail=0
 ok() { echo "   ok:   $1"; }
 bad() { echo "   FAIL: $1"; fail=1; }
 TMP=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$TMP"' EXIT
-unset BEADS_DIR
+for v in $(env | sed -nE 's/^((BEADS|BD)_[A-Za-z0-9_]*)=.*/\1/p'); do unset "$v"; done
 export BD_NO_REMOTE_ADOPT=1
 
 # The first json block and the first bash block, as the reader gets them
@@ -30,6 +31,9 @@ save("bad-link", variant(lambda p: p["edges"][0].update(to_key="nope")))
 save("loop", variant(lambda p: p["edges"].append({"from_key": p["edges"][0]["to_key"], "to_key": p["edges"][0]["from_key"]})))
 save("unknown-field", variant(lambda p: p["nodes"][1].update(acceptance="x")))
 save("bad-parent", variant(lambda p: p["nodes"][1].update(parent_key="nope")))
+second = re.findall(r"^```json\n(.*?)^```", doc, re.S | re.M)[1:]
+if second:
+    open(f"{out}/join.tmpl", "w").write(second[0])
 open(f"{out}/create.sh", "w").write(b.group(1).replace("<plan workspace>/ledger.json", "$1"))
 PY
 
@@ -58,6 +62,70 @@ for i in $(bd list --status all --json -n 0 | python3 -I -c 'import json,sys; [p
   said=$(bd lint "$i" 2>&1); grep -q 'No template warnings' <<<"$said" || lint=1
 done
 if [ "$lint" = 0 ]; then ok "bd lint has no complaint"; else bad "bd lint complains"; fi
+
+# Tasks that join work that exists: the second json block of the page
+old_epic=$(bd create "Old epic" -t epic --silent)
+old_task=$(bd create "Old task" -t task --parent "$old_epic" --silent)
+old_blocked=$(bd create "Old blocked" -t task --parent "$old_epic" --silent)
+ready_now() { bd ready --parent "$old_epic" --json -n 0 2>/dev/null | python3 -I -c 'import json,sys; print("|".join(sorted(x["id"] for x in json.load(sys.stdin) or [])))'; }
+if [ ! -f "$TMP/join.tmpl" ]; then
+  bad "join: the page has no second json block, for tasks that join work that exists"
+else
+  python3 -I - "$TMP" "$old_epic" "$old_task" "$old_blocked" <<'PY' || bad "join: the second json block does not hold parent_id, to_id and from_id"
+import json, sys
+out, epic, task, blocked = sys.argv[1:]
+text = open(f"{out}/join.tmpl", encoding="utf-8").read()
+for name, real in (("<epic-id>", epic), ("<task-id>", task), ("<blocked-id>", blocked)):
+    assert name in text, name
+    text = text.replace(name, real)
+plan = json.loads(text)
+def save(name, f=lambda p: None):
+    p = json.loads(json.dumps(plan)); f(p)
+    json.dump(p, open(f"{out}/{name}.json", "w"))
+def edge(p, field): return next(e for e in p["edges"] if field in e)
+save("join")
+save("wrong-parent", lambda p: p["nodes"][-1].update(parent_id="pg-nope"))
+save("wrong-to", lambda p: edge(p, "to_id").update(to_id="pg-nope"))
+save("wrong-from", lambda p: edge(p, "from_id").update(from_id="pg-nope"))
+save("loop-through-old", lambda p: p["edges"].append({"from_key": edge(p, "from_id")["to_key"], "to_id": blocked}))
+hostile = "It's `touch PWNED1` $(touch PWNED2) \"q\" \\ $HOME"
+save("hostile", lambda p: (p.update(edges=[]), p["nodes"][0].update(title=hostile, notes=hostile + "\nline two"), p["nodes"].pop()))
+json.dump({"nodes": [{"key": "k", "type": "decision", "title": "A note", "description": "Why", "labels": ["kb", "topic"],
+    "defer_until": "2099-01-01T00:00:00Z", "metadata": {"doc": "docs/a.md"}}]}, open(f"{out}/note.json", "w"))
+PY
+  before=$(count)
+  for v in wrong-parent wrong-to wrong-from loop-through-old; do
+    out=$(bash "$TMP/create.sh" "$TMP/$v.json" 2>&1); rc=$?
+    if [ "$rc" -ne 0 ] && [ "$(count)" = "$before" ]; then ok "$v: stopped, and nothing saved"; else bad "$v: exit $rc, $before before and $(count) after: $out"; fi
+  done
+  out=$(bash "$TMP/create.sh" "$TMP/join.json" 2>/dev/null) || bad "join: refused: $out"
+  first=$(printf '%s' "$out" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["ids"]["n1"])' 2>/dev/null)
+  if [ -n "$first" ] && [ "$(count)" = $((before + 2)) ]; then ok "join: two new items"; else bad "join: first '$first', $before before and $(count) after"; fi
+  said=$(bd list --parent "$old_epic" --json -n 0 | python3 -I -c '
+import json, sys
+new = [x for x in json.load(sys.stdin) if not x["title"].startswith("Old ")]
+print(len(new), all(all(k in (x.get("notes") or "") for k in ("Severity: ", "\nConfidence: ", "\nEvidence: ")) for x in new))')
+  if [ "$said" = "2 True" ]; then ok "join: both are under the old epic, with their stamps"; else bad "join: children and stamps: $said"; fi
+  want=$(printf '%s\n' "$first" "$old_task" | LC_ALL=C sort | paste -sd'|' -)
+  if [ "$(ready_now)" = "$want" ]; then ok "order: a new task holds up an old one, and waits for another"; else bad "order: ready $(ready_now), want $want"; fi
+
+  out=$(bash "$TMP/create.sh" "$TMP/hostile.json" 2>&1) || bad "hostile text: refused: $out"
+  if bd list --parent "$old_epic" --json -n 0 | python3 -I -c '
+import json, sys
+want = json.load(open(sys.argv[1]))["nodes"][0]
+sys.exit(not any(x["title"] == want["title"] and x.get("notes") == want["notes"] for x in json.load(sys.stdin)))' "$TMP/hostile.json" \
+    && [ -z "$(find "$TMP" -name 'PWNED*')" ]; then ok "hostile text: saved whole, and nothing ran"; else bad "hostile text: changed, or it ran"; fi
+
+  out=$(bash "$TMP/create.sh" "$TMP/note.json" 2>/dev/null) || bad "note: refused: $out"
+  said=$(bd list --label kb --status all --json -n 0 | python3 -I -c '
+import json, sys
+for x in json.load(sys.stdin): print(x["status"], x["defer_until"][:10], x["metadata"]["doc"], ",".join(sorted(x["labels"])))')
+  if [ "$said" = "deferred 2099-01-01 docs/a.md kb,topic" ]; then ok "a knowledge note: deferred, with its labels and its document"; else bad "note: $said"; fi
+fi
+
+# One missing task that holds up another: the short command, with its link
+bd create "Missing: x" -t task --parent "$old_epic" --deps "blocks:$old_task" --silent >/dev/null || bad "one link: refused"
+if grep -qF "$old_task" < <(ready_now | tr '|' '\n'); then bad "one link: the old task is still ready"; else ok "one link: the old task waits for the new one"; fi
 
 if [ "$fail" = 0 ]; then echo "test-plan-graph: PASS"; else echo "test-plan-graph: FAIL"; fi
 exit "$fail"
