@@ -284,7 +284,7 @@ def hides_more_than_the_older_filter():
 
 def known_shapes_hide_and_plain_text_shows():
     # The list in getting-up-to-speed reads the same file, so that both hide the same.
-    fill = lambda t: re.sub(r"<(h?)(\d+)>", lambda m: (("1ea47c09" if m[1] else "Leak7Qx2Nd9Vw4") * 9)[:int(m[2])], t)
+    fill = lambda t: re.sub(r"<([hld]?)(\d+)>", lambda m: ({"h": "1ea47c09", "l": "leak7qx2nd9vw4", "d": "le4k-q_", "": "Leak7Qx2Nd9Vw4"}[m[1]] * 13)[:int(m[2])], t)
     shapes = json.loads((DATA / "more-shapes.json").read_text("utf-8"))
     out = run({"lesson-%d" % i: fill(t) for i, t in enumerate(shapes["hidden"])}, 10**6)
     eq([shapes["hidden"][int(k[7:])] for k in full(out)], [])

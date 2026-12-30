@@ -267,7 +267,7 @@ for k, v in shown.items():
 if any("LEAK" in line for line in got):
     bad = 1; print("FAIL: T2d a value was printed")
 # tests/hooks/test-memory-text.sh reads the same shapes, so that the start and the list hide the same.
-fill = lambda t: re.sub(r"<(h?)(\d+)>", lambda m: (("1ea47c09" if m[1] else "Leak7Qx2Nd9Vw4") * 9)[:int(m[2])], t)
+fill = lambda t: re.sub(r"<([hld]?)(\d+)>", lambda m: ({"h": "1ea47c09", "l": "leak7qx2nd9vw4", "d": "le4k-q_", "": "Leak7Qx2Nd9Vw4"}[m[1]] * 13)[:int(m[2])], t)
 with open(sys.argv[3], encoding="utf-8") as fh: shapes = json.load(fh)
 for kind, texts in shapes.items():
     got = "\n".join(digest({"lesson-%d" % i: S + fill(t) for i, t in enumerate(texts)}))

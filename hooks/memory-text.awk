@@ -286,14 +286,19 @@ function holds_credential(x, name,    s, i, start) {
 
 # A run of 20 letters and digits that mixes capitals, small letters and digits is a token, whoever
 # made it. A commit or a checksum has no capitals, and a name such as getUserFromStore no digit.
-# Two makers put a short word before 32 hex digits.
+# Two makers put a short word before 32 hex digits. A seed for one-time codes is capitals and the
+# digits 2 to 7. A secret key of AWS is 40 characters, and a slash can cut it.
 function looks_random(x,    n, i, word) {
     if (x !~ /[0-9]/ || length(x) < 20) return 0
     n = split(x, word, /[^A-Za-z0-9+]+/)
     for (i = 1; i <= n; i++) if (length(word[i]) >= 20) {
         if (word[i] ~ /[A-Z]/ && word[i] ~ /[a-z]/ && word[i] ~ /[0-9]/) return 1
+        if (length(word[i]) >= 32 && word[i] ~ /^[A-Z2-7]+$/) return 1
         if (length(word[i]) >= 34 && tolower(word[i]) ~ /^(sk|dapi)[0-9a-f]+$/) return 1
     }
+    if (!index(x, "/")) return 0
+    n = split(x, word, /[^A-Za-z0-9+\/]+/)
+    for (i = 1; i <= n; i++) if (length(word[i]) == 40 && word[i] ~ /[A-Z]/ && word[i] ~ /[a-z]/ && word[i] ~ /[0-9]/) return 1
     return 0
 }
 
@@ -326,8 +331,8 @@ function plain(x) {
     gsub(/\357\271\253/, "@", x)
     gsub(/\302\252/, "a", x)
     gsub(/\302\272/, "o", x)
-    gsub(/\342\204\226/, "no", x)
-    gsub(/\342\204\242/, "tm", x)
+    gsub(/\342\204\226/, "No", x)
+    gsub(/\342\204\242/, "TM", x)
     gsub(/\302[\262\263\271]/, "1", x)
     gsub(/\342\201[\260\264-\271]/, "1", x)
     gsub(/\342\202[\200-\211]/, "1", x)
@@ -369,10 +374,14 @@ function disguised(x) {
 # orient.sh has the same list in _SHAPES. After pw or cred, a letter with an accent that follows it as a character
 # of its own ends the word, as NFKC makes the two one letter.
 function names_credential(s) {
-    return s ~ /[^a-z0-9]((hf|sbp|ntn|gsk|r8|glsa)_|(pplx|tvly|nvapi|key)-|(sg|hv[sbr]|dp\.[a-z]+)\.|gl[a-z]+-)[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]/ ||
-        s ~ /do[opr]_v1_|whsec_|shp(at|ca|pa|ss)_|at[ac]tt3x|lin_api_|xapp-[0-9]|dckr_pat_|sq0[a-z]+-|xkeysib-|figd_|sntry[su]_|rubygems_|pscale_[a-z]+_|pypi-age|pat-[a-z]+[0-9]-|[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]:aa[a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-]/ ||
-        s ~ /[^a-z0-9](root|admin|db|database|login|wifi|smtp|sudo|user|account|my|your) pass is [^ ]|[^a-z0-9]pass (is )?[a-z][^ ]*[0-9]/ ||
-        s ~ /[^a-z0-9]pin( is| *[:=]) *[0-9][0-9][0-9][0-9]|wi-?fi *[:=] *[^ ]|[^a-z0-9]sig=[^ ]|[^a-z0-9]basic [a-z0-9+\/]+=|:[0-9]+:[^ :]+:[^ :]+:[^ ]/ ||
+    return s ~ /[^a-z0-9]((hf|sbp|ntn|gsk|glsa)_|(pplx|tvly|nvapi)-|sg\.)[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]/ ||
+        s ~ /[^a-z0-9](gl[a-z]*t-|hv[sbr]\.|dp\.(pt|st|ct|sa|scim|audit)\.)[a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-]/ ||
+        s ~ /[^a-z0-9]((sk_|key-)[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]|pat[a-z0-9]+\.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]|pat-[a-z]+[0-9]-)|[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-us[0-9]/ ||
+        s ~ /do[opr]_v1_|whsec_|shp(at|ca|pa|ss)_|at[ac]tt3x|lin_api_|xapp-[0-9]|dckr_[a-z]+_|sq0[a-z]+-|xkeysib-|figd_|sntry[su]_|rubygems_|pscale_[a-z]+_|pypi-age|gocspx-|pmak-|nrak-|hrku-|bkua_|lsv2_/ ||
+        s ~ /[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]:aa[a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-][a-z0-9_-]/ ||
+        s ~ /[^a-z0-9](root|admin|db|database|wifi|smtp|sudo|mail) pass is [^ ]|[^a-z0-9]pass is [a-z][^ ]*[0-9]|[\/|] *pass [a-z][^ ]*[0-9]/ ||
+        s ~ /[^a-z0-9]pin( is| *:) *[0-9][0-9][0-9][0-9]+([^0-9.]|\. )|wi-?fi *[:=] *[^ ]*[0-9]|[?&]sig=[^ ]|[^a-z0-9]basic [a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9+\/]*=/ ||
+        s ~ /(localhost|\.[a-z0-9-]+):[0-9][0-9][0-9][0-9][0-9]?:[a-z*][^ :]*:[a-z*][^ :]*:[^ ]/ ||
         s ~ /token|secret|passw|pass[ _.-]*(phrase|code|word)|credential|bearer|cookie|jwt|oauth|apikey|authori[sz]|pwd|[^a-z0-9](pw|creds?)([^a-z0-9]|[a-z][\200-\377])/ ||
         s ~ /(api|access|private|secret|encryption|signing|session|ssh|deploy|licen[cs]e|master)[ _.-]*key|session[ _.-]*id|auth[ _.-]*(key|header|code)/ ||
         s ~ /(keys?|sid|(pass|auth|sess)[a-z0-9_.-]*)(["'*\\]|\])* *[=:]|[^a-z0-9-]--?[a-z0-9_.-]*(pass|auth)/ ||

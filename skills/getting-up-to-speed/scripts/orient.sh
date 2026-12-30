@@ -107,16 +107,26 @@ _CRED_I=re.compile(r"token|secret|passw|pass[\s_.-]*(?:phrase|code|word)|[a-z0-9
 _CRED_CAMEL=re.compile(r"ASIA[0-9A-Z]{8}|[a-z0-9](?:Pwd|PWD|Pw|PW|Cred|CRED)|[a-z0-9](?:Sid|SID)"+_OP)
 # The starts of known tokens, and phrases that give a password, a PIN or a signature. The session
 # start has the same list, in names_credential and looks_random of hooks/memory-text.awk.
-_SHAPES=re.compile(r"(?<![a-z0-9])(?:(?:hf|sbp|ntn|gsk|r8|glsa)_|(?:pplx|tvly|nvapi|key)-|(?:sg|hv[sbr]|dp\.[a-z]{1,8})\.|gl[a-z]{1,8}-)[a-z0-9]{10}"
-    r"|do[opr]_v1_|whsec_|shp(?:at|ca|pa|ss)_|at[ac]tt3x|lin_api_|xapp-[0-9]|dckr_pat_|sq0[a-z]{1,8}-|xkeysib-|figd_|sntry[su]_|rubygems_|pscale_[a-z]{1,8}_|pypi-age|pat-[a-z]{1,8}[0-9]-"
-    r"|(?<![a-z0-9+])(?:sk|dapi)[0-9a-f]{32,}(?![a-z0-9+])|[0-9]{8}:aa[a-z0-9_-]{5}"
-    r"|(?<![a-z0-9])(?:root|admin|db|database|login|wifi|smtp|sudo|user|account|my|your) pass is \S|(?<![a-z0-9])pass (?:is )?[a-z]\S{0,80}[0-9]"
-    r"|(?<![a-z0-9])pin(?: is| ?[:=]) ?[0-9]{4}|wi-?fi ?[:=] ?\S|(?<![a-z0-9])sig=\S|(?<![a-z0-9])basic [a-z0-9+/]{1,200}="
-    r"|:[0-9]{1,9}:[^\s:]{1,80}:[^\s:]{1,80}:\S",re.I)
+_SHAPES=re.compile(r"(?<![a-z0-9])(?:(?:(?:hf|sbp|ntn|gsk|glsa)_|(?:pplx|tvly|nvapi)-|sg\.)[a-z0-9]{10}"
+    r"|(?:gl[a-z]{0,8}t-|hv[sbr]\.|dp\.(?:pt|st|ct|sa|scim|audit)\.)[a-z0-9_-]{10}"
+    r"|(?:sk_|key-|pat[a-z0-9]{1,40}\.)[0-9a-f]{10}|pat-[a-z]{1,8}[0-9]-)|[0-9a-f]{10}-us[0-9]"
+    r"|do[opr]_v1_|whsec_|shp(?:at|ca|pa|ss)_|at[ac]tt3x|lin_api_|xapp-[0-9]|dckr_[a-z]{1,8}_|sq0[a-z]{1,8}-|xkeysib-|figd_|sntry[su]_|rubygems_|pscale_[a-z]{1,8}_|pypi-age"
+    r"|gocspx-|pmak-|nrak-|hrku-|bkua_|lsv2_|[0-9]{8}:aa[a-z0-9_-]{5}|(?<![a-z0-9])sk-|gh[oprsu]_|glpat-|xox[a-z]-|begin [a-z ]{0,40}private"
+    r"|(?<![a-z0-9])(?:root|admin|db|database|wifi|smtp|sudo|mail) pass is \S|(?<![a-z0-9])pass is [a-z]\S{0,80}[0-9]|[/|] ?pass [a-z]\S{0,80}[0-9]"
+    r"|(?<![a-z0-9])pin(?: is| ?:) ?[0-9]{4,40}(?:[^0-9.]|\.? |\.?$)|wi-?fi ?[:=] ?\S{0,80}[0-9]|[?&]sig=\S|(?<![a-z0-9])basic [a-z0-9+/]{10,150}="
+    r"|(?:localhost|\.[a-z0-9-]{1,60}):[0-9]{4,5}:[a-z*][^\s:]{0,60}:[a-z*][^\s:]{0,60}:\S",re.I)
 # A run of 20 letters and digits that mixes capitals, small letters and digits is a token, whoever
 # made it. A commit or a checksum has no capitals, and a name such as getUserFromStore no digit.
+# Two makers put a short word before 32 hex digits. A seed for one-time codes is capitals and the
+# digits 2 to 7. A secret key of AWS is 40 characters, and a slash can cut it.
+def _mixed(w):
+    return re.search("[A-Z]",w) and re.search("[a-z]",w) and re.search("[0-9]",w)
 def _random(t):
-    return any(len(w)>=20 and re.search("[A-Z]",w) and re.search("[a-z]",w) and re.search("[0-9]",w) for w in re.split(r"[^A-Za-z0-9+]+",t))
+    return (any(len(w)>=20 and _mixed(w) or re.fullmatch("[A-Z2-7]{32,}|(?:[Ss][Kk]|[Dd][Aa][Pp][Ii])[0-9a-fA-F]{32,}",w) for w in re.split(r"[^A-Za-z0-9+]+",t))
+        or any(len(w)==40 and _mixed(w) for w in re.split(r"[^A-Za-z0-9+/]+",t)))
+# Characters that show nothing, or that turn the text around: each can split or hide a word. The
+# session start hides a text with one, so the list does too.
+_UNSEEN=re.compile("[\u115f\u1160\u17b4\u17b5\u180b-\u180f\u3164\uffa0\U000e0000-\U000e0fff]")
 # Tools whose -p is a password (mysql -pX, docker login -p X, sshpass -p X,
 # mongosh -p X), redis-cli -a X, and curl -u user:value, including combined
 # short flags (-su, -sSu, -ku), -U and --proxy-user. Over-withholds the same
@@ -128,6 +138,16 @@ _PFLAG=re.compile(r"(?<![A-Za-z0-9-])-p")
 _AFLAG=re.compile(r"(?<![A-Za-z0-9-])-a")
 _UFLAG=re.compile(r"(?<![A-Za-z0-9-])(?:-[A-Za-z]{0,8}[uU]|--user|--proxy-user)")
 def _cred(t):
+    if _UNSEEN.search(t) or any(unicodedata.category(c)=="Cf" for c in t):
+        return True
+    # What only looks like a hyphen, like a quote or like nothing at all, as the session start reads
+    # it. Both are read, as a hyphen more can also end a match.
+    t=unicodedata.normalize("NFKC",t).replace("—","-")
+    u=re.sub("[\u034f\ufe00-\ufe0f]","",t)
+    u=re.sub("[\u2010-\u2015\u2212]","-",u)
+    u=re.sub("[\u2018-\u201f]",chr(34),u)
+    return _holds(t) or u!=t and _holds(u)
+def _holds(t):
     # Normalize first so fullwidth letters and zero-width joiners cannot split
     # a credential word: NFKC folds compatibility forms, Cf characters drop.
     t=unicodedata.normalize("NFKC",t)
@@ -227,9 +247,6 @@ for k,v in sorted(items.items()):
     clean="".join(c for c in v.replace("`","") if unicodedata.category(c)!="Cf")
     clean=re.sub(r"^\s*(?:@(?:type|created|salience|refs|tags)=\S*(?:\s+|$))+","",clean)
     texts={re.sub(r"\s+"," ",t).strip() for t in (body,v,bare,clean)}
-    # What only looks like a hyphen, or like nothing at all, as the session start reads it. A copy,
-    # as a hyphen more can also end a match.
-    texts|={re.sub(r"[\u2010-\u2015\u2212]","-",re.sub(r"[\u034f\ufe00-\ufe0f]","",t)) for t in texts}
     if (any(_cred(re.sub(r"\s+"," ",k+" "+t)) for t in texts) or _LABEL_END.search(k)
             or _LABEL.search(k) and any(len(t.replace("`","").split())<2 for t in texts)):
         excerpt=_WITHHELD.format(k)

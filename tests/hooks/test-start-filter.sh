@@ -88,13 +88,19 @@ def one_name_inside_another_changes_nothing():
 def a_hidden_newest_handoff_is_named_as_hidden():
     out = start("hidden-handoff", {"continuation-2026-12-30-jwt": "new", "continuation-2026-12-01": M + "old", **OTHER})
     has(out, "The newest handoff is not shown. Ask your user.\n"); lacks(out, "jwt")
+    out = start("quoted-handoff", {"continuation-2026-12-30-\"x\"": "new", "continuation-2026-12-01": M + "old", **OTHER})
+    has(out, "The newest handoff is not shown. Ask your user.\n")
+
+def a_blank_in_a_name_changes_nothing():
+    out = start("blank", {" lesson-z": M + "planted", "continuation-2026-01-01": "h", **OTHER})
+    has(out, "### lesson-z\n> a plain text\n"); lacks(out, "planted")
 
 def a_hostile_store_does_not_stall_the_start():
     # A cloned project sets how many memories there are, and how long each one is.
     big = {"filler-%d" % i: "x" * 300 for i in range(300)}
     stores = {"odd-names": {**{"a b%d" % i: M + "x" for i in range(1500)}, **big},
               "too-long": {"lesson-%03d" % i: M + "word " * 9000 for i in range(100)},
-              "too-many": {"lesson-%03d" % i: M + "word " * 600 for i in range(300)}}
+              "too-many": {"lesson-%04d" % i: M + "word " * 1550 for i in range(1300)}}  # 10 MB
     for name, mem in stores.items():
         t = time.monotonic(); start("stall-" + name, mem); t = time.monotonic() - t
         assert t < 10, "%s took %.0f s" % (name, t)
@@ -102,7 +108,7 @@ def a_hostile_store_does_not_stall_the_start():
 cases = [(n, lambda n=n: hidden(n)) for n in HIDDEN] + [(f.__name__, f) for f in (
     a_name_that_is_not_plain_or_risky, a_risky_newest_handoff_that_is_too_long, a_memory_cannot_pose_as_our_words,
     without_the_filter_nothing_shows, one_name_inside_another_changes_nothing,
-    a_hidden_newest_handoff_is_named_as_hidden, a_hostile_store_does_not_stall_the_start)]
+    a_hidden_newest_handoff_is_named_as_hidden, a_blank_in_a_name_changes_nothing, a_hostile_store_does_not_stall_the_start)]
 def run(case):
     try: case[1](); return True, "PASS: " + case[0]
     except Exception as e: return False, "FAIL: %s: %s" % (case[0], e)

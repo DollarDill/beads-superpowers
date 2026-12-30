@@ -200,7 +200,7 @@ bsp_select_memory_keys() {
 
 # Lexically-latest continuation-* key from the same JSON listing (dates sort lexically).
 bsp_latest_continuation() {
-    sed -n 's/^[[:space:]]*"\(continuation-[^"]*\)":.*/\1/p' | sort | tail -1
+    sed -nE 's/^[[:space:]]*"(continuation-([^"\\]|\\.)*)":.*/\1/p' | sort | tail -1
 }
 
 # Two-tier memory-backlog escalation (ADR-0052). Tier 2 (>= ESCALATE_AT) injects a
@@ -255,12 +255,16 @@ bsp_compose_memories() {
 
     cont=$(printf '%s\n' "$listing" | bsp_latest_continuation)
     selected=$(printf '%s\n' "$listing" | bsp_select_memory_keys)
-    [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected" | awk '!seen[$2]++')
+    [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected" | awk -F'\t' '!seen[$2]++')
 
     # A cloned project sets how many memories there are and how long each is, so the work has a
-    # limit. A line this long does not fit even without its marks. At most 40 memories are read.
-    local sal key entry len reads=0 short
-    short=$(printf '%s\n' "$listing" | LC_ALL=C awk 'length($0) < 8000')
+    # limit: at most 40 are read, none longer than 8000 bytes, and only their lines are searched.
+    local sal key entry len reads=0 short wanted
+    selected=$(printf '%s\n' "$selected" | LC_ALL=C sort -t$'\t' -k1,1nr)
+    wanted=$(printf '%s\n' "$selected" | LC_ALL=C awk -F'\t' '$1 != 9 && $2 ~ /^[A-Za-z0-9._-]+$/ && n < 40 { n++; printf "%s ", $2 }')
+    short=$(printf '%s\n' "$listing" | LC_ALL=C awk -v wanted="$wanted" '
+        BEGIN { n = split(wanted, name, " "); for (i = 1; i <= n; i++) want[name[i]] = 1 }
+        length($0) < 8000 { key = $0; sub(/^[ \t]*"/, "", key); sub(/".*/, "", key); if (key in want) print }')
     while IFS=$'\t' read -r sal key; do
         [ -z "$key" ] && continue
         entry=""
@@ -302,7 +306,7 @@ bsp_compose_memories() {
         fi
         section="${section}${entry}"
         used=$((used + len)); injected=$((injected + 1))
-    done <<<"$(printf '%s\n' "$selected" | sort -t$'\t' -k1,1nr)"
+    done <<<"$selected"
 
     printf '## Persistent Memories (core)\n\n%s' "$section"
     [ "$skipped" -gt 0 ] && printf 'full digest: run the getting-up-to-speed skill\n'
