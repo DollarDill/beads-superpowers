@@ -119,7 +119,7 @@ bash scripts/check-eval-discovery.sh <result>
 Do steps 1 to 5 on `dev`.
 
 1. Check the docs against the code with `document-release`.
-2. Run `just check`, `just selftest` and `just evalgate`. The last one needs three kinds of case for each changed skill: `core-fire`, `core-nofire` and `core-behaviour`. It also needs an eval session for each handover between skills.
+2. Run `just check`, `just selftest` and `just evalgate`. The last one needs three kinds of case for each changed skill: `core-fire`, `core-nofire` and `core-behaviour`. It also needs an eval session for each handover in `scripts/handovers.txt` that is not a mention.
 3. Run every eval in two parts: the cases that write files, and the rest. Then check that no case was missed: `bash scripts/check-eval-discovery.sh --union <result> <result>`.
 4. Write `docs/releases/v<X-Y-Z>.md` for users: at most 300 words and one picture. The changelog stays the full record: one or two plain sentences for each change that a user would notice.
 5. Set the version everywhere: `./scripts/bump-version.sh <version>`. `.version-bump.json` lists each place. Never edit one by hand.

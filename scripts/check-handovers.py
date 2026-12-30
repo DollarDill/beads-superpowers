@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Every handover between two skills has an eval session, or is on the list with what it waits for.
 
-A handover is a pair: a skill, and another skill that one of its .md files names as beads-superpowers:<name>,
-in backticks or in bold. A name inside a longer word or a path does not count, and nor does a name in plain
-text. scripts/handovers.txt has one line for each pair, and its top explains the three kinds of line.
+A handover is a pair: a skill, and another skill that one of its .md files names. A name with a hyphen counts
+wherever it stands. A name without one counts only as beads-superpowers:<name>, in backticks or in bold. A name
+inside a longer word or a path does not count. scripts/handovers.txt has one line for each pair, and its top
+explains the three kinds of line.
 
 Usage: check-handovers.py [ROOT] [--release]     With --release, a pair that still waits for a session fails.
 """
@@ -12,32 +13,27 @@ import pathlib
 import re
 import sys
 
-# On the same line as the other skill's name, these words tell the agent to go there.
-TRIGGER = re.compile(r"\b(?:(?i:uses?|using|invokes?|loads?|runs?)|REQUIRED)\b")
-
-
 def named(skill, text):
     return re.search(rf"(?<![\w-]){re.escape(skill)}(?![\w-])", text)
 
 
 def find_pairs(root):
-    """Each pair, and whether one of its lines has a trigger."""
     skills = sorted(p.parent.name for p in root.glob("skills/*/SKILL.md"))
-    any_name = re.compile("|".join(sorted(map(re.escape, skills), key=len, reverse=True)) or r"(?!)")
-    pairs = collections.defaultdict(bool)
+    pairs = set()
     for path in sorted(root.glob("skills/**/*.md")):
         here = path.relative_to(root).parts[1]
-        for line in path.read_text(encoding="utf-8").splitlines():
-            for other in skills:
-                if other != here and re.search(
-                        rf"(?<![\w/-])(?:beads-superpowers:|`|\*\*){re.escape(other)}(?![\w/-])", line):
-                    # The names go first: "using-superpowers" is not the word "using".
-                    pairs[here, other] |= bool(TRIGGER.search(any_name.sub("", line)))
+        text = path.read_text(encoding="utf-8")
+        for other in skills:
+            mark = "" if "-" in other else r"(?:beads-superpowers:|`|\*\*)"
+            if other != here and re.search(rf"(?<![\w/-]){mark}{re.escape(other)}(?![\w/-])", text):
+                pairs.add((here, other))
     return pairs
 
 
 def main():
     args = [a for a in sys.argv[1:] if a != "--release"]
+    if any(a.startswith("--") for a in args):
+        sys.exit("usage: check-handovers.py [ROOT] [--release]")
     release = "--release" in sys.argv[1:]
     root = pathlib.Path(args[0]) if args else pathlib.Path(__file__).resolve().parent.parent
     pairs = find_pairs(root)
@@ -45,6 +41,10 @@ def main():
     # A grader with max: 0 checks that a skill never starts, so it proves no handover.
     graders = collections.defaultdict(str)
     for path in sorted(root.glob("evals/*/*/graders/*.md")):
+        prompt = path.parent.parent / "prompt.md"
+        if not (prompt.is_file() and re.search(r"^tags:\s*\[(?:[^\]]*,)?\s*session\s*[,\]]",
+                                               prompt.read_text(encoding="utf-8"), re.M)):
+            continue
         text = path.read_text(encoding="utf-8")
         if not re.search(r"^max:\s*0\s*$", text, re.M):
             graders[path.parent.parent.name] += text + "\n"
@@ -66,16 +66,16 @@ def main():
         elif pair not in pairs:
             bad.append(f"{where}: no such handover in skills/ now. Delete the line, or correct the names")
         elif kind == "session" and not all(named(s, graders[text]) for s in pair):
-            bad.append(f'{where}: the graders of the session "{text}" do not name both skills')
+            bad.append(f'{where}: no eval "{text}" with the tag session has graders that name both skills')
         elif kind == "later" and not text:
             bad.append(f"{where}: later: needs the name of the session that it waits for")
         elif kind == "later" and release:
             bad.append(f"{where}: no session yet. It waits for: {text}")
-        elif kind == "mention" and not text and pairs[pair]:
-            bad.append(f"{where}: the text tells the agent to go there. Give the reason why it is only a mention")
+        elif kind == "mention" and not text:
+            bad.append(f"{where}: mention: needs the reason why it is no handover")
         seen.add(pair)
         count[kind] += 1
-    for a, b in sorted(set(pairs) - seen):
+    for a, b in sorted(pairs - seen):
         bad.append(f"{a} to {b}: not in scripts/handovers.txt. Add a line, with later: when in doubt")
     if not pairs:
         bad.append("no handover found in skills/: the check looks in the wrong place")

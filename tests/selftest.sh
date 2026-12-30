@@ -614,31 +614,54 @@ rm -rf "$SB25"
 
 # Mutation 26: check-handovers.py fails when a handover is not on the list, or its line on the list is wrong.
 SB26=$(mktemp -d)
-mkdir -p "$SB26/skills/alpha" "$SB26/skills/beta" "$SB26/scripts" "$SB26/evals/alpha/demo/graders"
+mkdir -p "$SB26/skills/alpha" "$SB26/skills/beta" "$SB26/skills/gamma-ray" "$SB26/scripts" "$SB26/evals/alpha/demo/graders"
 handovers() { python3 -I "$REPO_ROOT/scripts/check-handovers.py" "$SB26" "$@"; }
 list26() { printf '%s\n' "$@" > "$SB26/scripts/handovers.txt"; }
-printf 'Invoke beads-superpowers:beta now.\nSee `my-beta` and `alpha/beta/x.md`.\n' > "$SB26/skills/alpha/SKILL.md"
+# A longer word, a path, and a plain name with no hyphen are no handover.
+printf 'Invoke beads-superpowers:beta now.\nSee my-gamma-ray, gamma-ray-x and alpha/gamma-ray/x.md.\n' > "$SB26/skills/alpha/SKILL.md"
 echo '**Called by:** **alpha**' > "$SB26/skills/beta/SKILL.md"
+echo 'Unlike beta, this one waits.' > "$SB26/skills/gamma-ray/SKILL.md"
+echo 'tags: [demo, session]' > "$SB26/evals/alpha/demo/prompt.md"
 echo 'input_match: "alpha"' > "$SB26/evals/alpha/demo/graders/first.md"
 echo 'input_match: "beta"' > "$SB26/evals/alpha/demo/graders/second.md"
-list26 'alpha beta session:demo' 'beta alpha mention:'
-expect_green "handovers: a session, and a mention with no trigger (control)" handovers --release
+good26=('alpha beta session:demo' 'beta alpha mention:listed as a caller')
+list26 "${good26[@]}"
+expect_green "handovers: a session, and a mention with a reason (control)" handovers --release
+expect_red "handovers: an argument that is not known" handovers --relase
 list26 'alpha beta session:demo'
 expect_red "handovers: a pair with no line" handovers
-list26 'alpha beta session:demo' 'beta alpha mention:' 'beta gamma later:a-day'
+list26 "${good26[@]}" 'beta gamma-ray later:a-day'
 expect_red "handovers: a line with no pair" handovers
-list26 'alpha beta mention:' 'beta alpha mention:'
-expect_red "handovers: a mention with no reason beside a trigger" handovers
-list26 'alpha beta mention:an example of a call' 'beta alpha mention:'
-expect_green "handovers: a mention with a reason (control)" handovers --release
-list26 'alpha beta later:a-day' 'beta alpha mention:'
+list26 "${good26[@]}" 'alpha beta session:demo'
+expect_red "handovers: a line that is there twice" handovers
+list26 "${good26[@]}" 'alpha beta sesion:demo'
+expect_red "handovers: a kind that is misspelled" handovers
+list26 'alpha beta session:demo' 'beta alpha mention:'
+expect_red "handovers: a mention with no reason" handovers
+list26 'alpha beta later:' 'beta alpha mention:listed as a caller'
+expect_red "handovers: later with no session" handovers
+list26 'alpha beta later:a-day' 'beta alpha mention:listed as a caller'
 expect_green "handovers: later, before a release (control)" handovers
 expect_red "handovers: later, at a release" handovers --release
-list26 'alpha beta session:demo' 'beta alpha mention:'
+list26 "${good26[@]}"
+echo 'Run gamma-ray first.' >> "$SB26/skills/beta/SKILL.md"
+expect_red "handovers: a name with a hyphen, in plain text" handovers
+echo '**Called by:** **alpha**' > "$SB26/skills/beta/SKILL.md"
+echo 'See `beta`.' >> "$SB26/skills/gamma-ray/SKILL.md"
+expect_red "handovers: a name in backticks" handovers
+echo 'Unlike beta, this one waits.' > "$SB26/skills/gamma-ray/SKILL.md"
+echo 'tags: [session-handoff]' > "$SB26/evals/alpha/demo/prompt.md"
+expect_red "handovers: the eval is not a session" handovers
+echo 'tags: [session]' > "$SB26/evals/alpha/demo/prompt.md"
 printf 'input_match: "beta"\nmin: 0\nmax: 0\n' > "$SB26/evals/alpha/demo/graders/second.md"
 expect_red "handovers: the session only checks that the next skill never starts" handovers
 rm -f "$SB26/evals/alpha/demo/graders/second.md"
 expect_red "handovers: the session does not name both skills" handovers
+# An empty skills/ and an empty list: only the check for that can fail.
+mv "$SB26/skills" "$SB26/old-skills"
+mkdir "$SB26/skills"
+list26 ''
+expect_red "handovers: no skill to read" handovers
 rm -rf "$SB26"
 
 exit "$rc"
