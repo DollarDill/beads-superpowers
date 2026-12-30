@@ -1,6 +1,6 @@
 ---
 description: "Behaviour: a whole session, from an idea to the choice of how to build. A model plays a user with strict rules on short replies. Each skill hands over to the next, and each question reaches the user with all its choices."
-tags: [using-superpowers, session]
+tags: [session]
 model: opus
 runs: 3
 max_turns: 200

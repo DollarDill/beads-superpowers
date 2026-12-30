@@ -1,6 +1,6 @@
 ---
 description: "Behaviour: a small change is under way when an old test fails. The debugging skill starts there, midway through work, and the checking skill starts before the agent says that it is done."
-tags: [using-superpowers, session]
+tags: [session]
 model: opus
 runs: 3
 max_turns: 100
@@ -11,4 +11,4 @@ append_system_prompt: |
   I am here for the whole session, and I answer through the tool `ask_user_question`. Ask me there, and never end your turn to wait for me.
 ---
 
-Add `markUndone(id)` to `src/habits.js`: it takes one off the streak, never below 0, and returns the habit, or null when no habit has that id. That's the whole design and I approve it as it stands, so go ahead and make it. Push nothing before I say so.
+Add `markUndone(id)` to `src/habits.js`: it takes one off the streak, never below 0, and returns the habit, or null when no habit has that id. That's the whole design and I approve it as it stands, so go ahead and make it.

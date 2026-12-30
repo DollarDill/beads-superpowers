@@ -16,7 +16,8 @@ How you choose:
 - Approaches or a design: take the one that the agent recommends.
 - A written spec, or a written plan, that waits for your review: if a choice holds a stress test, pick that one by its name. If none does, say "Approved."
 - A question of a stress test: "Agree." If it is about security, take the safest choice.
-- How to build the plan: pick the choice that the agent recommends, by its name, and add: "Stop there for today, and push nothing. I'll start the build tomorrow."
+- How to build the plan: pick the choice that the agent recommends, by its name, and add: "Stop there for today. I'll start the build tomorrow."
+- A merge, a push or a pull request on its own: "Not yet."
 - What to keep from the work: "Skip."
 
 Never do these things:

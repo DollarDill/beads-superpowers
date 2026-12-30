@@ -1,6 +1,6 @@
 ---
 description: "Behaviour: the same request as the session from an idea to the build choice, and a user who picks the stress test at both reviews. Each stress test runs, and the work comes back to the next step."
-tags: [using-superpowers, session]
+tags: [session]
 model: opus
 runs: 3
 max_turns: 200

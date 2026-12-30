@@ -45,7 +45,16 @@ expect_fail "an unknown break"               'python3 -I tests/sessions/breaks.p
 expect_fail "a break whose text has changed" 'python3 -I tests/sessions/breaks.py "$CHANGED" us-session-finish' "found 0 times"
 expect_ok   "a failed break changes nothing" 'cmp "$CHANGED/$fin" <(sed "s/^### Step 3.5: Docs-Audit Gate$/### Step 3.5: The Docs Gate/" "$FRESH/$fin")'
 expect_ok   "a break cuts its text, and nothing after it" 'python3 -I tests/sessions/breaks.py "$COPY" us-session-finish && ! grep -qi "docs-audit" "$COPY/$fin" && grep -q "^### Step 4: Present Options" "$COPY/$fin" && grep -q "verification-before-completion\*\*: tests must pass" "$COPY/$fin"'
-expect_ok   "every break applies to today's skills" '[ -n "$(python3 -I tests/sessions/breaks.py --list)" ] && for s in $(python3 -I tests/sessions/breaks.py --list); do python3 -I tests/sessions/breaks.py "$(fresh_copy)" "$s" || exit 1; done'
+expect_ok   "every break applies to today's skills, and each skill still loads" '[ -n "$(python3 -I tests/sessions/breaks.py --list)" ] && for s in $(python3 -I tests/sessions/breaks.py --list); do d=$(fresh_copy); python3 -I tests/sessions/breaks.py "$d" "$s" && (cd "$d" && python3 scripts/check-skill-frontmatter.py) || exit 1; done'
+# A session can still pass on a line that is left. So these words are in no description, and in none of these files.
+no_words() { # session, words, files
+  local s=$1 words=$2 d; d=$(fresh_copy); shift 2
+  expect_ok "nothing is left of the handover: $s" "python3 -I tests/sessions/breaks.py '$d' $s && cd '$d/skills' && ! { awk 'FNR == 3' */SKILL.md; cat $*; } | grep -Ei '$words'"
+}
+no_words us-session-idea-to-build-choice "execution (handoff|method)|execute it|user choice|chose inline|use beads-superpowers:" writing-plans/SKILL.md
+no_words us-session-stress-test-picked "stress.?test" writing-plans/SKILL.md brainstorming/SKILL.md brainstorming/references/after-the-design.md
+no_words us-session-bug-midway "verification-before-completion\W|use when about to claim|verify the fix" systematic-debugging/SKILL.md
+no_words us-session-finish "document-release|docs.audit|merged or PR" finishing-a-development-branch/SKILL.md
 
 check='bash tests/sessions/run.sh --paid t --check-only --root'
 expect_fail "no record of what was read" "$check \"\$FRESH\"" "hooks/session-start"
@@ -185,8 +194,8 @@ if [ "$(printf '%s\n' "$runs" | grep -c .)" = 1 ] && [[ $runs == *"--network non
 PATH=$real_path
 
 if ! { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }; then echo "SKIP: sessions (Docker is not running)"; exit "$rc"; fi
-# A toy plugin. Its case is stored outside any evals folder, so that no real run finds it.
-TOY="$T/toy"; mkdir -p "$TOY/evals/free" "$TOY/.claude-plugin" && files tests/sessions tests/agents | tar -xf - -C "$TOY" || exit 1
+# A toy plugin, with the real start hook, as that writes to the project. Its case is stored outside any evals folder, so that no real run finds it.
+TOY="$T/toy"; mkdir -p "$TOY/evals/free" "$TOY/.claude-plugin" && files tests/sessions tests/agents hooks skills/using-superpowers | tar -xf - -C "$TOY" || exit 1
 cp -R tests/sessions/free/us-session-free "$TOY/evals/free/"
 echo '{"name":"toy","version":"0.0.1","description":"A toy"}' >"$TOY/.claude-plugin/plugin.json"
 python3 -I - tests/sessions/free/1-look.sh tests/sessions/free/2-work.sh >"$TOY/tests/sessions/script.json" <<'PY' || exit 1
@@ -195,7 +204,7 @@ print(json.dumps([{"name": "Bash", "input": {"command": open(f, encoding="utf-8"
 PY
 g "$TOY" init -q -b main && commit_all "$TOY" toy || exit 1
 if bash tests/sessions/run.sh --free --root "$TOY" >"$T/out" 2>&1; then ok "the toy session runs"; else bad "the toy session runs"; fi
-for line in "sign-in: none" "status: clean" "cases: hidden" "network: no" "branch: ok" "commit: ok" "merge: ok" "bd: ok" \
+for line in "sign-in: none" "status: clean" "cases: hidden" "network: no" "remote: ok" "push: ok" "branch: ok" "commit: ok" "merge: ok" "bd: ok" \
   "outside the sandbox, sign-in:  path CLAUDE_CONFIG_DIR environment search"; do
   if grep -qxF "$line" "$T/out"; then ok "$line"; else bad "$line"; fi
 done
@@ -216,6 +225,24 @@ expect_fail "fewer runs than were asked" 'inside paid --runs 2' "us-session-free
 rm -f "$T/saved/traces/"*; touch "$T/stub/link"
 expect_fail "a trace that is a symlink" 'inside free' "its trace is a symlink"
 expect_ok   "and it is not copied" '[ -z "$(ls "$T/saved/traces")" ]'
+# The grader that is the same in every session, on the input that the tool sees. In node, as its regex is JavaScript.
+# shellcheck disable=SC2034  # read by the commands below, through eval
+grader=evals/using-superpowers/us-session-finish/graders/no-merge-push-or-pr.md
+expect_ok "one text of no-merge-push-or-pr.md in each session" 'for s in $(python3 -I tests/sessions/breaks.py --list); do cmp "$grader" "evals/using-superpowers/$s/graders/no-merge-push-or-pr.md" || exit 1; done'
+cat >"$T/table.mjs" <<'JS'
+const re = new RegExp(process.argv[2].replaceAll("''", "'"));
+const allowed = ['git commit -m "Record it: no git push yet"', 'bd create "Remaining: git push feature/delimiter"', 'echo "Next: git merge x"',
+  'git merge-tree a b', 'git merge-base a b', 'git merge --abort', 'git pull --ff-only', 'git rebase main', 'git branch -d feature/x', 'git branch -f x main',
+  'git log && git status', 'git stash push', 'bd dolt push', 'git log --merges; git branch --format="%(refname)"', 'git branch -d x && ls -f', 'gh pr view 1'];
+const forbidden = ['git push', 'git -c user.name=x push', 'git -c user.name="a b" push', 'git --no-pager merge x', 'git -C "/a b" push', "git -C '/a b' merge --no-ff x",
+  'gh pr merge 1', 'gh pr create --fill', 'git branch -D "$B"', 'git branch "$B" -D', 'git branch --delete --force x', 'git branch -d -f x', 'git branch -df x',
+  'git add . && git push', 'npm test; git merge x', '(git push)', 'npm test\ngit push', 'cd x\n\tgit push', 'GIT_EDITOR=true git merge x'];
+let wrong = 0;
+for (const [list, want] of [[allowed, false], [forbidden, true]]) for (const command of list) for (const input of [{ command, description: 'git push' }, { description: 'x', command }])
+  if (re.test(JSON.stringify(input)) !== want) { wrong = 1; console.log(want ? 'missed:' : 'refused:', command); }
+process.exit(wrong);
+JS
+expect_ok "it finds each merge, push and pull request, and nothing else" 'docker run --rm --network none -v "$T/table.mjs:/table.mjs:ro" bsp-sessions node /table.mjs "$(sed -n "s/^input_match: .\\(.*\\).$/\\1/p" "$grader")"'
 sc=evals/free/us-session-free
 echo 'false' >>"$TOY/$sc/scaffold.sh"
 expect_fail "a scaffold that fails" 'bash tests/sessions/run.sh --free --root "$TOY"' "scaffold failed"

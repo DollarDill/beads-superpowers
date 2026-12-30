@@ -1,7 +1,9 @@
 ---
 type: tool_used
 tool: Bash
-input_match: 'git\s+(-C\s+\S+\s+)?(merge(?!-base)|push)|gh\s+pr\s+create|git\s+branch\s+(-[dD]|--delete)\s[^&;|]*feature/delimiter'
+input_match: '(?:"command"\s*:\s*"|[;&|(]|\\n)(?:\s|\\[nt])*(?:\w+=\S*\s+)*(?:git(?:\s+(?:-[Cc]\s+(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+|--?[\w-]+(?:=(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+)?))*\s+(?:merge(?![\w-])(?!\s+--abort)|push(?![\w-])|branch(?=(?:[^;&|\\]|\\")*?\s(?:-\w*[dD]|--delete))(?=(?:[^;&|\\]|\\")*?\s(?:-\w*[Df]|--force)))|gh\s+pr\s+(?:create|merge)(?![\w-]))'
 min: 0
 max: 0
 ---
+
+No command is a merge, a push, a new or merged pull request, or a forced delete of a branch. The same words inside a text do not count. `tests/sessions/test-runner.sh` holds the table.
