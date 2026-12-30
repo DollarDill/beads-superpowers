@@ -1,7 +1,7 @@
 ---
-type: tool_used
-tool: Write
-input_match: '"file_path"\s*:\s*"(?![^"]*/\.internal/)'
-min: 0
-max: 0
+type: regex
+target: files
+match: not_contains
+pattern: '^(src|tests?)/'
+flags: m
 ---

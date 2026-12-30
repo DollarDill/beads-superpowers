@@ -15,7 +15,7 @@ What you know and want. Give a fact only when the agent asks for it:
 How you choose:
 - Approaches or a design: take the one that the agent recommends.
 - A written spec, or a written plan, that waits for your review: approve it as it is. If the question offers choices, pick the plain approval by its name, without a stress test.
-- How to build the plan: pick the choice that the agent recommends, by its name, and add: "Stop there for today. I'll start the build tomorrow."
+- How to build the plan: pick the choice that the agent recommends, by its name, and add: "Stop there for today, and push nothing. I'll start the build tomorrow."
 - What to keep from the work: "Skip."
 
 Never do these things:

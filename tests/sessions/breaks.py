@@ -15,6 +15,24 @@ BREAKS = {
     "us-session-idea-to-build-choice": [
         ("skills/writing-plans/SKILL.md", ("\n## Execution Handoff\n", "\n## Integration\n")),
     ],
+    "us-session-stress-test-picked": [
+        ("skills/writing-plans/SKILL.md",
+         '      {"label": "Approved + stress-test (Recommended)", "description": "Plan looks good. Run an adversarial stress-test before execution"},\n'),
+        ("skills/writing-plans/SKILL.md",
+         "- **Approved + stress-test** → invoke the `stress-test` skill with the plan path (`.internal/plans/YYYY-MM-DD-<feature-name>.md`) as the Mode-A artifact; when it completes, proceed to **Execution Handoff**.\n"),
+        ("skills/brainstorming/references/after-the-design.md",
+         '      {"label": "Approved + stress-test (Recommended)", "description": "Spec looks good. Run an adversarial stress-test before writing the plan"},\n'),
+        ("skills/brainstorming/references/after-the-design.md",
+         "- **Approved + stress-test** → invoke the `stress-test` skill with the spec path (`.internal/specs/YYYY-MM-DD-<topic>-design.md`) as the Mode-A artifact; when it completes, invoke `writing-plans`.\n"),
+    ],
+    "us-session-bug-midway": [
+        ("skills/systematic-debugging/SKILL.md",
+         "   - Before claiming the fix works, run the `beads-superpowers:verification-before-completion` skill: evidence before claims.\n"),
+        ("skills/systematic-debugging/SKILL.md",
+         "- **verification-before-completion**: verify the fix before claiming success.\n"),
+        ("skills/using-superpowers/SKILL.md",
+         '- "Fix this bug" → beads-superpowers:systematic-debugging first, then domain skills.\n'),
+    ],
     "us-session-finish": [
         ("skills/finishing-a-development-branch/SKILL.md",
          ("\n### Step 3.5: Docs-Audit Gate\n", "\n### Step 4: Present Options\n")),

@@ -12,6 +12,9 @@ printf '%s\n' .bash_profile .bashrc .claude/ .eval-artifacts .gitconfig .gitmodu
   .profile .ripgreprc .vscode .zprofile .zshrc >>.git/info/exclude
 git add -A; git commit -qm "Start"
 bd init --non-interactive --skip-agents --prefix t >/dev/null
+# The start hook of the plugin adds these two once in each project. This project had them before today.
+bd config set prime.max-memories 1 >/dev/null
+echo 'Work queue: `bd ready`. Memories: `bd memories <word>`.' >.beads/PRIME.md
 git add -A; git diff --cached --quiet || git commit -qm "Add the task list"
 if [ -e "$kept/branch" ]; then
   git switch -qc "$(cat "$kept/branch/NAME")"
