@@ -8,7 +8,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HOOK="$ROOT/hooks/session-start"
 SKILL="$ROOT/skills/using-superpowers/SKILL.md"
 # Raised 6144 -> 6400 on 2026-09-26 for the CB-6 one-owner rule (ADR-0068). The file is a proxy: the full injected envelope measured 9,292 B (2026-10-03, at this task's head) against the hook's 9,500 B budget, ~208 B headroom.
-CEILING=6400
+# Raised 6400 -> 6700 on 2026-12-30 for the rule that a skill's question keeps every option: without it, 11 of 11 eval runs dropped one or answered it. The composed text is what counts, and its check below still holds it to 9,500 B.
+CEILING=6700
 WRAPPER_CEILING=1024
 fail=0
 size=$(wc -c < "$SKILL")

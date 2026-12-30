@@ -100,6 +100,8 @@ bash scripts/check-eval-discovery.sh <result>
 - Run from a worktree with no other checkout inside. Any `evals` folder below the root would run too.
 - Never grant Bash. Add `--allow-tools Write Edit` only for the cases that declare them. Their tags are `grant-write`, `<prefix>-grant-write` and `<prefix>-agent-write`.
 - The judge must be a different model from the agent under test.
+- The cases tagged `short-replies` need a run of their own, on the most capable model: `--tag short-replies --model opus --judge-model sonnet`. The usual model passes them on text that fails for the stronger one.
+- A question with choices in a skill needs a grader `every-choice.md` that names its header and each label. `scripts/check-question-evals.py` finds one with no eval.
 - To compare a skill with an older version: `just evalbase <ref> <skill>`. It runs the code in `<ref>`, so name only a commit that you trust.
 - To read results in skill-creator's viewer, add `--keep-temp` to the run. Then use `python3 -I scripts/eval-to-skill-creator.py <result> --out <dir>`. Check `contamination.json` before you share it.
 - Use skill-creator to draft cases, never to run them. Its own runner works in your real checkout.

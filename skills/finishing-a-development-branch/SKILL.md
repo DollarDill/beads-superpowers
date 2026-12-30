@@ -83,7 +83,7 @@ If the audit cannot complete, neither silently pass nor block: prepend "WARNING:
 
 ### Step 4: Present Options
 
-**Use your structured question tool** to present options. Do NOT present choices as plain prose when your harness has a question tool; without one, numbered list + STOP. A skipped, dismissed, or auto-resolved answer is not consent: stop and ask in plain text.
+**Use your structured question tool** to present options. Do NOT present choices as plain prose when your harness has a question tool; without one, numbered list + STOP. A skipped, dismissed, or auto-resolved answer is not consent: stop and ask in plain text. Neither is your own pick: "my call: merge" is never consent, whatever they let you decide.
 
 **For normal repo or named-branch worktree** (`IS_DETACHED=no`), present all 3 options:
 

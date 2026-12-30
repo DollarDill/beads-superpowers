@@ -39,4 +39,7 @@ pl=$(grep -nF -- 'While that question is open, run or give only read-only comman
 if [ -z "$pl" ] || [ -z "$nl" ] || [ -z "$s3" ] || [ "$pl" -le "$nl" ] || [ "$pl" -ge "$s3" ]; then
   echo "FAIL: order: the read-only-while-pending rule must follow the not-a-fallback rule, before step 3"; fail=1
 fi
+# A user who wants short replies and lets the agent "decide the small things" lost choices: 11 of 11 runs on the old
+# text cut a question or answered it as "my call" (evals tagged short-replies).
+grep -qF -- 'Neither is your own pick: "my call: merge" is never consent' "$F" || { echo "FAIL: missing: the agent's own pick is not consent"; fail=1; }
 [ "$fail" -eq 0 ] && echo "PASS: finishing-a-development-branch contract" || exit 1

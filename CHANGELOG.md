@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **A question to you keeps all its choices.** If you had asked for short replies or let the agent settle small things, it could drop a choice, such as the stress test of a plan, or pick for you, even a merge.
 - OpenCode: a prompt that mentions `EXTREMELY_IMPORTANT` no longer stops the first skill from loading.
 - OpenCode: a helper agent no longer gets the instructions for the agent that leads. It could start the design again.
 - Qwen Code: the first skill loaded twice, with a tool guide that was written for Gemini.

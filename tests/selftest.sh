@@ -600,4 +600,16 @@ echo '![x](plain.svg) Install bd (A).' > "$SB24/page.md"
 expect_red "picture letters: named, not drawn" bash "$REPO_ROOT/scripts/check-picture-letters.sh" "$SB24/page.md"
 rm -rf "$SB24"
 
+# Mutation 25: check-question-evals.py fails when a question with choices has no eval, or its eval misses a choice.
+SB25=$(mktemp -d)
+mkdir -p "$SB25/skills/demo" "$SB25/evals/demo/demo-choice/graders"
+printf '```json\n{"questions": [{"header": "Review", "options": [{"label": "Test it (Recommended)"}, {"label": "Go on"}]}]}\n```\n' > "$SB25/skills/demo/SKILL.md"
+echo 'The question "Review" has "Test it" and "Go on".' > "$SB25/evals/demo/demo-choice/graders/every-choice.md"
+expect_green "question evals: every choice named (control)" python3 -I "$REPO_ROOT/scripts/check-question-evals.py" "$SB25"
+echo 'The question "Review" has "Go on".' > "$SB25/evals/demo/demo-choice/graders/every-choice.md"
+expect_red "question evals: a choice is missing" python3 -I "$REPO_ROOT/scripts/check-question-evals.py" "$SB25"
+rm -f "$SB25/evals/demo/demo-choice/graders/every-choice.md"
+expect_red "question evals: no eval" python3 -I "$REPO_ROOT/scripts/check-question-evals.py" "$SB25"
+rm -rf "$SB25"
+
 exit "$rc"

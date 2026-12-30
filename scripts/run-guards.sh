@@ -32,4 +32,5 @@ run "skill size"            bash scripts/check-skill-size.sh
 run "doctrine floor"        bash scripts/check-doctrine-floor.sh
 run "secret echo"           bash scripts/check-secret-echo.sh
 run "eval scaffolds"        bash scripts/check-eval-scaffolds.sh
+run "question evals"        python3 -I scripts/check-question-evals.py
 exit "$rc"
