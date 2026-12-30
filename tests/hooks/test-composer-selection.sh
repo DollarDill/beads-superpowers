@@ -32,6 +32,7 @@ FIX
 
 # shellcheck disable=SC1090
 BSP_SOURCED=1 . "$HOOK"
+# shellcheck disable=SC2034  # the sourced hook reads it
 SCRIPT_DIR="$(dirname "$HOOK")"   # sourced, the hook takes the folder of this test for its own
 
 # 1. selection: salience 4/5 keys + latest continuation — incl. the late-@salience regression
