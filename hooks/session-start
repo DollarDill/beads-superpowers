@@ -200,7 +200,7 @@ bsp_select_memory_keys() {
 
 # Lexically-latest continuation-* key from the same JSON listing (dates sort lexically).
 bsp_latest_continuation() {
-    sed -n 's/^[[:space:]]*"\(continuation-[^"]*\)":.*/\1/p' | sort | tail -1
+    sed -nE 's/^[[:space:]]*"(continuation-([^"\\]|\\.)*)":.*/\1/p' | sort | tail -1
 }
 
 # Two-tier memory-backlog escalation (ADR-0052). Tier 2 (>= ESCALATE_AT) injects a
@@ -216,8 +216,25 @@ bsp_backlog_lines() {
     fi
 }
 
+# One memory as the session may see it, or nothing. $1 = the JSON listing, $2 = its name, which
+# is plain: letters, digits, ".", "_" and "-" only. hooks/memory-text.awk holds the filter for credentials. It writes the
+# text with "> " before each line, so that no memory can pose as our words, and it names a
+# memory that may hold a credential. Only its two exact answers for one memory count: with no
+# awk, no file or two matches, the memory stays hidden. What prints is what the filter read.
+bsp_memory_entry() {
+    local out
+    out=$(printf '%s\n' "$1" | grep -- "^[[:space:]]*\"${2//./\\.}\":" \
+        | LC_ALL=C awk -v budget=60000 -v advise=0 -f "${SCRIPT_DIR}/memory-text.awk" 2>/dev/null) || return 0
+    case "$(printf '%s\n' "$out" | grep '^Shown: ')" in
+        "Shown: 1 in full, 0 by name, of 1."*) printf '%s\n' "$out" | grep -E '^(### |>)' ;;
+        "Shown: 0 in full, 1 by name, of 1."*)
+            # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
+            printf '`%s`: may hold a credential, so ask your user before you read it\n' "$2" ;;
+    esac
+}
+
 # Compose the memories section under a byte ceiling.
-# $1 = ceiling bytes. Uses `bd memories --json` (selection) + `bd recall` (bodies).
+# $1 = ceiling bytes. Uses `bd memories --json`, and each text only through the filter.
 bsp_compose_memories() {
     local ceiling="$1" listing total_count selected cont section="" used=0 skipped=0 injected=0
     listing=$(bd memories --json 2>/dev/null) || listing=""
@@ -238,14 +255,41 @@ bsp_compose_memories() {
 
     cont=$(printf '%s\n' "$listing" | bsp_latest_continuation)
     selected=$(printf '%s\n' "$listing" | bsp_select_memory_keys)
-    [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected" | awk '!seen[$2]++')
+    [ -n "$cont" ] && selected=$(printf '9\t%s\n%s' "$cont" "$selected")
 
-    local sal key body entry len
+    # A cloned project sets how many memories there are and how long each is, so the work has a
+    # limit: at most 40 are read, none longer than 8000 bytes, and only their lines are searched.
+    local sal key entry len reads=0 short wanted
+    # A name over 200 characters is never shown: 201 of them are enough to see that it is one.
+    selected=$(printf '%s\n' "$selected" | LC_ALL=C awk -F'\t' '{ key = substr($2, 1, 201) } !seen[key]++ { print $1 "\t" key }' | LC_ALL=C sort -t$'\t' -k1,1nr)
+    wanted=$(printf '%s\n' "$selected" | LC_ALL=C awk -F'\t' '$1 != 9 && length($2) <= 200 && $2 ~ /^[A-Za-z0-9._-]+$/ && n < 40 { n++; printf "%s ", $2 }')
+    short=$(printf '%s\n' "$listing" | LC_ALL=C awk -v wanted="$wanted" '
+        BEGIN { n = split(wanted, name, " "); for (i = 1; i <= n; i++) want[name[i]] = 1 }
+        length($0) < 8000 { key = $0; sub(/^[ \t]*"/, "", key); sub(/".*/, "", key); if (key in want) print }')
     while IFS=$'\t' read -r sal key; do
         [ -z "$key" ] && continue
-        body=$(bd recall "$key" 2>/dev/null) || continue
-        entry="### ${key}
-${body}
+        entry=""
+        case "$key" in
+            *[!A-Za-z0-9._-]*) ;;  # not a plain name, as the filter would find
+            *)  if [ "${#key}" -gt 200 ]; then :
+                elif [ "$sal" = "9" ]; then
+                    entry=$(bsp_memory_entry "$listing" "$key")
+                elif [ "$reads" -lt 40 ] && [ $((used + ${#key} + 6)) -le "$ceiling" ]; then
+                    reads=$((reads + 1))
+                    entry=$(bsp_memory_entry "$short" "$key")
+                fi ;;
+        esac
+        if [ -z "$entry" ]; then
+            skipped=$((skipped + 1))
+            # Or an older handoff below would look like the newest.
+            if [ "$sal" = "9" ]; then
+                entry="The newest handoff is not shown. Ask your user.
+"
+                section="${section}${entry}"; used=$((used + ${#entry}))
+            fi
+            continue
+        fi
+        entry="${entry}
 
 "
         len=$(printf '%s' "$entry" | wc -c)  # FULL section BYTES: header+body+scaffolding (ADR-0052); not ${#var} — UTF-8
@@ -254,8 +298,9 @@ ${body}
                 # continuation: first claim on the allowance, but no bypass —
                 # degrade to a pointer line that preserves the key (ADR-0052)
                 # shellcheck disable=SC2016  # backticks are literal markdown code-format markers, not expansions
-                entry="continuation over budget — \`bd recall ${key}\`
-"
+                # One that may hold a credential is a single line, with its warning: it stays.
+                case "$entry" in "### "*) entry="continuation over budget — \`bd recall ${key}\`
+" ;; esac
                 section="${section}${entry}"
                 used=$((used + $(printf '%s' "$entry" | wc -c)))
             fi
@@ -263,7 +308,7 @@ ${body}
         fi
         section="${section}${entry}"
         used=$((used + len)); injected=$((injected + 1))
-    done <<<"$(printf '%s\n' "$selected" | sort -t$'\t' -k1,1nr)"
+    done <<<"$selected"
 
     printf '## Persistent Memories (core)\n\n%s' "$section"
     [ "$skipped" -gt 0 ] && printf 'full digest: run the getting-up-to-speed skill\n'

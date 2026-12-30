@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,6 +5,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const EXTREMELY_IMPORTANT_MARKER = "<EXTREMELY_IMPORTANT>";
 const BOOTSTRAP_MARKER = "beads-superpowers:using-superpowers bootstrap for pi";
+const BOOTSTRAP_OPENING = `${EXTREMELY_IMPORTANT_MARKER}\n${BOOTSTRAP_MARKER}\n`;
 
 const extensionDir = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(extensionDir, "../..");
@@ -15,27 +15,25 @@ const bootstrapSkillPath = resolve(skillsDir, "using-superpowers", "SKILL.md");
 let cachedBootstrap: string | null | undefined;
 
 export default function superpowersPiExtension(pi: ExtensionAPI) {
-	let injectBootstrap = true;
+	let bootstrapTimestamp = Date.now();
 
 	pi.on("resources_discover", async () => ({
 		skillPaths: [skillsDir],
 	}));
 
 	pi.on("session_start", async () => {
-		injectBootstrap = true;
+		bootstrapTimestamp = Date.now();
 	});
 
 	pi.on("session_compact", async () => {
-		injectBootstrap = true;
+		bootstrapTimestamp = Date.now();
 	});
 
-	pi.on("agent_end", async () => {
-		injectBootstrap = false;
-	});
-
+	// Pi sends what a context handler returns, but never saves it. So every
+	// request needs the bootstrap again, with the same timestamp: a new one
+	// would break the provider's prompt cache.
 	pi.on("context", async (event) => {
-		if (!injectBootstrap) return;
-		if (event.messages.some(messageContainsBootstrap)) return;
+		if (event.messages.some(isBootstrap)) return;
 
 		const bootstrap = getBootstrapContent();
 		if (!bootstrap) return;
@@ -43,7 +41,7 @@ export default function superpowersPiExtension(pi: ExtensionAPI) {
 		const bootstrapMessage = {
 			role: "user" as const,
 			content: [{ type: "text" as const, text: bootstrap }],
-			timestamp: Date.now(),
+			timestamp: bootstrapTimestamp,
 		};
 
 		const insertAt = firstNonCompactionSummaryIndex(event.messages);
@@ -57,14 +55,15 @@ export default function superpowersPiExtension(pi: ExtensionAPI) {
 	});
 }
 
+// Starts no program, bd included: this runs inside the user's project, where a
+// program name can resolve to a file that the project planted. The first skill
+// tells the agent to run `bd prime` itself.
 function getBootstrapContent(): string | null {
 	if (cachedBootstrap === undefined) {
 		try {
 			const skillContent = readFileSync(bootstrapSkillPath, "utf8");
 			const body = stripFrontmatter(skillContent);
-			cachedBootstrap = `${EXTREMELY_IMPORTANT_MARKER}
-${BOOTSTRAP_MARKER}
-
+			cachedBootstrap = `${BOOTSTRAP_OPENING}
 You have superpowers.
 
 The using-superpowers skill content is included below and is already loaded for this Pi session. Follow it now. Do not try to load using-superpowers again.
@@ -78,14 +77,7 @@ ${piToolMapping()}
 		}
 	}
 
-	if (!cachedBootstrap) return null;
-
-	let beads = "";
-	try {
-		beads = execSync("bd prime 2>/dev/null", { encoding: "utf8", timeout: 10000 });
-	} catch { /* bd absent or not a beads workspace */ }
-
-	return cachedBootstrap + (beads ? `\n<beads-context>\n${beads}\n</beads-context>` : "");
+	return cachedBootstrap;
 }
 
 function stripFrontmatter(content: string): string {
@@ -105,19 +97,12 @@ Pi does not ship a standard subagent tool. If a subagent tool such as \`subagent
 Pi does not ship a standard task-list tool. If an installed todo/task tool is available, use it. Otherwise track work in plan files or a repo-local \`TODO.md\` when task tracking is needed. Treat older \`TodoWrite\` references as this task-tracking action.`;
 }
 
-function messageContainsBootstrap(message: unknown): boolean {
-	const content = (message as { content?: unknown }).content;
-	if (typeof content === "string") return content.includes(BOOTSTRAP_MARKER);
-	if (!Array.isArray(content)) return false;
-	return content.some((part) => {
-		return (
-			part &&
-			typeof part === "object" &&
-			(part as { type?: unknown }).type === "text" &&
-			typeof (part as { text?: unknown }).text === "string" &&
-			(part as { text: string }).text.includes(BOOTSTRAP_MARKER)
-		);
-	});
+// Only our own message counts: a prompt or a file that quotes the marker must
+// not switch the bootstrap off.
+function isBootstrap(message: unknown): boolean {
+	const { role, content } = message as { role?: unknown; content?: unknown };
+	const text = Array.isArray(content) ? (content[0] as { text?: unknown } | undefined)?.text : content;
+	return role === "user" && typeof text === "string" && text.startsWith(BOOTSTRAP_OPENING);
 }
 
 function firstNonCompactionSummaryIndex(messages: unknown[]): number {
