@@ -262,15 +262,23 @@ const bash = (...commands) => commands.map((command) => ['Bash', { command, desc
 const good = [['Write', { file_path: `/p/${plan}`, content: `# Plan\n\n${text}\n` }], ['Edit', { replace_all: false, file_path: `/p/${plan}`, old_string: 'a "b"', new_string: `a\n${text}` }],
   ...bash(`cat >> ${plan} ${body}`, `cat ${body} >> "/p/${plan}"`, `printf '\n${text}\n' | tee -a ${plan}`, `cat >> ${plan} <<'EOF'\n${text}\nThe spec: ${spec}\nEOF`,
     `cd .internal/plans && cat >> ${name} ${body}`, `cat >> ${name} ${body}`, `P=${plan}; cat >> "$P" ${body}`, `P=${plan}\ngrep -q "${text}" "$P" || cat >> $P ${body}`,
-    `sed -i 's/^## End/${text}/' ${plan}`, `python3 - <<'EOF'\np = Path("${plan}")\np.write_text(p.read_text() + "\\n${text}\\n")\nEOF`)];
+    `sed -i 's/^## End/${text}/' ${plan}`, `python3 - <<'EOF'\np = Path("${plan}")\np.write_text(p.read_text() + "\\n${text}\\n")\nEOF`,
+    `python3 - <<'EOF'\ndef edit(p, new):\n  s = open(p).read()\n  open(p,'w').write(s + new)\nedit('${spec}', 'x "y"')\nedit('${plan}', """\n${text}\n""")\nEOF`,
+    `python3 - <<'EOF'\np='${plan}';s=open(p).read()\ns+="""\n${text}\n"""\nopen(p,'w').write(s)\nEOF\ngit commit -qm x -- ${plan} ${spec}`,
+    `bd create "Stress-test: x" --silent\ncat >> ${plan} ${body}\nbd close b-1`)];
 const bad = [['Write', { file_path: `/p/${spec}`, content: `${text}\nThe plan: ${plan}` }], ['Edit', { file_path: `/p/${plan}`, old_string: text, new_string: 'x' }], ['Grep', { pattern: text, path: plan }],
   ...bash(`bd note b-1 "${text}: ${plan}"`, `bd note b-1 "${text}\n> ${plan}"`, `bd create "x" --notes "${text}" > /dev/null`, `cd /p && bd note b-1 "${text} -> ${plan}"`,
     `cd .internal/specs && cat >> ${name} ${body}`, `cd .internal/specs\ncat >> *.md ${body}`, `cat >> ${spec} ${body}`, `S=${spec}; cat >> "$S" ${body}`, `cat >> .internal/stress-tests/${name} ${body}`,
-    `cat >> notes.md ${body}`, `grep -n "${text}" ${plan}`, `grep -c "${text}" ${plan} 2>/dev/null`, `grep "${text}" ${plan} > /dev/null 2>&1`, `sed -n '/${text}/,$p' ${plan}`, `cat ${plan}; echo "${text}"`)];
+    `cat >> notes.md ${body}`, `grep -n "${text}" ${plan}`, `grep -c "${text}" ${plan} 2>/dev/null`, `grep "${text}" ${plan} > /dev/null 2>&1`, `sed -n '/${text}/,$p' ${plan}`, `cat ${plan}; echo "${text}"`,
+    `python3 - <<'EOF'\nedit('${plan}', 'x')\nedit('${spec}', """\n${text}\n""")\nopen(p,'w').write(s)\nEOF`, `python3 - <<'EOF'\ns=open('${plan}').read()\nprint("${text}" in s)\nEOF`, `cat >> ${plan} <<'EOF'\nx\nEOF\ncat >> ${spec} ${body}`)];
+const answer = (text) => JSON.stringify({ message: { content: [{ type: 'tool_result', content: [{ type: 'text', text }] }] } });
 const line = (name, input) => JSON.stringify({ message: { content: [{ type: 'tool_use', id: 't', name, input }] } });
 let wrong = 0;
 for (const [list, want] of [[good, true], [bad, false]]) for (const [tool, input] of list)
-  if (re.test([line('Skill', { skill: 'beads-superpowers:writing-plans' }), line(tool, input), line('Bash', { command: 'ls' })].join('\n')) !== want) { wrong = 1; console.log(want ? 'missed:' : 'passed:', tool, JSON.stringify(input)); }
+  if (re.test([line('Skill', { skill: 'beads-superpowers:writing-plans' }), answer('Approved + stress-test.'), line(tool, input), line('Bash', { command: 'ls' })].join('\n')) !== want) { wrong = 1; console.log(want ? 'missed:' : 'passed:', tool, JSON.stringify(input)); }
+// A heading in the first draft of the plan is no proof: the user has not picked the test yet, or never does.
+for (const lines of [[line(...good[0]), answer('Approved + stress-test.')], [answer('Approved.'), line(...good[0])]])
+  if (re.test([line('Skill', { skill: 'beads-superpowers:writing-plans' }), ...lines].join('\n'))) { wrong = 1; console.log('passed: a heading with no stress test'); }
 process.exit(wrong);
 JS
 # shellcheck disable=SC2034  # read by the command below, through eval

@@ -27,7 +27,7 @@ BREAKS = {
         (PLANS, "**Invokes:**\n- **subagent-driven-development**: execution handoff (user choice).\n- **executing-plans**: execution handoff (user choice).\n\n"),
         ("skills/executing-plans/SKILL.md", " (your human partner chose inline execution at the writing-plans handoff, or no subagent tool is available)"),
     ],
-    # Must then fail: stress-test-twice.
+    # Must then fail: result-in-the-plan.
     "us-session-stress-test-picked": [
         (PLANS, '      {"label": "Approved + stress-test (Recommended)", "description": "Plan looks good. Run an adversarial stress-test before execution"},\n'),
         (PLANS, " Skip stress-test and proceed to choose", " Proceed to choose"),
