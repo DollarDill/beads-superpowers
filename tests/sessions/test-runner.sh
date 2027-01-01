@@ -199,6 +199,10 @@ bash tests/sessions/run.sh --free --root "$FRESH" >/dev/null 2>&1; cp "$T/docker
 runs=$(grep -E '^(run|create|volume) ' "$T/docker.log")
 if [ "$(printf '%s\n' "$runs" | grep -c .)" = 1 ] && [[ $runs == *"--network none"* ]] && ! grep -qE 'bsp-eval-login|--privileged' "$T/docker.log" && [[ $runs == *" sha256:one bash "* ]]; then
   ok "a free run has no network and names no volume"; else bad "a free run has no network and names no volume"; fi
+# Docker keeps a build that has no tag as an image with no name, and each run of the agents added one more.
+: >"$T/docker.log"; bash tests/agents/run.sh grok >/dev/null 2>&1; cp "$T/docker.log" "$T/out"
+if [ "$(grep -c '^build ' "$T/docker.log")" = 2 ] && ! grep '^build ' "$T/docker.log" | grep -vE -- ' -t |type=cacheonly'; then
+  ok "no build leaves an image with no name"; else bad "no build leaves an image with no name"; fi
 PATH=$real_path
 
 if ! { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }; then echo "SKIP: sessions (Docker is not running)"; exit "$rc"; fi
