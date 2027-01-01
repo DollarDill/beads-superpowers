@@ -51,6 +51,11 @@ if [ "$mode" = paid ]; then
   [ -z "$(ls -A "$OUT" 2>/dev/null)" ] || die "$label already has a folder with files. Take another label"
   [ -z "$other_root" ] || [ -n "$check_only" ] || die "--root goes only with --check-only"
 fi
+# The record of what was read is in .internal. A branch could bring its own, with git add -f. On macOS, .INTERNAL is the same folder.
+if [ "$mode" != free ] && [ -n "$(git ls-files ':(icase).internal')" ]; then
+  git ls-files ':(icase).internal'
+  die "the branch brings files in .internal, listed above. One could be its own record of what was read. Take them out of git"
+fi
 if [ "$mode" != free ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   git status --short --untracked-files=no; die "uncommitted changes. Commit them first"
 fi

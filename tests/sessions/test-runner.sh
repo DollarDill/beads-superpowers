@@ -67,6 +67,14 @@ no_words us-session-finish "document-release|docs.audit|merged or PR" document-r
 check='bash tests/sessions/run.sh --paid t --check-only --root'
 expect_fail "no record of what was read" "$check \"\$FRESH\"" "hooks/session-start"
 expect_ok   "marked as read"             'bash tests/sessions/run.sh --mark-read --root "$FRESH" && '"$check"' "$FRESH"'
+# A branch must not bring its own record. This one is right in every other way.
+for folder in .internal .INTERNAL; do
+  # shellcheck disable=SC2034  # read by the commands below, through eval
+  OWN_RECORD=$(fresh_copy); mkdir -p "$OWN_RECORD/$folder/evals"; cp -f "$FRESH/.internal/evals/read-in-full.json" "$OWN_RECORD/$folder/evals/"
+  g "$OWN_RECORD" add -f "$folder/evals/read-in-full.json" && g "$OWN_RECORD" commit -qm record
+  expect_fail "a record that the branch brings, in $folder" "$check \"\$OWN_RECORD\"" "the branch brings files in .internal"
+  expect_fail "marked as read, with a record in $folder"    'bash tests/sessions/run.sh --mark-read --root "$OWN_RECORD"' "the branch brings files in .internal"
+done
 HOOK_CHANGED=$(fresh_copy); echo "# a new line" >>"$HOOK_CHANGED/hooks/session-start"; commit_all "$HOOK_CHANGED" hook
 expect_fail "a hook changed after that"  "$check \"\$HOOK_CHANGED\"" "+# a new line"
 # Each of these ran outside the sandbox, beside the sign-in, in a run with a made-up one.
