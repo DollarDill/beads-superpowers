@@ -54,7 +54,7 @@ Do not run `bd init` here. It starts a second, separate database.
 ## Each day
 
 - Start with `bd dolt pull`.
-- End with `bd dolt push`. The agent does this when it finishes a piece of work.
+- End with `bd dolt push`. The agent does this when it finishes a piece of work, if you agreed to a push.
 
 If a push or a pull fails, ask your agent to use the `project-init` skill. It backs up before it repairs.
 

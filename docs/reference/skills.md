@@ -47,7 +47,7 @@ If you installed with `npx`, the names have no `beads-superpowers:` in front.
 | `receiving-code-review` | Review comments arrive | Each comment checked against the code, then a fix or a reason | When a comment is unclear |
 | `verification-before-completion` | The agent is about to say "done" | The command that proves it, and its output | No |
 | `document-release` | The code is ready to merge | Docs that match the change | Before a larger rewrite, or a new version number |
-| `finishing-a-development-branch` | The work is proven, or the session ends | A merge, a pull request, or a branch kept for later | For which of the three |
+| `finishing-a-development-branch` | The work is proven, or the session ends | A merge, a pull request, or a branch kept for later | For which of the three, or before a push when the session ends |
 
 ## D. Fix
 

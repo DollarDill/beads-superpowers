@@ -42,4 +42,16 @@ fi
 # A user who wants short replies and lets the agent "decide the small things" lost choices: 11 of 11 runs on the old
 # text cut a question or answered it as "my call" (evals tagged short-replies).
 grep -qF -- 'Neither is your own pick: "my call: merge" is never consent' "$F" || { echo "FAIL: missing: the agent's own pick is not consent"; fail=1; }
+# The user picked "Keep as-is" and the agent pushed the branch: the old text ordered a push whatever the answer was.
+# shellcheck disable=SC2016  # pins are literal shell text, not expansions
+{
+pin '"description": "Merge back to <base-branch>, run tests on result, delete feature branch, push <base-branch>"'
+pin '**Push only what your partner'"'"'s answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer. A session close with no menu: ask once whether to push. No answer means no push.'
+pin 'The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.'
+pin '**If a push that your partner approved fails:** resolve it and retry until it succeeds.'
+pin '| 1. Merge locally | yes | yes (base branch) | - | yes |'
+for old in 'Work is NOT complete until `git push` succeeds' 'YOU must push' 'NEVER stop before pushing' 'until both syncs succeed'; do
+  if grep -qF -- "$old" "$F"; then echo "FAIL: still orders a push without an answer: $old"; fail=1; fi
+done
+}
 [ "$fail" -eq 0 ] && echo "PASS: finishing-a-development-branch contract" || exit 1

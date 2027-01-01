@@ -153,8 +153,8 @@ Done when: a bump verdict (proceed, escalate, PATCH/MINOR, or an explicit defer-
 ### Step 9: Commit and Output
 1. Stage only the doc files that you changed, by name (never `git add -A`). If one also holds edits that were there before you began, ask before you stage it
 2. Create a single commit: `docs: update project documentation (bd-<id>)`
-3. Push to the branch
-4. Update the PR body with a `## Documentation` section if PR exists
+3. Do not push. The skill that finishes the branch does that, after your partner's answer.
+4. If a PR exists, write a `## Documentation` section for its body. Add it once the commit is pushed
 5. Output a health summary table:
 
 ```
@@ -177,7 +177,7 @@ Done when: a bump verdict (proceed, escalate, PATCH/MINOR, or an explicit defer-
 7. **(Optional) Cross-model doc review.** For a high-stakes release, you may optionally dispatch a documentation-review subagent via the **`requesting-code-review`** skill to check the docs against the shipped diff.
 8. Close the bead: `bd close <id> --reason "Documentation updated: <summary>"`
 
-Done when: the doc commit is pushed, the health summary is output, and the bead is closed with evidence.
+Done when: the doc commit is made, the health summary is output, and the bead is closed with evidence.
 
 ## Critical Rules
 

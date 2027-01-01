@@ -11,7 +11,7 @@ description: Use when implementation is complete and you need to integrate the w
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
-**Session close only?** Nothing to integrate (a plain session close): go straight to Step 7 (Land the Plane) and skip the menus in Steps 1–6.
+**Session close only?** Nothing to integrate (a plain session close): go straight to Step 7 (Land the Plane) and skip the menus in Steps 1–6. It asks once before a push.
 
 ## The Process
 
@@ -95,7 +95,7 @@ If the audit cannot complete, neither silently pass nor block: prepend "WARNING:
     "options": [
       {
         "label": "Merge locally",
-        "description": "Merge back to <base-branch>, run tests on result, delete feature branch"
+        "description": "Merge back to <base-branch>, run tests on result, delete feature branch, push <base-branch>"
       },
       {
         "label": "Create Pull Request",
@@ -202,7 +202,7 @@ Keep the worktree: PR feedback gets fixed there, so it stays until the work land
 
 #### Option 3: Keep As-Is
 
-Report: "Keeping branch <name>. Worktree preserved at <path>."
+Report: "Keeping branch <name>. Worktree preserved at <path>. Nothing is pushed: the work is only on this computer."
 
 **Don't cleanup worktree.**
 
@@ -288,7 +288,7 @@ LESSON
 When the plan changed more than one repository, Steps 1 to 6 cover each of them. A merge that says "Already up to date" in the plan's repository says nothing about the others.
 
 1. **Test first, everywhere.** Run Step 1 in every repository. If one fails, merge none.
-2. **Ask once.** Name every repository and its branch in the Step 4 question. The answer applies to each one.
+2. **Ask once.** Name every repository and its branch in the Step 4 question. The answer applies to each one, its push too.
 3. **Carry it out one repository at a time,** in the order the tasks depend on each other. At the first failure, stop. Leave the rest as they are, and undo nothing that is merged without your human partner's word.
 4. **Pull requests:** one for each repository. Each names the others, and which must merge first.
 5. **Clean up.** Where `bd where` finds no workspace, `bd worktree remove` cannot run, and `git worktree remove` deletes ignored files without a word. Run `git -C <worktree> status --porcelain -uall --ignored` first. If it lists anything but build output, show the list and ask, as in Step 6. An answer that never comes means keep the worktree.
@@ -296,9 +296,9 @@ When the plan changed more than one repository, Steps 1 to 6 cover each of them.
 
 ### Step 7: Land the Plane
 
-**After executing the chosen option (Steps 1-6), complete the session close ritual. This is MANDATORY.**
+**After executing the chosen option (Steps 1-6), complete the session close ritual. The ritual is MANDATORY. A push is not.**
 
-Work is NOT complete until `git push` succeeds.
+**Push only what your partner's answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer. A session close with no menu: ask once whether to push. No answer means no push. The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.
 
 ```bash
 # 1. Close completed task beads with reasons
@@ -339,31 +339,31 @@ Evidence: <file:line / failing test / repro | none>"
 Drop the `[spec]` prefix when the item is Confirmed (evidence cited).
 
 ```bash
-# 4. Push beads to Dolt remote
+# 4. Only if the answer covers a push: push beads to Dolt remote
 bd dolt push
 # `bd sync` is an alternative (pull, conflict check, push in one verb); read `bd sync --help` for its exit codes first.
 
-# 5. Push code to git remote
+# 5. Only if the answer covers a push: push that branch to git remote
 git pull --ff-only && git push
 # If --ff-only fails, the remote actually moved: rebase ONLY if local history is linear;
 # a local merge commit means merge deliberately (rebase flattens it and orphans recorded SHAs).
 
 # 6. Verify clean state
-git status    # MUST show "up to date with origin"
+git status    # after a push, MUST show "up to date with origin"
 ```
 
-**If `git push` fails:** Resolve and retry until it succeeds. NEVER stop before pushing, because that leaves work stranded locally. NEVER say "ready to push when you are": YOU must push.
+**If a push that your partner approved fails:** resolve it and retry until it succeeds.
 
 ## Quick Reference
 
 | Option | Merge | Push | Keep Worktree | Cleanup Branch |
 |--------|-------|------|---------------|----------------|
-| 1. Merge locally | yes | - | - | yes |
-| 2. Create PR | - | yes | yes | - |
+| 1. Merge locally | yes | yes (base branch) | - | yes |
+| 2. Create PR | - | yes (feature branch) | yes | - |
 | 3. Keep as-is | - | - | yes | - |
 | Discard (explicit request only) | - | - | - | yes (force) |
 
-**Step 7 (Land the Plane) applies to ALL options.** After executing any option above, complete the session close ritual: close beads, `bd dolt push`, `git push`, `git status`.
+**Step 7 (Land the Plane) applies to ALL options.** After executing any option above, complete the session close ritual: close beads, push only what the answer covers, `git status`.
 
 ## Common Mistakes
 
@@ -394,7 +394,7 @@ git status    # MUST show "up to date with origin"
 - Get typed confirmation for discard option
 - Clean up worktree for merge and confirmed-discard only (PR and keep-as-is preserve it)
 - Check worktree provenance before automatic removal
-- Work is NOT complete until both syncs succeed
+- Work is NOT complete until each push that your partner approved succeeds
 
 ## Integration
 

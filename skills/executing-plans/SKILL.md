@@ -132,7 +132,7 @@ Before you delete anything, collect from the epic's notes every line containing 
 
 When the final review is clean and its fixes are committed, delete this plan's workspace directory: git and beads are the record now. Sibling directories belong to other plans; leave them alone. Then:
 
-- **REQUIRED SUB-SKILL:** Use beads-superpowers:finishing-a-development-branch. It owns the **Land the Plane** session close (`bd close` → `bd dolt push` → `git push` → `git status`).
+- **REQUIRED SUB-SKILL:** Use beads-superpowers:finishing-a-development-branch. It owns the **Land the Plane** session close (`bd close`, then only a push your partner approved, `git status`).
 
 ## When to Stop and Ask for Help
 
