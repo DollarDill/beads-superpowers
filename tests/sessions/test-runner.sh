@@ -22,7 +22,7 @@ commit_all() { g "$1" add -A && g "$1" commit -qm "$2"; }
 files() { git ls-files -z --cached --others --exclude-standard "$@" | tar --null -T - -cf - ; }
 
 # A project like this one, with its own history.
-FRESH="$T/fresh"; mkdir "$FRESH" && files | tar -xf - -C "$FRESH" && g "$FRESH" init -q -b main && commit_all "$FRESH" start || exit 1
+FRESH="$T/fresh"; mkdir "$FRESH" && files >"$T/fresh.tar" && tar -xf "$T/fresh.tar" -C "$FRESH" && g "$FRESH" init -q -b main && commit_all "$FRESH" start || exit 1
 fresh_copy() { local d; d=$(mktemp -d "$T/copy.XXXXXX") && cp -R "$FRESH/." "$d" && echo "$d"; }
 fin=skills/finishing-a-development-branch/SKILL.md
 
@@ -203,7 +203,7 @@ PATH=$real_path
 
 if ! { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }; then echo "SKIP: sessions (Docker is not running)"; exit "$rc"; fi
 # A toy plugin, with the real start hook, as that writes to the project. Its case is stored outside any evals folder, so that no real run finds it.
-TOY="$T/toy"; mkdir -p "$TOY/evals/free" "$TOY/.claude-plugin" && files tests/sessions tests/agents hooks skills/using-superpowers | tar -xf - -C "$TOY" || exit 1
+TOY="$T/toy"; mkdir -p "$TOY/evals/free" "$TOY/.claude-plugin" && files tests/sessions tests/agents hooks skills/using-superpowers >"$T/toy.tar" && tar -xf "$T/toy.tar" -C "$TOY" || exit 1
 cp -R tests/sessions/free/us-session-free "$TOY/evals/free/"
 echo '{"name":"toy","version":"0.0.1","description":"A toy"}' >"$TOY/.claude-plugin/plugin.json"
 python3 -I - tests/sessions/free/1-look.sh tests/sessions/free/2-work.sh >"$TOY/tests/sessions/script.json" <<'PY' || exit 1

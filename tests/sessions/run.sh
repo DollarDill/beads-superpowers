@@ -60,7 +60,9 @@ if git ls-files -s | grep '^160000 '; then die "another repository inside this o
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir "$T/plugin"
 [ -z "$cases" ] || cp -R "$cases/." "$T/cases"
-python3 -I "$READ" list "$T" | tar --null -T - -cf - | tar -xf - -C "$T/plugin"
+# Through a file: in a pipe, the reader can stop before the writer is done, and that stops the script.
+python3 -I "$READ" list "$T" | tar --null -T - -cf "$T/plugin.tar"
+tar -xf "$T/plugin.tar" -C "$T/plugin"
 python3 -I "$READ" links "$T" || exit 1
 [ "$mode" != paid ] || python3 -I "$READ" files "$T" "$RECORD" "$(git rev-parse HEAD)" || die "stopped before Docker"
 
