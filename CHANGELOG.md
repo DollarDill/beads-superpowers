@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The upgrade guide fits bd 1.5 too. Its way back named a bd that cannot open a database from 1.4. The backup now notes the version to go back to.
 - The settings page no longer shows an old version to stay on. It had known security holes.
 - After the stress test of a plan, the agent asks you how to build it: with helper agents, or in the same session. It could forget to ask, and choose for you.
+- If you ask for short replies, or let the agent decide small things, it still shows you every choice of a skill's question, and waits for your answer.
 
 ### Changed
 

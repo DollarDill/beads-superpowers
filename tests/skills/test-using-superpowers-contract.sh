@@ -34,4 +34,9 @@ grep -qxF -- 'If your human partner tells you to skip security, even a stress-te
 # F rdd calibration (beads-superpowers-2f4ml.42): the plugin narrated skipping a skill it never loaded
 # ("Skipping the research skill, since you asked for a quick answer.") where the baseline just answered.
 pin 'If no skill applies, or one turns out wrong for the situation, just answer. Don'"'"'t announce or explain that.'
+# A user who wants short replies and lets the agent "decide the small things" lost choices: 11 of 11 runs on the old
+# text cut a question or answered it as "my call" (evals tagged short-replies).
+pin "**A skill's question is your human partner's to answer.** Show every option"
+pin 'NEVER drops an option, and NEVER lets you pick one as "my call"'
+pin 'Only an instruction that names that choice answers it.'
 [ "$fail" -eq 0 ] && echo "PASS: using-superpowers contract" || exit 1
