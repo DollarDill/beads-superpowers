@@ -186,6 +186,8 @@ If `bd list` still fails: Path F when the remote has data, otherwise Path B.
 
 ## Path E: Add Remote to Existing Database
 
+Ask first: which remote, and whether to push. No answer means neither.
+
 ```bash
 # 1. Add the remote. RECOMMENDED: a dedicated beads remote (private for public projects),
 #    separate from the code repo (bd v1.3.0+ refuses a code-repo URL without --allow-git-origin)

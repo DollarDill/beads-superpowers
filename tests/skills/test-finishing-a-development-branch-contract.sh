@@ -50,6 +50,18 @@ pin '**Push only what your partner'"'"'s answer covers.** Merge locally: the bas
 pin 'The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.'
 pin '**If a push that your partner approved fails:** resolve it and retry until it succeeds.'
 pin '| 1. Merge locally | yes | yes (base branch) | - | yes |'
+pin '| 3. Keep as-is | - | - | yes | - |'
+pin 'The ritual is MANDATORY. A push is not.'
+pin 'A discard pushes nothing.'
+pin 'Push only after every merge is green, each from its own repository.'
+pin 'complete the session close ritual: close beads, push only what the answer covers, `git status`.'
+pin '# 4. Only if the answer covers a push: push beads to Dolt remote'
+pin '# 5. Only if the answer covers a push that Step 5 has not made: push that branch to git remote'
+pin 'git status    # after a push from a branch, MUST show "up to date with origin"'
+# With no task remote, "retry until it succeeds" could end in --yes, which puts the tasks in the code repository.
+pin '# No remote in "bd dolt remote list"? Skip this and say so. NEVER add one or pass --yes without your partner'"'"'s word.'
+pin 'Nothing was pushed now.'
+pin 'If the docs audit wrote a `## Documentation` section, add it to the body'
 for old in 'Work is NOT complete until `git push` succeeds' 'YOU must push' 'NEVER stop before pushing' 'until both syncs succeed'; do
   if grep -qF -- "$old" "$F"; then echo "FAIL: still orders a push without an answer: $old"; fail=1; fi
 done

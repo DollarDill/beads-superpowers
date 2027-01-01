@@ -29,6 +29,9 @@ pin 'even when a refusal prints them'
 pin 'Never use a bd 1.3.x on a migrated store'
 pin 'Upgrading every machine to bd 1.4.0 is not optional'
 pin 'before recommending a bd upgrade'
+# Path E sends the tasks to a remote: the question comes before its first command
+PATHE="$(awk '/^## Path E:/{on=1; next} /^## /{on=0} on && NF' "$F")"
+[ "$(head -n1 <<<"$PATHE")" = 'Ask first: which remote, and whether to push. No answer means neither.' ] || { echo "FAIL: Path E does not start with the question"; fail=1; }
 # I2 — the rotating pre-upgrade backup chain stays inline in SKILL.md
 pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl'
 # final-fix1 I1/I2 (k115b) — Gas City gate covers the migrate handover too; `command gc version` bypasses aliases

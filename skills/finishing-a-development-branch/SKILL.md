@@ -168,6 +168,7 @@ git branch -d <feature-branch>
 
 - **The project's form wins.** If it has a pull request template (`pull_request_template.md` in the root, `docs/` or `.github/`, or `.gitlab/merge_request_templates/`), fill that in as the body. Use the body below only where it has none.
 - **Hand over what was put off.** Copy every deferred minor and parked finding that the plan run listed into the body, under "Deferred items". NEVER put an open security finding in a pull request that others can read: tell your human partner instead.
+- **Docs section.** If the docs audit wrote a `## Documentation` section, add it to the body. If the PR is already open, edit its body after the push.
 
 ```bash
 # Push branch (IS_DETACHED was captured in Step 2)
@@ -202,7 +203,7 @@ Keep the worktree: PR feedback gets fixed there, so it stays until the work land
 
 #### Option 3: Keep As-Is
 
-Report: "Keeping branch <name>. Worktree preserved at <path>. Nothing is pushed: the work is only on this computer."
+Report: "Keeping branch <name>. Worktree preserved at <path>. Nothing was pushed now." Only if the branch is not on a remote, add that the work is only on this computer.
 
 **Don't cleanup worktree.**
 
@@ -289,7 +290,7 @@ When the plan changed more than one repository, Steps 1 to 6 cover each of them.
 
 1. **Test first, everywhere.** Run Step 1 in every repository. If one fails, merge none.
 2. **Ask once.** Name every repository and its branch in the Step 4 question. The answer applies to each one, its push too.
-3. **Carry it out one repository at a time,** in the order the tasks depend on each other. At the first failure, stop. Leave the rest as they are, and undo nothing that is merged without your human partner's word.
+3. **Carry it out one repository at a time,** in the order the tasks depend on each other. At the first failure, stop. Leave the rest as they are, and undo nothing that is merged without your human partner's word. Push only after every merge is green, each from its own repository.
 4. **Pull requests:** one for each repository. Each names the others, and which must merge first.
 5. **Clean up.** Where `bd where` finds no workspace, `bd worktree remove` cannot run, and `git worktree remove` deletes ignored files without a word. Run `git -C <worktree> status --porcelain -uall --ignored` first. If it lists anything but build output, show the list and ask, as in Step 6. An answer that never comes means keep the worktree.
 6. **Report every repository on its own line:** merged, pull request, or left on its branch, with the commit. NEVER say that the work is merged while one of them is not.
@@ -298,7 +299,7 @@ When the plan changed more than one repository, Steps 1 to 6 cover each of them.
 
 **After executing the chosen option (Steps 1-6), complete the session close ritual. The ritual is MANDATORY. A push is not.**
 
-**Push only what your partner's answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer. A session close with no menu: ask once whether to push. No answer means no push. The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.
+**Push only what your partner's answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer. A session close with no menu: ask once whether to push. No answer means no push. A discard pushes nothing. The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.
 
 ```bash
 # 1. Close completed task beads with reasons
@@ -342,14 +343,15 @@ Drop the `[spec]` prefix when the item is Confirmed (evidence cited).
 # 4. Only if the answer covers a push: push beads to Dolt remote
 bd dolt push
 # `bd sync` is an alternative (pull, conflict check, push in one verb); read `bd sync --help` for its exit codes first.
+# No remote in "bd dolt remote list"? Skip this and say so. NEVER add one or pass --yes without your partner's word.
 
-# 5. Only if the answer covers a push: push that branch to git remote
+# 5. Only if the answer covers a push that Step 5 has not made: push that branch to git remote
 git pull --ff-only && git push
 # If --ff-only fails, the remote actually moved: rebase ONLY if local history is linear;
 # a local merge commit means merge deliberately (rebase flattens it and orphans recorded SHAs).
 
 # 6. Verify clean state
-git status    # after a push, MUST show "up to date with origin"
+git status    # after a push from a branch, MUST show "up to date with origin"
 ```
 
 **If a push that your partner approved fails:** resolve it and retry until it succeeds.
