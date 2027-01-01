@@ -19,25 +19,21 @@ If you have an older bd with a database in use, [upgrade it safely](docs/guides/
 
 ## 2. Add the plugin
 
-Find your agent, and run its command.
+Find your agent, and run its commands.
 
-| Agent | Run this | We test it |
-|---|---|---|
-| Claude Code | `claude plugin marketplace add DollarDill/beads-superpowers`<br>`claude plugin install beads-superpowers@beads-superpowers-marketplace` | Yes |
-| Codex | `codex plugin marketplace add DollarDill/beads-superpowers`<br>`codex plugin install beads-superpowers@beads-superpowers-marketplace` | Yes |
-| OpenCode | Add a line to `opencode.json`, [shown below](#opencode) | Yes |
-| Cursor | In Cursor Agent: `/add-plugin beads-superpowers` | No |
-| Gemini CLI | `gemini extensions install https://github.com/DollarDill/beads-superpowers` | No |
-| GitHub Copilot CLI, 1.0.11 or newer | `copilot plugin marketplace add DollarDill/beads-superpowers`<br>`copilot plugin install beads-superpowers@beads-superpowers-marketplace` | No |
-| Kimi Code | `/plugins install https://github.com/DollarDill/beads-superpowers`, then `/new` | No |
-| Devin CLI | `devin plugins install DollarDill/beads-superpowers` | No |
-| Hermes Agent | `hermes plugins install DollarDill/beads-superpowers` | No |
-| Antigravity | `agy plugin install https://github.com/DollarDill/beads-superpowers` | No |
-| Factory Droid | `droid plugin marketplace add https://github.com/DollarDill/beads-superpowers`<br>`droid plugin install beads-superpowers@beads-superpowers-marketplace` | No |
-| Pi | `pi install git:github.com/DollarDill/beads-superpowers` | No |
-| Any other agent | `npx skills add DollarDill/beads-superpowers -g --copy -y`<br>Skills only. For your memories too, run `bd setup claude` on Claude Code | No |
+### Claude Code
 
-"No" means that the setup is checked, but nobody has run a full session on it. [Tell us](https://github.com/DollarDill/beads-superpowers/issues) if it fails.
+```bash
+claude plugin marketplace add DollarDill/beads-superpowers
+claude plugin install beads-superpowers@beads-superpowers-marketplace
+```
+
+### Codex
+
+```bash
+codex plugin marketplace add DollarDill/beads-superpowers
+codex plugin install beads-superpowers@beads-superpowers-marketplace
+```
 
 ### OpenCode
 
@@ -48,6 +44,79 @@ Add this to `opencode.json`, then restart OpenCode:
   "plugin": ["beads-superpowers@git+https://github.com/DollarDill/beads-superpowers.git"]
 }
 ```
+
+### Antigravity
+
+```bash
+agy plugin install https://github.com/DollarDill/beads-superpowers
+```
+
+### Cursor
+
+In Cursor Agent:
+
+```text
+/add-plugin beads-superpowers
+```
+
+### Devin CLI
+
+```bash
+devin plugins install DollarDill/beads-superpowers
+```
+
+### Factory Droid
+
+```bash
+droid plugin marketplace add https://github.com/DollarDill/beads-superpowers
+droid plugin install beads-superpowers@beads-superpowers-marketplace
+```
+
+### Gemini CLI
+
+```bash
+gemini extensions install https://github.com/DollarDill/beads-superpowers
+```
+
+### GitHub Copilot CLI
+
+You need version 1.0.11 or newer.
+
+```bash
+copilot plugin marketplace add DollarDill/beads-superpowers
+copilot plugin install beads-superpowers@beads-superpowers-marketplace
+```
+
+### Hermes Agent
+
+```bash
+hermes plugins install DollarDill/beads-superpowers
+```
+
+### Kimi Code
+
+```text
+/plugins install https://github.com/DollarDill/beads-superpowers
+/new
+```
+
+### Pi
+
+```bash
+pi install git:github.com/DollarDill/beads-superpowers
+```
+
+### Any other agent
+
+This adds the skills only:
+
+```bash
+npx skills add DollarDill/beads-superpowers -g --copy -y
+```
+
+For your memories too, run `bd setup claude` on Claude Code.
+
+If an install fails, [tell us](https://github.com/DollarDill/beads-superpowers/issues).
 
 ## 3. Set up each project
 

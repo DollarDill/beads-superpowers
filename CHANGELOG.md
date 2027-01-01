@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- The README has a new banner, and says at the top how you can join in.
+- The license names Jesse Vincent, as the skills come from Superpowers.
+- The install page shows each command in a block that you can copy.
 - [CONTRIBUTING.md](CONTRIBUTING.md) is shorter, and starts with what you want to do.
 - `diagnosing-superpowers` opens the new form when it hands you a link to report a problem.
 
