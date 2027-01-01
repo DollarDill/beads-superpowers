@@ -24,7 +24,11 @@ You cannot switch off the security checks. The agent does them even when you ask
 
 ## Project settings
 
-These live in `.beads/config.yaml`. Set one with `bd config set <name> <value>`.
+These live in `.beads/config.yaml`. To set one:
+
+```bash
+bd config set <name> <value>
+```
 
 | Name | Default | What it does |
 |---|---|---|

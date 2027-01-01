@@ -143,20 +143,39 @@ Run it at the start of every session.
 
 ## Update
 
-| Agent | Run this |
-|---|---|
-| Claude Code | `claude plugin marketplace update beads-superpowers-marketplace`<br>`claude plugin update beads-superpowers@beads-superpowers-marketplace` |
-| Codex | `codex plugin marketplace update beads-superpowers-marketplace` |
-| GitHub Copilot CLI | `copilot plugin update beads-superpowers` |
-| Cursor | Use its Marketplace page |
-| OpenCode | Restart it. If nothing changes, clear its package cache |
-| npx | Run the install command again |
+Claude Code:
+
+```bash
+claude plugin marketplace update beads-superpowers-marketplace
+claude plugin update beads-superpowers@beads-superpowers-marketplace
+```
+
+Codex:
+
+```bash
+codex plugin marketplace update beads-superpowers-marketplace
+```
+
+GitHub Copilot CLI:
+
+```bash
+copilot plugin update beads-superpowers
+```
+
+- Cursor: use its Marketplace page.
+- OpenCode: restart it. If nothing changes, clear its package cache.
+- `npx`: run the install command again.
 
 ## Remove
 
-- Claude Code: `claude plugin uninstall beads-superpowers@beads-superpowers-marketplace`
-- OpenCode: delete the line from `opencode.json`
-- Other agents: use the agent's own plugin command
+Claude Code:
+
+```bash
+claude plugin uninstall beads-superpowers@beads-superpowers-marketplace
+```
+
+- OpenCode: delete the line from `opencode.json`.
+- Other agents: use the agent's own plugin command.
 
 Your tasks and memories stay in each project's `.beads/` folder.
 
@@ -167,7 +186,7 @@ Your tasks and memories stay in each project's `.beads/` folder.
 | `bd: command not found` | Install bd, step 1 |
 | No skills in the list | Update the plugin, then start a new session |
 | "bd refuses this project's database" | [Upgrade the database](docs/guides/upgrade.md) |
-| The same context twice | `bd setup claude --remove` |
+| The same context twice | [Remove bd's own start hook](docs/reference/problems-and-fixes.md#remove-bds-own-start-hook) |
 | You once used the `curl` installer | [Remove what it left](docs/guides/leave-the-old-installer.md). It misses the security fix |
 
 More in [problems and fixes](docs/reference/problems-and-fixes.md).
