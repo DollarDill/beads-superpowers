@@ -10,13 +10,15 @@ This plugin turns your coding agent into a teammate: it plans with you, tests it
 
 **Use it, break it, make it better, and put your name on it.**
 
-[AlgoCents](https://algocents.com) is a free community of experts and nerds who build with AI. Bring what you know, and learn what you don't.
+We are building a community of nerds, and that's all there is to it. It is called [AlgoCents](https://algocents.com), and it is free.
 
-- **Talk to us:** [join the Discord](https://discord.gg/WPq95Z5acd)
-- **Have an idea?** [Add it here](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas), and we shape it together
+**Building something? Tell us, even if it has nothing to do with this plugin.** Show it off, find your first users, get a second pair of eyes, or just talk shop.
+
+- **Come and hang out:** [join the Discord](https://discord.gg/WPq95Z5acd)
+- **Want people to see your project?** [Show us](https://github.com/DollarDill/beads-superpowers/discussions/new?category=show-and-tell), whatever it is, and we help you spread the word, on [algocents.com](https://algocents.com) too. It's free
+- **Have an idea for the plugin?** [Add it here](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas), and we shape it together
 - **Something broke?** [Tell us in two minutes](https://github.com/DollarDill/beads-superpowers/issues/new/choose)
-- **Want to build?** [Take a piece that is ready](https://github.com/users/DollarDill/projects/1/views/7), then [send your change](CONTRIBUTING.md)
-- **Made something yourself?** [Show us](https://github.com/DollarDill/beads-superpowers/discussions/new?category=show-and-tell), and we can share it on [algocents.com](https://algocents.com) for free
+- **Want to build it with us?** [Take a piece that is ready](https://github.com/users/DollarDill/projects/1/views/7), then [send your change](CONTRIBUTING.md)
 
 ### See what we are building
 
@@ -190,7 +192,7 @@ For larger work, the agent stops for you at five points. [Build a feature](docs/
 
 - **Star it,** so that other people find it: [the button is at the top](https://github.com/DollarDill/beads-superpowers).
 - **Share it** with one person whose agent says "done" too early.
-- **Join the team.** [Your role grows](GOVERNANCE.md#how-your-role-can-grow) with what you do, and each release names you.
+- **Join the nerds.** [Your role grows](GOVERNANCE.md#how-your-role-can-grow) with what you do, and each release names you.
 - **See what else we build:** [reader-first](https://github.com/DollarDill/reader-first) makes your agent write things that people want to read. The rest is on [algocents.com](https://algocents.com).
 
 ## Thanks

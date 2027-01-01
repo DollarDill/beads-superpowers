@@ -65,6 +65,7 @@ A security fix does not wait for the next release.
 
 - On the issue, when it is about that piece of work. Everyone can then follow it.
 - In [Discussions](https://github.com/DollarDill/beads-superpowers/discussions), for all else. [Get help](../SUPPORT.md) has each way in.
+- On [the Discord](https://discord.gg/WPq95Z5acd), to hang out. Building something that has nothing to do with this plugin? [Show us](https://github.com/DollarDill/beads-superpowers/discussions/new?category=show-and-tell) too, and we help you spread the word.
 - A person replies, usually within a day.
 
 What an issue must show before it goes public: [our bar](our-bar.md).

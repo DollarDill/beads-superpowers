@@ -24,7 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- The README has a new banner, and says at the top how you can join in. It links to the work that is ready to take, the board and the roadmap.
+- The README has a new banner, and says at the top how you can join in. It links to the work that is ready to take, the board and the roadmap. You can show us anything that you build, related to this plugin or not.
 - The license names Jesse Vincent, as the skills come from Superpowers.
 - The install page shows each command in a block that you can copy.
 - [CONTRIBUTING.md](CONTRIBUTING.md) is shorter, and starts with what you want to do.
