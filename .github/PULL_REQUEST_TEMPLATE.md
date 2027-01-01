@@ -12,7 +12,7 @@
 
 ## Before you send it
 
-- [ ] `CHANGELOG.md` says what a user will notice, under `[Unreleased]`
+- [ ] `CHANGELOG.md` says what a user will notice, under `[Unreleased]`. A typo needs no line
 - [ ] If a skill now behaves differently, its cases in `evals/<skill>/` cover that
 - [ ] If the plugin needs a new file outside `skills/`, it is on the list in `scripts/build-dist.sh`
 
