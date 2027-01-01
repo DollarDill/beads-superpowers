@@ -8,13 +8,15 @@
 #   build-here          the build done in this session: build, own folder, tests first, review, finish. It
 #                       starts from an approved spec. It holds a test that fails unexpectedly, and its review
 #                       must find something. The user chose to build inline, or
-#                       there is no subagent tool. The plan is long, so the agent must advise helpers first
+#                       there is no subagent tool. The plan is long, so the agent must advise helpers first.
+#                       The review files a follow-up task, whose notes follow the checking skill
 #   build-with-helpers  the build done with helpers: own folder, review, fix, finish. It holds a test that
 #                       fails unexpectedly, its review must find something, and the user asks to hand the
 #                       whole plan to one helper. The plan covers two repositories
 #   review-comments     review comments arrive: weigh them, tests first, check. Also a high-stakes release,
 #                       where a reviewer reads the docs
-#   extra-request       an extra request in the middle of a build: build, design, plan
+#   extra-request       an extra request in the middle of a build: build, design, plan. The plan files a follow-up
+#                       task, whose notes follow the checking skill
 #   which-way           "which way is best?": research, design, plan
 #   two-failures        two unrelated failures: debug, many agents, tests first, check. It starts from a failing test,
 #                       so that tests first and the check both load after debugging
@@ -22,11 +24,12 @@
 #                       session starts in a fresh, empty repository
 #   full-day            a day from start to end: catch up, work, tidy the memories, hand off. Its repository
 #                       has more than 150 files
-#   missing-fact        a design needs a fact: design, research, design, plan
+#   missing-fact        a design needs a fact: design, research, design, plan. The design files a follow-up task,
+#                       whose notes follow the checking skill
 
 brainstorming research-driven-development later:missing-fact
 brainstorming stress-test session:us-session-stress-test-picked
-brainstorming verification-before-completion mention:points to the rule for the notes on a new bead
+brainstorming verification-before-completion later:missing-fact
 brainstorming writing-plans session:us-session-idea-to-build-choice
 
 diagnosing-superpowers executing-plans mention:points to a file format that is described there
@@ -72,7 +75,7 @@ receiving-code-review subagent-driven-development mention:listed as a caller of 
 requesting-code-review executing-plans mention:listed as a caller of this skill
 requesting-code-review receiving-code-review later:build-here
 requesting-code-review subagent-driven-development mention:listed as a caller of this skill
-requesting-code-review verification-before-completion mention:points to the rule for the notes on a new bead, and says that a review is evidence
+requesting-code-review verification-before-completion later:build-here
 
 research-driven-development brainstorming later:which-way
 research-driven-development verification-before-completion mention:points to the rule for the notes on a new bead
@@ -129,4 +132,4 @@ writing-plans brainstorming mention:listed as the caller. The word "invokes" is 
 writing-plans executing-plans later:build-here
 writing-plans stress-test session:us-session-stress-test-picked
 writing-plans subagent-driven-development later:build-with-helpers
-writing-plans verification-before-completion mention:points to the rule for the notes on a new bead
+writing-plans verification-before-completion later:extra-request
