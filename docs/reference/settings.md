@@ -59,7 +59,7 @@ Set these before your agent starts.
 
 | Agent | Setting | What it does |
 |---|---|---|
-| OpenCode | Add `#v0.17.0` to the end of the line in `opencode.json` | Stays on one version |
+| OpenCode | Add `#v<version>` to the end of the line in `opencode.json` | Stays on one version. Pick the [latest release](https://github.com/DollarDill/beads-superpowers/releases/latest): older ones have known security holes, and you then get no fix by itself |
 | Codex | `default_subagent_model`, under `[agents]` in `~/.codex/config.toml` | Picks the model for helper agents, so that they do not all use your most expensive one |
 | Claude Code | Copy [`yegge.md`](https://github.com/DollarDill/beads-superpowers/blob/main/example-workflow/agents/yegge.md) into `~/.claude/agents/` | Adds an optional lead agent that sorts each request |
 

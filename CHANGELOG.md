@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Two short forms: one to say that something broke, and one to show what you changed in your own copy.
 - GitHub checks each pull request by itself, so you no longer have to run every check.
 
+### Fixed
+
+- Codex: the install page now has the commands that Codex knows. They are `codex plugin add` and `codex plugin marketplace upgrade`.
+- The settings page no longer shows an old version to stay on. It had known security holes.
+
 ### Changed
 
 - The README has a new banner, and says at the top how you can join in.

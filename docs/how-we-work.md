@@ -8,7 +8,7 @@ description: How an idea becomes a release, how the work is tracked in public, a
 
 Anyone can see what we plan, what we work on, and what they can take. Nobody builds for days and then hears "no", as the yes comes before the work.
 
-![Seven steps. An idea or a bug goes to Triage, where a person says yes or no. A yes moves it to Backlog, then Ready, In progress, In review and Done. The next release names everyone who helped](assets/how-we-work.svg)
+![Seven steps. A bug, or a change that you made, goes to Triage, where a person says yes or no. An idea gets its yes in Discussions. A yes moves it to Backlog, then Ready, In progress, In review and Done. The next release names everyone who helped](assets/how-we-work.svg)
 
 ## From an idea to a release
 
@@ -35,7 +35,7 @@ All of it is on [the board](https://github.com/DollarDill/beads-superpowers/proj
 
 | On the board | Means |
 |---|---|
-| Triage | New. We have not decided yet |
+| Triage | A new bug or a change that someone made. We have not decided yet |
 | Backlog | Agreed, and not ready to start |
 | Ready | Anyone can take it. Write "I'll take this" on the issue |
 | In progress | Someone works on it. After two quiet weeks, we ask if it is free again |
@@ -66,5 +66,7 @@ A security fix does not wait for the next release.
 - On the issue, when it is about that piece of work. Everyone can then follow it.
 - In [Discussions](https://github.com/DollarDill/beads-superpowers/discussions), for all else. [Get help](../SUPPORT.md) has each way in.
 - A person replies, usually within a day.
+
+What an issue must show before it goes public: [our bar](our-bar.md).
 
 Next: [send a change](../CONTRIBUTING.md), or see [who decides](../GOVERNANCE.md).

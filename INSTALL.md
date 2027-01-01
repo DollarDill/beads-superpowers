@@ -32,7 +32,7 @@ claude plugin install beads-superpowers@beads-superpowers-marketplace
 
 ```bash
 codex plugin marketplace add DollarDill/beads-superpowers
-codex plugin install beads-superpowers@beads-superpowers-marketplace
+codex plugin add beads-superpowers@beads-superpowers-marketplace
 ```
 
 ### OpenCode
@@ -153,7 +153,7 @@ claude plugin update beads-superpowers@beads-superpowers-marketplace
 Codex:
 
 ```bash
-codex plugin marketplace update beads-superpowers-marketplace
+codex plugin marketplace upgrade beads-superpowers-marketplace
 ```
 
 GitHub Copilot CLI:

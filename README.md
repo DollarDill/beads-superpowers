@@ -50,7 +50,7 @@ Works with Claude Code, Codex, OpenCode, and 9 more AI coding agents. **[Install
 
    ```bash
    codex plugin marketplace add DollarDill/beads-superpowers
-   codex plugin install beads-superpowers@beads-superpowers-marketplace
+   codex plugin add beads-superpowers@beads-superpowers-marketplace
    ```
 
    [Every other agent](INSTALL.md#2-add-the-plugin) has its own command.

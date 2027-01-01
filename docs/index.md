@@ -32,4 +32,4 @@ beads-superpowers makes your coding agent work like a careful engineer. It agree
 | Know why it has these rules | [Why it works](understand/why-it-works.md) |
 | See how it is built | [Architecture](architecture/context.md) |
 | Help, or see what is planned | [How we work](how-we-work.md) |
-| Know what changed | [What's new in 0.17.0](releases/v0-17-0.md) |
+| Know what changed | [What's new in 0.17.1](releases/v0-17-1.md) |
