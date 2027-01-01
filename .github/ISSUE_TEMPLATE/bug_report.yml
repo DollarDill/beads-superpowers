@@ -1,0 +1,50 @@
+name: Something broke
+description: Two minutes. A rough report is better than none.
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. A person reads every report, and usually replies within a day.
+        Is it a security problem? Stop here, and [report it in private](https://github.com/DollarDill/beads-superpowers/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: In your own words. Paste the error if you have one, without passwords or keys.
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Which coding agent?
+      options:
+        - Claude Code
+        - Codex
+        - OpenCode
+        - Cursor
+        - Gemini CLI
+        - GitHub Copilot CLI
+        - Kimi Code
+        - Antigravity
+        - Factory Droid
+        - Devin CLI
+        - Hermes Agent
+        - Pi
+        - Another one
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Plugin version, bd version and system
+      placeholder: "0.17.2, bd 1.5.1, macOS. Write 'not sure' if you don't know"
+    validations:
+      required: true
+  - type: textarea
+    id: fixed
+    attributes:
+      label: Did you already fix it in your own copy?
+      description: Optional. A link to your branch is enough. It does not have to be tidy.
+    validations:
+      required: false

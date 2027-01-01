@@ -1,0 +1,12 @@
+# A change to these files needs the owner's approval. They run on the computer of everyone who
+# installs the plugin, or they decide what gets installed.
+/.github/                  @DollarDill
+/hooks/                    @DollarDill
+/scripts/build-dist.sh     @DollarDill
+/package.json              @DollarDill
+/index.js                  @DollarDill
+/gemini-extension.json     @DollarDill
+/.agents/                  @DollarDill
+/.*-plugin/                @DollarDill
+/.opencode/                @DollarDill
+/.pi/                      @DollarDill

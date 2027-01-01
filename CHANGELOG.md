@@ -9,6 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **It is easier to join in.** [SUPPORT.md](SUPPORT.md) says where to get help, and [GOVERNANCE.md](GOVERNANCE.md) says who decides and how your role can grow.
+- Two short forms: one to say that something broke, and one to show what you changed in your own copy.
+- GitHub checks each pull request by itself, so you no longer have to run every check.
+
+### Changed
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) is shorter, and starts with what you want to do.
+- `diagnosing-superpowers` opens the new form when it hands you a link to report a problem.
+
 ## [0.17.1] - 2026-12-30
 
 [What's new in 0.17.1](docs/releases/v0-17-1.md) is the short version, with the steps to upgrade.
