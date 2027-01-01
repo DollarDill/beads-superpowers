@@ -34,7 +34,7 @@ Use when you have an implementation plan whose tasks are mostly independent and 
 
 **Read `references/preflight.md` (in this skill's directory) before Task 1**: ask about unsettled conflicts once, up front.
 
-**Read `../executing-plans/references/ledger-setup.md` before you create the beads**: one file, one command.
+**Read `../executing-plans/references/ledger-setup.md` before you create two or more beads**: one file, one command.
 
 **Branch before the first dispatch.** Run `git branch --show-current`. On `main` or `master`, your next action is beads-superpowers:using-git-worktrees. "Implement it" asks for the work, not for commits on main. Never start on a main/master branch without your human partner's explicit consent.
 
@@ -60,12 +60,12 @@ digraph process {
         "bd close <task-id> --reason 'Completed'" [shape=box];
     }
 
-    "Read plan, extract all tasks, create epic bead + child beads (bd create)" [shape=box];
+    "Read plan, create epic + child beads (one bd create --graph)" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Dispatch final code reviewer subagent for entire implementation" [shape=box];
     "Use beads-superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
-    "Read plan, extract all tasks, create epic bead + child beads (bd create)" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Read plan, create epic + child beads (one bd create --graph)" -> "Dispatch implementer subagent (./implementer-prompt.md)";
     "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer subagent asks questions?";
     "Implementer subagent asks questions?" -> "Answer questions, provide context" [label="yes"];
     "Answer questions, provide context" -> "Dispatch implementer subagent (./implementer-prompt.md)";

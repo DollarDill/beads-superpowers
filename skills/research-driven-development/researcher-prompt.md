@@ -99,8 +99,8 @@ Agent tool (subagent_type: "general-purpose"):
     [Table comparing options/approaches if applicable]
 
     ## Recommended Beads
-    [If research reveals sub-tasks, list them as recommended `bd create` commands]
-    - `bd create "Title" -t <type> -p <priority>`: [Why this bead is needed]
+    [If research reveals sub-tasks, list each one. No commands]
+    - <Title> (type: <type>, priority: <priority>). Severity: <...>, Confidence: <...>, Evidence: <...>. [Why this bead is needed]
 
     ## Open Questions
     [Anything unresolved or needing further investigation]

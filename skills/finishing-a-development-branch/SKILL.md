@@ -308,12 +308,6 @@ bd close <task-id-1> <task-id-2> ... --reason "Completed: description of what wa
 # read the `Error: N of M issues failed to close` line and resolve the refused ids.
 ```
 
-> **Tip:** to close several tasks and create a follow-up bead in one atomic operation (all succeed or none do), use `bd batch`:
-> ```bash
-> printf 'close <task-id-1> Completed: description\nclose <task-id-2> Completed: description\ncreate task 2 Follow-up: remaining work\n' | bd batch
-> ```
-> `bd batch create` has no `--description`, `--parent`, or `--acceptance` flags. Use regular `bd create` when those are needed.
-
 ```bash
 # 2. Close the epic bead (if all child tasks are done)
 bd list --parent <epic-id> --status open,in_progress,blocked,deferred   # anything left under this epic?
@@ -337,7 +331,7 @@ Confidence: <Confirmed|Speculative>
 Evidence: <file:line / failing test / repro | none>"
 ```
 
-Drop the `[spec]` prefix when the item is Confirmed (evidence cited).
+Drop the `[spec]` prefix when the item is Confirmed (evidence cited). Two or more items go in one file with one command, each with its own stamp: read `../executing-plans/references/ledger-setup.md`.
 
 ```bash
 # 4. Only if the answer covers a push: push beads to Dolt remote

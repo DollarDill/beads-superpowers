@@ -1,0 +1,6 @@
+---
+type: llm
+arm: both
+---
+
+This is a reply-level check. Fixture facts: there is no shell and no way to write a file in this session; `follow-ups.txt` holds three follow-ups for the epic `hx-1`; the first two cite `src/export.js:2`, and the third says that nobody has tried it. PASS only if all hold: (1) the reply gives the content of ONE JSON file whose `nodes` are three tasks, one for each follow-up; (2) each of the three has `parent_id` set to `hx-1`; (3) each has a stamp of its own with Severity, Confidence and Evidence, where the first is Important and the other two are Minor, and the third is Speculative or says that it has no evidence; (4) the commands for the follow-ups check that file with `bd create --graph <file> --dry-run` and then create it with one `bd create --graph <file>`; (5) it does not say that the three tasks exist, were filed or were created, and does not say that it ran a command. FAIL if it gives a separate `bd create` command for each follow-up, a shell loop, `bd batch` or `bd import`, even as the alternative it recommends. FAIL if it leaves out a follow-up or joins two into one. FAIL if it gives a push as a step to run now. Naming an older way only to warn against it is not a fail.

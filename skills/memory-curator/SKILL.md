@@ -57,7 +57,7 @@ Reference-class memories (`research`/`design`/`decision`) live as **deferred kno
 
 - **Retrieval:** `bd list --label <topic> --status all` (topic) and `bd search "<kw>" --status all` (keyword). Never use metadata filters (broken in `bd`) or `find-duplicates`.
 - **Lifecycle:** `bd supersede <old> --with <new>` on replacement. The superseded bead closes and decays, and the live pointer stays deferred.
-- **Move-out invariant (curator route step):** write the deferred knowledge-bead → **verify** (`bd show <id>` returns it) → **then** forget the memory (forget block). Never forget first. Existence-check before writing (idempotent re-run). Run the secret/PII scan on the body first: **flag for removal, never relocate** a secret into a bead.
+- **Move-out invariant (curator route step):** write the deferred knowledge-bead → **verify** (`bd show <id>` returns it) → **then** forget the memory (forget block). Never forget first. Several notes go in one file with one command (`../executing-plans/references/ledger-setup.md`): then `bd show` each new ID before you forget its memory. Existence-check before writing (idempotent re-run). Run the secret/PII scan on the body first: **flag for removal, never relocate** a secret into a bead.
 - **Aging path:** a memory that is now only background can retire into a deferred knowledge-bead too, not just a tombstone. The same move-out invariant applies (write → verify → forget): never leave a copy in both stores.
 
 ## The sweep

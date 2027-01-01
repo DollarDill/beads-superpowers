@@ -114,6 +114,7 @@ using-git-worktrees subagent-driven-development mention:listed as a caller, with
 
 using-superpowers brainstorming later:missing-fact
 using-superpowers dispatching-parallel-agents mention:an example of a skill that needs a setting in one agent. The word "use" is about its tools
+using-superpowers executing-plans mention:points to a file format that is described there
 using-superpowers finishing-a-development-branch later:build-with-helpers
 using-superpowers requesting-code-review mention:a table of tools, with the path of a prompt file
 using-superpowers subagent-driven-development later:build-with-helpers

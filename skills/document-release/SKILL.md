@@ -165,7 +165,7 @@ Done when: a bump verdict (proceed, escalate, PATCH/MINOR, or an explicit defer-
 | CHANGELOG.md | Polished | Voice improvements |
 ```
 
-6. **Documentation Debt (from the Step 1.5 coverage map).** For each judgment-confirmed gap, **offer** a bead (do not auto-create, as with new TODO items), stamped per **Agent-Filed Bead Discipline** (`beads-superpowers:verification-before-completion`): `bd create "docs-debt: <entity> missing <quadrant>" -t chore -p 3 --notes "Severity:/Confidence:/Evidence:"`. Before creating, **check for an existing open `docs-debt` bead for the same entity** (`bd find-duplicates`, or `bd list --status=open | grep docs-debt`) and skip duplicates so the ledger doesn't fill with re-filed gaps. If a PR exists, also put the lightweight always-available form in the section of item 4:
+6. **Documentation Debt (from the Step 1.5 coverage map).** **Offer** the judgment-confirmed gaps together, one bead each (do not auto-create, as with new TODO items), each stamped per **Agent-Filed Bead Discipline** (`beads-superpowers:verification-before-completion`): `bd create "docs-debt: <entity> missing <quadrant>" -t chore -p 3 --notes "Severity:/Confidence:/Evidence:"`. After the yes, two or more go in one file with one command: read `../executing-plans/references/ledger-setup.md`. Before creating, **check for an existing open `docs-debt` bead for the same entity** (`bd find-duplicates`, or `bd list --status=open | grep docs-debt`) and skip duplicates so the ledger doesn't fill with re-filed gaps. If a PR exists, also put the lightweight always-available form in the section of item 4:
 
    ```text
    ### Documentation Debt

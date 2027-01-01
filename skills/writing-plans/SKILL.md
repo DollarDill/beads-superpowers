@@ -50,7 +50,7 @@ deliverable needs them; split only where a reviewer could meaningfully
 reject one task while approving its neighbor. Each task ends with an
 independently testable deliverable.
 
-In beads terms, a right-sized task is one bead (`bd create -t task --parent <epic-id>`): claimable, verifiable, and closeable on its own.
+In beads terms, a right-sized task is one bead: claimable, verifiable, and closeable on its own.
 
 ## Step Granularity
 
@@ -68,7 +68,7 @@ In beads terms, a right-sized task is one bead (`bd create -t task --parent <epi
 ```markdown
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use beads-superpowers:subagent-driven-development or beads-superpowers:executing-plans (the method is chosen at the Execution Handoff) to implement this plan task-by-task. Each Task becomes a bead (`bd create -t task --parent <epic-id>`). Steps within tasks use checkbox (`- [ ]`) syntax for human readability.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use beads-superpowers:subagent-driven-development or beads-superpowers:executing-plans (the method is chosen at the Execution Handoff) to implement this plan task-by-task. Each Task becomes a bead, all from one `bd create --graph`. Steps within tasks use checkbox (`- [ ]`) syntax for human readability.
 
 **Goal:** [One sentence describing what this builds]
 
@@ -155,7 +155,7 @@ git commit -m "add specific feature"
 ```
 ````
 
-**Beads integration:** When executing this plan, the executing skill creates an epic bead for the plan and a child task bead for each Task N. The `- [ ]` checkboxes remain in the markdown for human readability, but task-level tracking uses beads (`bd create`, `bd update --claim`, `bd close --reason`). Dependencies between tasks should be declared with `bd dep add`.
+**Beads integration:** When executing this plan, the executing skill creates an epic bead for the plan and a child task bead for each Task N. The `- [ ]` checkboxes remain in the markdown for human readability, but task-level tracking uses beads (`bd create`, `bd update --claim`, `bd close --reason`). Dependencies between tasks go in the same file as the tasks.
 
 **Atomic creation:** the executing skill creates the epic, its tasks and their order from one file with `bd create --graph`. It does not create them one by one in a loop. The exact format is in `executing-plans/references/ledger-setup.md`.
 

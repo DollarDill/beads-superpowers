@@ -5,10 +5,25 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DOC="$ROOT/skills/executing-plans/references/ledger-setup.md"
-for t in bd python3 git; do command -v "$t" >/dev/null 2>&1 || { echo "SKIP: $t not installed"; exit 0; }; done
 fail=0
 ok() { echo "   ok:   $1"; }
 bad() { echo "   FAIL: $1"; fail=1; }
+
+# Every place that makes several tasks uses the one command. This part needs no bd.
+cd "$ROOT" || exit 1
+old_ways=$({ grep -rnF 'bd batch' skills example-workflow hooks/session-start
+  grep -rnF 'bd import' skills example-workflow hooks/session-start | grep -v '^skills/project-init/'
+  grep -rnF 'bd dep add' skills example-workflow hooks/session-start | grep -v '^skills/brainstorming/references/after-the-design.md:'
+} | cut -c1-160)
+if [ -z "$old_ways" ]; then ok "every site: no older way to make several tasks"; else bad "every site: an older way is left:"; printf '%s\n' "$old_ways"; fi
+lost=""
+for f in skills/{using-superpowers,executing-plans,subagent-driven-development,writing-plans,finishing-a-development-branch,research-driven-development,document-release,memory-curator,diagnosing-superpowers}/SKILL.md \
+  skills/subagent-driven-development/references/breaker-trip.md hooks/session-start; do
+  grep -qiE 'bd create --graph|ledger setup|ledger-setup\.md' "$f" || lost="$lost $f"
+done
+if [ -z "$lost" ]; then ok "every site: names the one command"; else bad "every site: does not name the one command:$lost"; fi
+
+for t in bd python3 git; do command -v "$t" >/dev/null 2>&1 || { echo "SKIP: $t not installed, so only the sites were checked"; exit "$fail"; }; done
 TMP=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$TMP"' EXIT
 for v in $(env | sed -nE 's/^((BEADS|BD)_[A-Za-z0-9_]*)=.*/\1/p'); do unset "$v"; done
 export BD_NO_REMOTE_ADOPT=1
