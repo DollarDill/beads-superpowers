@@ -3,7 +3,7 @@
 You do not need to be an expert, and a person helps you if you get stuck. There are three ways in:
 
 - **A small fix,** such as a typo, a broken link or a clear bug: send it. You do not need to ask first.
-- **Work that is ready to take:** pick one from the Ready column of [the board](https://github.com/DollarDill/beads-superpowers/projects), and write "I'll take this" on its issue.
+- **Work that is ready to take:** pick one from the Ready column of [the board](https://github.com/DollarDill/beads-superpowers/projects), and write "I'll take this" on its issue. Is the column empty? [Say hello](https://github.com/DollarDill/beads-superpowers/discussions), and we find you something.
 - **Something new,** such as a skill, or a skill that behaves differently: [share the idea](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas) first. You get a yes or a no before you build it.
 
 ## Send a change

@@ -33,6 +33,8 @@ People let this plugin work in their code, so near enough is not good enough. Th
 | When it is done, as checks that can fail | Yes | Yes | Yes | A test that fails today |
 | Where to start | No | Yes | Yes | No |
 
+Work that was finished before 2 January 2027 has its picture, and no design page.
+
 This bar is for the work that we plan. Your report can be rough: we bring it up to the bar with you.
 
 Design pages are in [`design/`](https://github.com/DollarDill/beads-superpowers/tree/main/design), beside the code. So a change to the plan gets a review, as a change to the code does.

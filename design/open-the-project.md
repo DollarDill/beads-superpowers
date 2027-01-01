@@ -15,11 +15,12 @@ You use the plugin for real work, with a coding agent open. Something breaks or 
 | Forks that hold their owner's own changes | 3 of 8 |
 | Changes that came back to us from a person outside | [1](https://github.com/DollarDill/beads-superpowers/pull/34) |
 | Days until that person heard from us | 8 |
+| Messages from people outside that still have no answer | 1, from August 2026 |
 | Faults that a user reported on GitHub | 0 |
 
 One user found in August that three skills could fail to load, and fixed their own copy. Everyone else got a fix in [December](https://github.com/DollarDill/beads-superpowers/releases/tag/v0.17.0).
 
-We do not know why people stay silent, as we have not asked them. We do know that eight days is too slow.
+We do not know why people stay silent, as we have not asked them. We do know that eight days is too slow, and that no answer is worse.
 
 ## What changes
 

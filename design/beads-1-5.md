@@ -2,7 +2,7 @@
 
 You move to Beads 1.5 with a way back, and the plugin uses the parts of it that help you.
 
-![Today: you install bd and get 1.5, it refuses your older task database, and our steps describe the change to 1.4. After: you install bd and get 1.5, the plugin tells you to back up first, and you change the database and can still go back](pictures/beads-1-5.svg)
+![Today: you install bd and get 1.5, it refuses your older task database, and our message names the change to 1.4. After: you install bd and get 1.5, the plugin says what 1.5 asks and to back up first, and you change the database and can still go back](pictures/beads-1-5.svg)
 
 ## Who needs this
 
@@ -16,7 +16,9 @@ You move to Beads 1.5 with a way back, and the plugin uses the parts of it that 
 - It refuses a database that bd 1.4 or older made, until you agree to change it.
 - The change is one-way. Only a backup takes you back, and bd 1.4 cannot read a changed database.
 
-[Our upgrade guide](../docs/guides/upgrade.md) was written for the change to 1.4. We have not yet tested the whole plugin on 1.5. That is our gap, and it comes first.
+[Our upgrade guide](../docs/guides/upgrade.md) was written for the change to 1.4, and its way back named a bd that is too old for a 1.4 database. We fixed that on 2 January 2027. We then took a small project from 1.4.2 to 1.5.1 and back on a Mac, and its task and its lesson were still there.
+
+We have not tested a shared database, another system, or the whole plugin on 1.5. That is our gap, and it comes first.
 
 ## The order of work
 

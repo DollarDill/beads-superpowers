@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Codex: the install page now has the commands that Codex knows. They are `codex plugin add` and `codex plugin marketplace upgrade`.
+- The upgrade guide fits bd 1.5 too. Its way back named a bd that cannot open a database from 1.4. The backup now notes the version to go back to.
 - The settings page no longer shows an old version to stay on. It had known security holes.
 
 ### Changed
