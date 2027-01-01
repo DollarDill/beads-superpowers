@@ -7,6 +7,9 @@
 # vocab file still resolves to the real repo copy.
 set -euo pipefail
 VOCAB="$(dirname "$0")/kb-label-vocab.txt"
+# A contributor needs neither bd nor our task database. With a database, a query that fails is still an error.
+command -v bd >/dev/null 2>&1 || { echo "SKIP: bd not installed (local-only)"; exit 0; }
+[ -d .beads ] || [ -d "$(git rev-parse --git-common-dir 2>/dev/null)/../.beads" ] || { echo "SKIP: no task database here (local-only)"; exit 0; }
 fail=0
 # Query up front so we can distinguish a genuine 'bd' failure (corrupt/locked/
 # unavailable DB) from a genuinely empty store — swallowing stderr into an

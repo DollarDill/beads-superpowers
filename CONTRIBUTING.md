@@ -1,73 +1,76 @@
 # Contribute to beads-superpowers
 
-Fork the repository, work from the `dev` branch, and open your pull request against `dev`.
+You do not need to be an expert, and a person helps you if you get stuck. There are three ways in:
+
+- **A small fix,** such as a typo, a broken link or a clear bug: send it. You do not need to ask first.
+- **Work that is ready to take:** pick one from the Ready column of [the board](https://github.com/DollarDill/beads-superpowers/projects), and write "I'll take this" on its issue. Is the column empty? [Say hello](https://github.com/DollarDill/beads-superpowers/discussions), and we find you something.
+- **Something new,** such as a skill, or a skill that behaves differently: [share the idea](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas) first. We shape it with you before you build it, so that your time counts.
+
+## Send a change
+
+1. Fork the repository on GitHub. Untick "Copy the `main` branch only", as you need `dev`. Then get your copy:
+
+   ```bash
+   git clone --branch dev https://github.com/<your-user>/beads-superpowers.git
+   cd beads-superpowers
+   git switch -c fix/<what-you-fix>
+   ```
+
+2. Make one change. Your coding agent reads the rules in [AGENTS.md](AGENTS.md) by itself.
+3. Try it in a real session:
+
+   ```bash
+   claude --plugin-dir .
+   ```
+
+4. Say what a user will notice, in one or two plain sentences, in `CHANGELOG.md` under `[Unreleased]`.
+5. Send it to your fork:
+
+   ```bash
+   git add <the files that you changed>
+   git commit -m "<what changes for a user>"
+   git push -u origin HEAD
+   ```
+
+6. Open a pull request against `dev`. The template asks for the rest.
+
+## What happens next
+
+1. GitHub runs the free checks. On your first change, we start them by hand.
+2. A person reviews it, usually within a day. They merge it, ask for something, or say why not.
+3. It reaches users with the next release, which names you.
+
+## What we look for
+
+| Your change | What it needs |
+|---|---|
+| Any | One thing at a time, and a person who has read all of it. Say if a coding agent wrote it |
+| A skill | The rules in [Change a skill](AGENTS.md#change-a-skill) |
+| How a skill behaves | Test cases in `evals/<skill>/`. Running them costs money, so we do that, not you |
+| The start hook | [The security rules](AGENTS.md#rules-that-always-hold). It never runs a file from the user's project. GitHub does not run its tests, so run `scripts/run-hook-tests.sh` if you can |
+| A new file outside `skills/` that the plugin needs | A line in the list in `scripts/build-dist.sh`. Without it, no Claude Code user gets the file |
+| The version number | Leave it. We set it at the release |
+
+## Run the checks yourself
+
+You can leave this to GitHub. To see a fault sooner, you need bash 4 or newer, Python 3 and jq. The bash that comes with macOS is too old:
+
+```bash
+bash scripts/run-guards.sh
+bash scripts/run-contracts.sh
+```
+
+A check says SKIP when a tool is missing, and that is fine. [AGENTS.md](AGENTS.md#run-the-checks) lists the slower ones.
 
 ## Which branch is which
 
-| Branch | What it holds | Do you use it? |
-|---|---|---|
-| `dev` | Work for the next release | **Yes.** Start here, and send your pull request here |
-| `main` | Releases only. It moves when a release ships | No. A pull request against `main` must change to `dev` |
-| `dist` | The files that Claude Code installs. A script writes them from `main` | No. The next release overwrites any edit |
-
-Your change goes to `dev`, then to `main` with the next release, and then to users through `dist`.
-
-## Set up
-
-```bash
-git clone git@github.com:<your-user>/beads-superpowers.git
-cd beads-superpowers
-git switch dev
-git switch -c fix/<what-you-fix>
-```
-
-You do not need `bd` or our task database. To try your change, start a session with `claude --plugin-dir .`.
-
-## Make your change
-
-Keep each pull request to one change. [AGENTS.md](AGENTS.md) has the rules for the code, and your coding agent reads it by itself.
-
-| You change | Do this |
+| Branch | What it holds |
 |---|---|
-| A skill | Follow [Change a skill](AGENTS.md#change-a-skill). Keep the Iron Laws, the Red Flags and the tables of excuses |
-| How a skill behaves | Add or update its test cases in `evals/<skill>/`, never inside `skills/` |
-| The start hook | Read [the security rule](AGENTS.md#rules-that-always-hold) first. The hook must never run a file from the user's project |
-| A file that the plugin needs, outside `skills/` | Add it to the list in `scripts/build-dist.sh`. Without that, no Claude Code user gets it |
-| A version number | Do not. The maintainer sets it at the release |
-| The pages in `docs/` | You can leave them. If your change makes a page wrong, say so in the pull request |
+| `dev` | Work for the next release. Start here |
+| `main` | Releases only |
+| `dist` | The files that Claude Code installs. A script writes them |
 
-Then add one or two plain sentences to `CHANGELOG.md`, under `[Unreleased]`. Say what a user will notice.
-
-## Run the checks
-
-There is no CI, so run these yourself. You need bash, Python 3, jq and [just](https://github.com/casey/just).
-
-```bash
-just check                              # always
-npx markdownlint-cli2 "**/*.md"         # if you changed Markdown
-just selftest                           # if you changed a check
-just agents                             # if you changed how an agent loads the plugin. Needs Docker
-just shells                             # if you changed hooks/run-hook.cmd or run-hook-unix.sh. Needs Docker or Podman
-```
-
-A check says SKIP when a tool is missing. That is fine: say so in the pull request.
-
-Evals start real agents and cost money, so you do not have to run them. If you did, [paste the result](AGENTS.md#run-the-evals). The maintainer runs them before a release.
-
-## Open the pull request
-
-The template asks for what a reviewer needs:
-
-- What changes for a user, and why.
-- Which agent wrote it, or that you wrote it by hand.
-- That a person read the whole diff.
-- What the checks said.
-
-The maintainer reviews it, and merges it into `dev`. It reaches users with the next release.
-
-## Ask or report
-
-- Questions: [Discussions](https://github.com/DollarDill/beads-superpowers/discussions), or <dillon@algocents.com>.
-- Security problems: follow [SECURITY.md](SECURITY.md). Never open a public issue for one.
-
-Your contribution is licensed under [MIT](LICENSE).
+- Stuck? [Get help](SUPPORT.md).
+- How an idea becomes a release, and what the board means: [How we work](docs/how-we-work.md).
+- Who decides, and how your role can grow: [GOVERNANCE.md](GOVERNANCE.md).
+- Your contribution is licensed under [MIT](LICENSE).

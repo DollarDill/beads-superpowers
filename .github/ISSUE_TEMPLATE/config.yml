@@ -1,14 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions & Help
-    url: https://github.com/DollarDill/beads-superpowers/discussions
-    about: For usage questions, ideas, and general discussion, use Discussions instead of opening an issue.
-  - name: Read the documentation first
-    url: https://github.com/DollarDill/beads-superpowers#readme
-    about: The README links a guide for each task, and a page of problems and fixes.
-  - name: Upstream Superpowers
-    url: https://github.com/obra/superpowers
-    about: For issues with the upstream skill content itself.
-  - name: Upstream Beads
-    url: https://github.com/gastownhall/beads
-    about: For issues with the bd CLI or Dolt-backed storage.
+  - name: I have an idea
+    url: https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas
+    about: Tell us, and see who else wants it. Support for another coding agent goes here too. An idea that gets a yes becomes an issue.
+  - name: I have a question
+    url: https://github.com/DollarDill/beads-superpowers/discussions/new?category=q-a
+    about: Ask anything, also the question that you think is dumb. A person answers.

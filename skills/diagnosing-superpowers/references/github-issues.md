@@ -138,13 +138,14 @@ still marks the issue as skill-filed. `gh` cannot attach the bundle archive
 give your partner the bundle path to attach through the browser after the
 issue exists.
 
-Without `gh`, hand over a prefilled link on the `bug_report.md` template,
-which applies the `bug` label for any reporter. Build it only from the
-scrubbed files, after re-reading them, confirming they match the approved
-text exactly, and re-running the backstop scan (SKILL.md step 5):
+Without `gh`, hand over a prefilled link on the `bug_report.yml` form,
+whose first question takes the body. Your partner answers the other two.
+Build it only from the scrubbed files, after re-reading them, confirming
+they match the approved text exactly, and re-running the backstop scan
+(SKILL.md step 5):
 
 ```
-https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md&title=<url-encoded title>&body=<url-encoded body>
+https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.yml&title=<url-encoded title>&what=<url-encoded body>
 ```
 
 GitHub rejects URLs over about 8,000 characters; past that, send the link
