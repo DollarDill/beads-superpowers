@@ -22,7 +22,7 @@ BREAKS = {
         (PLANS, "REQUIRED SUB-SKILL: Use beads-superpowers:subagent-driven-development or beads-superpowers:executing-plans (the method is chosen at the Execution Handoff) to implement this plan task-by-task. ",
          "Implement this plan task-by-task. "),
         (PLANS, " and proceed to choose execution method"),
-        (PLANS, "; when it completes, proceed to **Execution Handoff**"),
+        (PLANS, "; when it completes, ask the **Execution Handoff** question now: who builds is your partner's choice"),
         (PLANS, "proceed to **Execution Handoff** directly.", "the plan is ready."),
         (PLANS, "**Invokes:**\n- **subagent-driven-development**: execution handoff (user choice).\n- **executing-plans**: execution handoff (user choice).\n\n"),
         ("skills/executing-plans/SKILL.md", " (your human partner chose inline execution at the writing-plans handoff, or no subagent tool is available)"),
