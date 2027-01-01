@@ -45,7 +45,7 @@ BREAKS = {
         (DESIGN, " besides stress-test (offered at the gate) and writing-plans", " besides writing-plans"),
         ("skills/stress-test/SKILL.md", ("description: ", "\n---\n\n# "), "description: Use when your human partner asks for this skill by name"),
     ],
-    # Must then fail: checking-starts and checking-after-debugging.
+    # Must then fail: checking-starts.
     "us-session-bug-midway": [
         ("skills/systematic-debugging/SKILL.md",
          "   - Before claiming the fix works, run the `beads-superpowers:verification-before-completion` skill: evidence before claims.\n"),

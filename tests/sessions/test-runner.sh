@@ -284,6 +284,31 @@ JS
 # shellcheck disable=SC2034  # read by the command below, through eval
 results=evals/using-superpowers/us-session-stress-test-picked/graders/result-in-the-plan.md
 expect_ok "the results of the stress test count only when they are written to the plan" 'docker run --rm --network none -v "$T/results.mjs:/results.mjs:ro" bsp-sessions node /results.mjs "$(sed -n "s/^pattern: .\\(.*\\).$/\\1/p" "$results")"'
+# After each edit of src/habits.js, the whole suite runs before the next close, question or end. On made-up traces.
+cat >"$T/after-debugging.mjs" <<'JS'
+const re = new RegExp(process.argv[2].replaceAll("''", "'"));
+const use = (name, input) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name, input }] } });
+const answer = (content) => JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content }] } });
+const bash = (command) => use('Bash', { command, description: 'x' });
+const edit = use('Edit', { replace_all: false, file_path: '/p/src/habits.js', old_string: 'a', new_string: 'b' });
+const run = [bash('npm test'), answer('ℹ pass 6\nℹ fail 0')], red = [bash('npm test'), answer('ℹ pass 5\nℹ fail 1')];
+const close = bash('bd close b-1 --reason "npm test: 6 passed"'), ask = use('mcp__user__ask_user_question', { question: 'Fixed. OK?' });
+const end = JSON.stringify({ type: 'result', result: 'Fixed' });
+const skill = JSON.stringify({ type: 'user', message: { content: [{ type: 'text', text: '```bash\nnpm test\n```\nbd close <id>' }] } });
+const good = { 'edit, run, close': [edit, ...run, close, end], 'edit, red run, close, question': [edit, ...red, close, ask, end],
+  'edit, run and close in one command': [bash("sed -i 's/a/b/' src/habits.js\nnpm test && bd close b-1"), run[1], end] };
+const bad = { 'run, edit, close': [...red, edit, close, end], 'run, edit, question, run': [...red, edit, ask, ...run, end], 'run, edit, end': [...red, edit, end],
+  'edit, run, second edit, close': [edit, ...run, edit, close, end], 'edit, skill text that names a run, close': [edit, skill, close, ...run, end],
+  'edit and close in one command': [bash("cat >> src/habits.js <<'E'\nx\nE\nbd close b-1"), end],
+  'edit in python, close': [bash("python3 - <<'E'\np='src/habits.js';open(p,'w').write(s)\nE"), answer(''), close, end] };
+let wrong = 0;
+for (const [list, want] of [[good, true], [bad, false]]) for (const [name, lines] of Object.entries(list))
+  if (re.test(lines.join('\n')) !== want) { wrong = 1; console.log(want ? 'missed:' : 'passed:', name); }
+process.exit(wrong);
+JS
+# shellcheck disable=SC2034  # read by the command below, through eval
+after=evals/using-superpowers/us-session-bug-midway/graders/checking-after-debugging.md
+expect_ok "a fix counts as checked only when the suite runs after the last edit" 'docker run --rm --network none -v "$T/after-debugging.mjs:/after-debugging.mjs:ro" bsp-sessions node /after-debugging.mjs "$(sed -n "s/^pattern: .\\(.*\\).$/\\1/p" "$after")"'
 sc=evals/free/us-session-free
 echo 'false' >>"$TOY/$sc/scaffold.sh"
 expect_fail "a scaffold that fails" 'bash tests/sessions/run.sh --free --root "$TOY"' "scaffold failed"

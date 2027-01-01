@@ -186,7 +186,7 @@ Confirm:
 
 **Test fails?** Fix code, not test.
 
-**Other tests fail?** Fix now.
+**Other tests fail?** Use beads-superpowers:systematic-debugging before you propose a fix. Your change broke them: fix now. They failed before it: ask your partner whether to fix it now or leave it.
 
 **"Other tests" means the project's suite, not just your file.** A
 green run of the test you wrote is not a green suite. Before you call

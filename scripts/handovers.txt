@@ -101,7 +101,7 @@ systematic-debugging verification-before-completion session:us-session-bug-midwa
 test-driven-development brainstorming later:extra-request
 test-driven-development executing-plans mention:listed as a caller of this skill
 test-driven-development subagent-driven-development mention:listed as a caller of this skill
-test-driven-development systematic-debugging mention:says that debugging comes back here for its failing test
+test-driven-development systematic-debugging session:us-session-bug-midway
 test-driven-development writing-plans later:extra-request
 
 using-git-worktrees executing-plans mention:listed as a caller of this skill
