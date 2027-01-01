@@ -6,6 +6,7 @@ updates:
   # npm ecosystem — pre-registered for future-proofing (currently zero deps)
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
