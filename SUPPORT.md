@@ -1,6 +1,6 @@
 # Get help
 
-A person reads everything, and usually replies within a day.
+A person reads everything, and usually replies within a day. [A security report](SECURITY.md) has its own times.
 
 | You want to | Go here |
 |---|---|

@@ -8,7 +8,7 @@ You do not need to be an expert, and a person helps you if you get stuck. There 
 
 ## Send a change
 
-1. Fork the repository on GitHub, then get your copy. Start from `dev`:
+1. Fork the repository on GitHub. Untick "Copy the `main` branch only", as you need `dev`. Then get your copy:
 
    ```bash
    git clone --branch dev https://github.com/<your-user>/beads-superpowers.git
@@ -24,7 +24,15 @@ You do not need to be an expert, and a person helps you if you get stuck. There 
    ```
 
 4. Say what a user will notice, in one or two plain sentences, in `CHANGELOG.md` under `[Unreleased]`.
-5. Open a pull request against `dev`. The template asks for the rest.
+5. Send it to your fork:
+
+   ```bash
+   git add <the files that you changed>
+   git commit -m "<what changes for a user>"
+   git push -u origin HEAD
+   ```
+
+6. Open a pull request against `dev`. The template asks for the rest.
 
 ## What happens next
 
@@ -39,13 +47,13 @@ You do not need to be an expert, and a person helps you if you get stuck. There 
 | Any | One thing at a time, and a person who has read all of it. Say if a coding agent wrote it |
 | A skill | The rules in [Change a skill](AGENTS.md#change-a-skill) |
 | How a skill behaves | Test cases in `evals/<skill>/`. Running them costs money, so we do that, not you |
-| The start hook | [The security rules](AGENTS.md#rules-that-always-hold). It never runs a file from the user's project |
+| The start hook | [The security rules](AGENTS.md#rules-that-always-hold). It never runs a file from the user's project. GitHub does not run its tests, so run `scripts/run-hook-tests.sh` if you can |
 | A new file outside `skills/` that the plugin needs | A line in the list in `scripts/build-dist.sh`. Without it, no Claude Code user gets the file |
 | The version number | Leave it. We set it at the release |
 
 ## Run the checks yourself
 
-You can leave this to GitHub. To see a fault sooner, you need bash, Python 3 and jq:
+You can leave this to GitHub. To see a fault sooner, you need bash 4 or newer, Python 3 and jq. The bash that comes with macOS is too old:
 
 ```bash
 bash scripts/run-guards.sh

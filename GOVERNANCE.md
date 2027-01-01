@@ -22,7 +22,7 @@ You need no role to help. Roles let people who already help do more.
 | Role | You can | You get here by |
 |---|---|---|
 | Contributor | Report, answer, suggest and send changes | Doing it once |
-| Helper | Sort issues and discussions, and move cards on the Project | Helping other people a few times |
+| Helper | Answer questions, suggest how to sort issues, and move cards on the Project | Helping other people a few times |
 | Reviewer | Review changes, and merge them into `dev` | Several good changes, and careful reviews |
 | Co-maintainer | Plan releases and decide with Dillon | Months of steady, trusted review |
 
