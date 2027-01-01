@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Write it so that a stranger can take it and finish it. It then goes on the public Project.
+        Write it so that a stranger can take it and finish it. It then goes on the board, with a priority, a size and a milestone. Is it a feature, or an epic? Change the type after you send it.
         Leave out passwords and keys, and anything about a security problem that is not fixed.
   - type: textarea
     id: outcome

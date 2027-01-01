@@ -3,7 +3,7 @@
 You do not need to be an expert, and a person helps you if you get stuck. There are three ways in:
 
 - **A small fix,** such as a typo, a broken link or a clear bug: send it. You do not need to ask first.
-- **Work that is ready to take:** pick a card from [the public Project](https://github.com/DollarDill/beads-superpowers/projects), and write "I'll take this" on its issue.
+- **Work that is ready to take:** pick one from the Ready column of [the board](https://github.com/DollarDill/beads-superpowers/projects), and write "I'll take this" on its issue.
 - **Something new,** such as a skill, or a skill that behaves differently: [share the idea](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas) first. You get a yes or a no before you build it.
 
 ## Send a change
@@ -71,5 +71,6 @@ A check says SKIP when a tool is missing, and that is fine. [AGENTS.md](AGENTS.m
 | `dist` | The files that Claude Code installs. A script writes them |
 
 - Stuck? [Get help](SUPPORT.md).
+- How an idea becomes a release, and what the board means: [How we work](docs/how-we-work.md).
 - Who decides, and how your role can grow: [GOVERNANCE.md](GOVERNANCE.md).
 - Your contribution is licensed under [MIT](LICENSE).

@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- **It is easier to join in.** [SUPPORT.md](SUPPORT.md) says where to get help, and [GOVERNANCE.md](GOVERNANCE.md) says who decides and how your role can grow.
+- **It is easier to join in.** [SUPPORT.md](SUPPORT.md) says where to get help, and [GOVERNANCE.md](GOVERNANCE.md) says who decides and how your role can grow. [How we work](docs/how-we-work.md) shows how an idea becomes a release, and what each word on our board means.
 - Two short forms: one to say that something broke, and one to show what you changed in your own copy.
 - GitHub checks each pull request by itself, so you no longer have to run every check.
 
