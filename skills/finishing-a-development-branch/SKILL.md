@@ -203,7 +203,7 @@ Keep the worktree: PR feedback gets fixed there, so it stays until the work land
 
 #### Option 3: Keep As-Is
 
-Report: "Keeping branch <name>. Worktree preserved at <path>. Nothing was pushed now." Only if the branch is not on a remote, add that the work is only on this computer.
+Report: "Keeping branch <name>. Worktree preserved at <path>. Nothing was pushed now." If its last commit is on no remote, add that the work is only on this computer.
 
 **Don't cleanup worktree.**
 
@@ -299,7 +299,7 @@ When the plan changed more than one repository, Steps 1 to 6 cover each of them.
 
 **After executing the chosen option (Steps 1-6), complete the session close ritual. The ritual is MANDATORY. A push is not.**
 
-**Push only what your partner's answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer. A session close with no menu: ask once whether to push. No answer means no push. A discard pushes nothing. The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.
+**Push only what your partner's answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer, if that is so. A session close with no menu: ask once whether to push. No answer means no push. A discard pushes nothing. The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.
 
 ```bash
 # 1. Close completed task beads with reasons

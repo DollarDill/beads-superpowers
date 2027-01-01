@@ -46,7 +46,7 @@ grep -qF -- 'Neither is your own pick: "my call: merge" is never consent' "$F" |
 # shellcheck disable=SC2016  # pins are literal shell text, not expansions
 {
 pin '"description": "Merge back to <base-branch>, run tests on result, delete feature branch, push <base-branch>"'
-pin '**Push only what your partner'"'"'s answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer. A session close with no menu: ask once whether to push. No answer means no push.'
+pin '**Push only what your partner'"'"'s answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer, if that is so. A session close with no menu: ask once whether to push. No answer means no push.'
 pin 'The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.'
 pin '**If a push that your partner approved fails:** resolve it and retry until it succeeds.'
 pin '| 1. Merge locally | yes | yes (base branch) | - | yes |'
@@ -60,7 +60,8 @@ pin '# 5. Only if the answer covers a push that Step 5 has not made: push that b
 pin 'git status    # after a push from a branch, MUST show "up to date with origin"'
 # With no task remote, "retry until it succeeds" could end in --yes, which puts the tasks in the code repository.
 pin '# No remote in "bd dolt remote list"? Skip this and say so. NEVER add one or pass --yes without your partner'"'"'s word.'
-pin 'Nothing was pushed now.'
+pin 'Nothing was pushed now." If its last commit is on no remote, add that the work is only on this computer.'
+pin 'If the PR is already open, edit its body after the push.'
 pin 'If the docs audit wrote a `## Documentation` section, add it to the body'
 for old in 'Work is NOT complete until `git push` succeeds' 'YOU must push' 'NEVER stop before pushing' 'until both syncs succeed'; do
   if grep -qF -- "$old" "$F"; then echo "FAIL: still orders a push without an answer: $old"; fail=1; fi

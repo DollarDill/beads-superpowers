@@ -32,6 +32,16 @@ pin 'before recommending a bd upgrade'
 # Path E sends the tasks to a remote: the question comes before its first command
 PATHE="$(awk '/^## Path E:/{on=1; next} /^## /{on=0} on && NF' "$F")"
 [ "$(head -n1 <<<"$PATHE")" = 'Ask first: which remote, and whether to push. No answer means neither.' ] || { echo "FAIL: Path E does not start with the question"; fail=1; }
+# Path A and the private remote point to that question, before their first command that makes or uses a remote
+asks_first() { # section heading, the question, the first such command
+  awk -v h="$1" -v q="$2" -v c="$3" 'index($0, h)==1{on=1; next} /^## /{on=0} on && index($0, q)==1{asked=1} on && index($0, c)==1{found=1; if (!asked) bad=1} END{exit !(asked && found && !bad)}' "$F" \
+    || { echo "FAIL: no question before '$3' in: $1"; fail=1; }
+}
+asks_first '## Path A:' 'Before steps 3 and 4, ask the question of Path E.' 'bd dolt remote add'
+asks_first '## Multi-Repo' 'Ask the question of Path E first, and whether to create the repository. No answer means no repository.' 'gh repo create'
+# "No answer means neither" leaves a project with no remote: only a swap must not stop there
+pin 'When swapping remotes, never leave'
+absent 'Never leave zero-remote as a resting state'
 # I2 — the rotating pre-upgrade backup chain stays inline in SKILL.md
 pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl'
 # final-fix1 I1/I2 (k115b) — Gas City gate covers the migrate handover too; `command gc version` bypasses aliases

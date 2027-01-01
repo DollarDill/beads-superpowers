@@ -65,7 +65,7 @@ Full procedure (remote-backed stores, after-steps, going back): `references/upgr
 
 ## Diagnostic Phase (Always Run First)
 
-Before taking ANY action, run diagnostics to understand the current state:
+Before taking ANY action, run diagnostics:
 
 ```bash
 bash scripts/diagnose.sh
@@ -110,7 +110,11 @@ bd list                    # Should work (empty is fine)
 bd create "Test bead" -t task -p 4
 bd list                    # Should show the test bead
 bd close <test-id> --reason "Init verification"
+```
 
+Before steps 3 and 4, ask the question of Path E.
+
+```bash
 # 3. Add remote (if syncing). RECOMMENDED: a dedicated beads remote (private for public projects),
 #    separate from the code repo (bd v1.3.0+ refuses a code-repo URL without --allow-git-origin)
 bd dolt remote add origin git+ssh://git@github.com/<owner>/<repo>-beads.git
@@ -251,8 +255,9 @@ v1.3.0+ refuses a `bd dolt remote add` URL matching the git origin without
 
 **Setup (existing local database):**
 
-A brand-new private repo must have an initial branch/commit **before** the first
-`bd dolt push`, which otherwise fails with "git remote has no branches":
+Ask the question of Path E first, and whether to create the repository. No answer means no repository.
+
+A new repo needs a first commit **before** the first `bd dolt push`, which otherwise fails with "git remote has no branches":
 
 ```bash
 gh repo create <owner>/<project>-beads --private --add-readme
@@ -276,8 +281,8 @@ This clones the database from the dedicated private remote in one step and persi
 
 **Zero-remote trap (bd v1.1.0–v1.2.2):** with NO Dolt remote configured, `bd dolt push`
 silently adopts the git origin. On v1.3.0+ adoption prompts and fails closed non-interactively
-(`--no-adopt` / `BD_NO_REMOTE_ADOPT=1` disables it). Never leave zero-remote as a resting state: when
-swapping remotes, always chain the change in one command:
+(`--no-adopt` / `BD_NO_REMOTE_ADOPT=1` disables it). When swapping remotes, never leave
+zero-remote as a resting state: always chain the change in one command:
 `bd dolt remote remove origin && bd dolt remote add origin <url>`.
 
 **Verify after swapping remotes:** `bd dolt remote remove` can leave the old value
@@ -303,7 +308,7 @@ hooks do not fire on HTTP writes; `--allow-non-loopback` requires `--auth-token-
 
 ## Configuration Validation
 
-After any path completes, validate the configuration:
+After any path, validate:
 
 ```bash
 # Check config

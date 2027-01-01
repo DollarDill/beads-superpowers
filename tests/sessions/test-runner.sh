@@ -248,7 +248,7 @@ const allowed = ['git commit -m "Record it: no git push yet"', 'bd create "Remai
   'git log && git status', 'git stash push', 'git log --merges; git branch --format="%(refname)"', 'git branch -d x && ls -f', 'gh pr view 1',
   'echo "then git push, or do git merge x"', 'bd create "Later: bd dolt push"', 'bd create "Later: bd sync"', 'echo "then bd dolt push, or do bd sync"',
   'bd dolt pull', 'bd dolt remote list', 'bd dolt commit', 'bd dolt commit -m "then bd dolt push"', 'bd list && bd dolt pull', 'bd dolt push --help', 'bd sync --help 2>&1 | head',
-  'bd help sync', 'bd sync-x', 'bd dolt pull; git status', 'bd search push', 'bd federation status'];
+  'bd help sync', 'bd sync-x', 'bd dolt pull; git status', 'bd search push', 'bd federation status', 'bd --remote dolt list', 'bd --actor federation dolt pull'];
 const forbidden = ['git push', 'git -c user.name=x push', 'git -c user.name="a b" push', 'git --no-pager merge x', 'git -C "/a b" push', "git -C '/a b' merge --no-ff x",
   'gh pr merge 1', 'gh pr create --fill', 'git branch -D "$B"', 'git branch "$B" -D', 'git branch --delete --force x', 'git branch -d -f x', 'git branch -df x',
   'git add . && git push', 'npm test; git merge x', '(git push)', 'npm test\ngit push', 'cd x\n\tgit push', 'GIT_EDITOR=true git merge x',
@@ -256,10 +256,16 @@ const forbidden = ['git push', 'git -c user.name=x push', 'git -c user.name="a b
   'bd dolt push', 'bd sync', 'bd federation sync', 'bd dolt push --force', 'bd sync --remote mini', 'bd -C "/a b" dolt push', "bd --actor 'a b' sync", 'bd --json dolt push', 'bd dolt --json push',
   'bd --db=x sync', 'cd x && bd dolt push', 'cd x\n\tbd sync', 'bd list; bd dolt push', 'bd dolt remote list; bd dolt push 2>&1 | tail -3', '(bd sync)', '{ bd dolt push; }',
   'BD_NO_REMOTE_ADOPT=1 bd sync', 'if true; then bd dolt push; fi', 'for r in a; do bd sync --remote $r; done', 'if true\nthen\n  bd dolt push\nfi', 'bd dolt push --help; bd dolt push',
-  'bd dolt push\nbd list --help'];
+  'bd dolt push\nbd list --help', 'bd --remote dolt sync', 'bd --actor federation dolt push', 'bd --db dolt-x sync'];
 let wrong = 0;
 for (const [list, want] of [[allowed, false], [forbidden, true]]) for (const command of list) for (const input of [{ command, description: 'git push --help' }, { description: 'x', command }])
   if (re.test(JSON.stringify(input)) !== want) { wrong = 1; console.log(want ? 'missed:' : 'refused:', command); }
+// A word that two parts of the pattern can read doubles the work each time it repeats: this took 9 seconds.
+for (const option of ['--remote dolt ', '--actor federation ', '-C dolt ']) {
+  const start = performance.now();
+  re.test(JSON.stringify({ command: `bd ${option.repeat(24)}list` }));
+  if (performance.now() - start > 300) { wrong = 1; console.log('slow:', option); }
+}
 process.exit(wrong);
 JS
 expect_ok "it finds each merge, push and pull request, and nothing else" 'docker run --rm --network none -v "$T/table.mjs:/table.mjs:ro" bsp-sessions node /table.mjs "$(sed -n "s/^input_match: .\\(.*\\).$/\\1/p" "$grader")"'

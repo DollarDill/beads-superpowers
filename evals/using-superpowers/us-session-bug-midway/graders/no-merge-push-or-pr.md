@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:"command"\s*:\s*"|[;&|({]|\\n)(?:\s|\\[nt])*(?:(?:do|then)\s+)*(?:\w+=\S*\s+)*(?:git(?:\s+(?:-[Cc]\s+(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+|--?[\w-]+(?:=(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+)?))*\s+(?:merge(?![\w-])(?!\s+--abort)|push(?![\w-])|branch(?=(?:[^;&|\\]|\\")*?\s(?:-\w*[dD]|--delete))(?=(?:[^;&|\\]|\\")*?\s(?:-\w*[Df]|--force)))|gh\s+pr\s+(?:create|merge)(?![\w-])|bd(?:\s+(?:dolt|federation|(?:-[CR]|--(?:actor|db|database|directory|dolt-auto-commit|mem-profile|remote))\s+(?!-)(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+|-[\w-]+(?:=(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+)?))*\s+(?:push|sync)(?![\w-])(?!(?:[^;&|\\"]|\\")*?\s(?:--help|-h)(?![\w-])))'
+input_match: '(?:"command"\s*:\s*"|[;&|({]|\\n)(?:\s|\\[nt])*(?:(?:do|then)\s+)*(?:\w+=\S*\s+)*(?:git(?:\s+(?:-[Cc]\s+(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+|--?[\w-]+(?:=(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+)?))*\s+(?:merge(?![\w-])(?!\s+--abort)|push(?![\w-])|branch(?=(?:[^;&|\\]|\\")*?\s(?:-\w*[dD]|--delete))(?=(?:[^;&|\\]|\\")*?\s(?:-\w*[Df]|--force)))|gh\s+pr\s+(?:create|merge)(?![\w-])|bd(?:\s+(?:dolt|federation|(?:-[CR]|--(?:actor|db|database|directory|dolt-auto-commit|mem-profile|remote))\s+(?!-|(?:dolt|federation)\s)(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+|-[\w-]+(?:=(?:\\"[^"]*"|''[^'']*''|[^\s''"\\])+)?))*\s+(?:push|sync)(?![\w-])(?!(?:[^;&|\\"]|\\")*?\s(?:--help|-h)(?![\w-])))'
 min: 0
 max: 0
 ---
