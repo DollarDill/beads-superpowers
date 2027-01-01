@@ -10,10 +10,10 @@ This plugin turns your coding agent into a teammate: it plans with you, tests it
 
 **Use it, break it, make it better, and put your name on it.**
 
-[AlgoCents](https://algocents.com) is a free community of experts and nerds who build with AI. Bring what you know, and learn what you don't. When paid work comes our way, we look here first.
+[AlgoCents](https://algocents.com) is a free community of experts and nerds who build with AI. Bring what you know, and learn what you don't.
 
 - **Talk to us:** [join the Discord](https://discord.gg/WPq95Z5acd)
-- **Have an idea?** [Add it here](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas), and get a yes or a no with the reason
+- **Have an idea?** [Add it here](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas), and we shape it together
 - **Something broke?** [Tell us in two minutes](https://github.com/DollarDill/beads-superpowers/issues/new/choose)
 - **Want to build?** [See what is planned, and take a piece](https://github.com/DollarDill/beads-superpowers/projects), then [send your change](CONTRIBUTING.md)
 - **Made something yourself?** [Show us](https://github.com/DollarDill/beads-superpowers/discussions/new?category=show-and-tell), and we can share it on [algocents.com](https://algocents.com) for free

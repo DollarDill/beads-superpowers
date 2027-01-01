@@ -20,7 +20,7 @@ People let this plugin work in their code, so near enough is not good enough. Th
 | Make it simpler | We remove something before we add something |
 | Move fast on what we can undo, and slowly on what we cannot | A wording change ships soon. A change to your task database waits for a backup and your yes |
 | Say our own faults first | A release names what we got wrong, in plain words |
-| Disagree in the open, then back the decision | Every "no" has its reason, and you can answer it |
+| Disagree in the open, then back the decision | We say why, and you can answer it |
 | Help each other get better | A review teaches, and it is never about the person |
 
 ## What an issue must show

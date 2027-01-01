@@ -27,7 +27,7 @@ We do not know why people stay silent, as we have not asked them. We do know tha
 | You want to | You get |
 |---|---|
 | Say that something broke | A form with four questions. [See it](../.github/ISSUE_TEMPLATE/bug_report.yml) |
-| Know if we want your idea | A yes or a no with its reason, before you build |
+| Share an idea | A person who shapes it with you, before you build |
 | Find something to do | A public board, with a Ready column |
 | Send a change | [One short guide](../CONTRIBUTING.md), and checks that GitHub runs for you |
 | Know who decides | [One page](../GOVERNANCE.md), with how your role can grow |
@@ -63,4 +63,4 @@ We look at these on 1 April 2027, and publish what we find:
 
 **Can I use a coding agent?** Yes. Say so, and read all of the change before you send it.
 
-**What if you say no?** You get the reason, and you keep your own copy. The license lets you.
+**What if my idea does not fit?** We talk it through with you, and look for a shape that does. You can also build it in your own copy: the license lets you.

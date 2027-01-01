@@ -6,16 +6,16 @@ description: How an idea becomes a release, how the work is tracked in public, a
 
 # How we work
 
-Anyone can see what we plan, what we work on, and what they can take. Nobody builds for days and then hears "no", as the yes comes before the work.
+Anyone can see what we plan, what we work on, and what they can take. We shape an idea together before anyone builds it, so that nobody's work is wasted.
 
-![Seven steps. A bug, or a change that you made, goes to Triage, where a person says yes or no. An idea gets its yes in Discussions. A yes moves it to Backlog, then Ready, In progress, In review and Done. The next release names everyone who helped](assets/how-we-work.svg)
+![Seven steps. A bug, or a change that you made, goes to Triage, where a person looks at it. An idea is shaped in Discussions. A yes moves it to Backlog, then Ready, In progress, In review and Done. The next release names everyone who helped](assets/how-we-work.svg)
 
 ## From an idea to a release
 
 | What you have | Where it starts |
 |---|---|
 | Something broke | [The short form](https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.yml). We try to repeat it |
-| An idea | [Ideas](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas). A yes makes it an issue, and a no has its reason |
+| An idea | [Ideas](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas). We shape it together, and then it becomes an issue |
 | A small fix | [A pull request](../CONTRIBUTING.md). You do not need to ask first |
 | A question | [Questions and answers](https://github.com/DollarDill/beads-superpowers/discussions/new?category=q-a) |
 | A security problem | [In private](../SECURITY.md) |
