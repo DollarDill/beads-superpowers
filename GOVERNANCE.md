@@ -7,7 +7,7 @@
 | Decision | Who | Where you see it |
 |---|---|---|
 | Which ideas we build | Dillon | The reply on the idea, in [Discussions](https://github.com/DollarDill/beads-superpowers/discussions/categories/ideas). Votes guide it, and do not decide it |
-| What comes next | Dillon | [The board](https://github.com/DollarDill/beads-superpowers/projects), by milestone. [How we work](docs/how-we-work.md) says what each word on it means |
+| What comes next | Dillon | [The board](https://github.com/users/DollarDill/projects/1), by milestone. [How we work](docs/how-we-work.md) says what each word on it means |
 | A change goes into `dev` | A Reviewer, or Dillon | The review on the pull request |
 | A change to the parts that run on your computer at a session start, or that decide what gets installed | Dillon | The review. [The list](.github/CODEOWNERS) |
 | A release | Dillon | [Releases](https://github.com/DollarDill/beads-superpowers/releases) |

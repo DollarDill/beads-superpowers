@@ -1,6 +1,6 @@
 # Design pages
 
-One page for each big piece of work: who needs it, what changes, what we will not do, and how we will know that it worked. Each one belongs to an epic on [the board](https://github.com/DollarDill/beads-superpowers/projects).
+One page for each big piece of work: who needs it, what changes, what we will not do, and how we will know that it worked. Each one belongs to an epic on [the board](https://github.com/users/DollarDill/projects/1).
 
 | Page | Status |
 |---|---|

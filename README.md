@@ -15,8 +15,18 @@ This plugin turns your coding agent into a teammate: it plans with you, tests it
 - **Talk to us:** [join the Discord](https://discord.gg/WPq95Z5acd)
 - **Have an idea?** [Add it here](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas), and we shape it together
 - **Something broke?** [Tell us in two minutes](https://github.com/DollarDill/beads-superpowers/issues/new/choose)
-- **Want to build?** [See what is planned, and take a piece](https://github.com/DollarDill/beads-superpowers/projects), then [send your change](CONTRIBUTING.md)
+- **Want to build?** [Take a piece that is ready](https://github.com/users/DollarDill/projects/1/views/7), then [send your change](CONTRIBUTING.md)
 - **Made something yourself?** [Show us](https://github.com/DollarDill/beads-superpowers/discussions/new?category=show-and-tell), and we can share it on [algocents.com](https://algocents.com) for free
+
+### See what we are building
+
+All of our work is public. Follow it, comment on it, or take a piece.
+
+- **Ready to take:** [work that anyone can pick up now](https://github.com/users/DollarDill/projects/1/views/7)
+- **The board:** [what is planned, in progress and done](https://github.com/users/DollarDill/projects/1/views/8)
+- **The roadmap:** [what comes next](https://github.com/users/DollarDill/projects/1/views/9), and [which release it is for](https://github.com/DollarDill/beads-superpowers/milestones)
+- **The big pieces:** [the epics](https://github.com/DollarDill/beads-superpowers/issues?q=is%3Aissue%20is%3Aopen%20type%3AEpic), each with a page on [why we build it, and how](design/README.md)
+- **Everything open:** [all the issues](https://github.com/DollarDill/beads-superpowers/issues)
 
 [![Latest release](https://img.shields.io/github/v/release/DollarDill/beads-superpowers?color=c8321f)](https://github.com/DollarDill/beads-superpowers/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/DollarDill/beads-superpowers?style=social)](https://github.com/DollarDill/beads-superpowers/stargazers)

@@ -24,7 +24,7 @@ A big piece of work starts with discovery: what people need, what exists, and wh
 
 ## How the work is tracked
 
-All of it is on [the board](https://github.com/DollarDill/beads-superpowers/projects).
+All of it is on [the board](https://github.com/users/DollarDill/projects/1).
 
 | Type | Means |
 |---|---|
