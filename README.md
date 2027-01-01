@@ -6,8 +6,6 @@
 
 ## We want you
 
-This plugin turns your coding agent into a teammate: it plans with you, tests its work and remembers yesterday.
-
 **Use it, break it, make it better, and put your name on it.**
 
 We are building a community of nerds, and that's all there is to it. It is called [AlgoCents](https://algocents.com), and it is free.
@@ -30,14 +28,20 @@ All of our work is public. Follow it, comment on it, or take a piece.
 - **The big pieces:** [the epics](https://github.com/DollarDill/beads-superpowers/issues?q=is%3Aissue%20is%3Aopen%20type%3AEpic), each with a page on [why we build it, and how](design/README.md)
 - **Everything open:** [all the issues](https://github.com/DollarDill/beads-superpowers/issues)
 
+<br clear="both" />
+
+---
+
+# beads-superpowers
+
+**Your coding agent becomes a teammate: it plans with you, tests its work, proves it, and remembers yesterday.**
+
 [![Latest release](https://img.shields.io/github/v/release/DollarDill/beads-superpowers?color=c8321f)](https://github.com/DollarDill/beads-superpowers/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/DollarDill/beads-superpowers?style=social)](https://github.com/DollarDill/beads-superpowers/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14284b.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-algocents.com-14284b.svg)](https://algocents.com/beads-superpowers/)
 
 Works with Claude Code, Codex, OpenCode, and 9 more AI coding agents. **[Install it](#install)**, or see [how we work](docs/how-we-work.md).
-
-<br clear="both" />
 
 ![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads](docs/assets/overview.svg)
 
