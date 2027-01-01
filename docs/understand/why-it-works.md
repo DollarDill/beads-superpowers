@@ -14,13 +14,13 @@ It joins two projects. [Superpowers](https://github.com/obra/superpowers) has th
 
 ## The evidence
 
-| Row | The rule | What supports it |
-|---|---|---|
-| 1 | Agree the design first | [A study of over 1,600 agent runs](https://arxiv.org/abs/2503.13657) groups the failures in three. One is poor design of the work, such as an unclear task |
-| 2 | Show the proof | The same study: another group is work that nobody checked, or that ended too soon |
-| 3 | Keep tasks and lessons | A session keeps nothing by itself. This is a fact of how agents work, not a finding |
-| 4 | Give the plan one owner | The same study: the third group is agents that lose or ignore each other's information. [The team behind Devin](https://cognition.ai/blog/dont-build-multi-agents) reports the same from practice |
-| 5 | Write rules with no way out | Our own tests, and a hint from research, below |
+| The rule | What supports it |
+|---|---|
+| Agree the design first | [A study of over 1,600 agent runs](https://arxiv.org/abs/2503.13657) groups the failures in three. One is poor design of the work, such as an unclear task |
+| Show the proof | The same study: another group is work that nobody checked, or that ended too soon |
+| Keep tasks and lessons | A session keeps nothing by itself. This is a fact of how agents work, not a finding |
+| Give the plan one owner | The same study: the third group is agents that lose or ignore each other's information. [The team behind Devin](https://cognition.ai/blog/dont-build-multi-agents) reports the same from practice |
+| Write rules with no way out | Our own tests, and a hint from research, below |
 
 ## What we learned ourselves
 

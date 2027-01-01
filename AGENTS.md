@@ -36,6 +36,8 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 | `docs/` | The user docs. The website builds from them in another repository |
 | `scripts/build-dist.sh` | The list of files that Claude Code installs, and the script that puts them on the `dist` branch |
 | `docs/decisions/`, `.internal/` | Local working files. Git ignores them |
+| `.github/` | The issue forms, the pull request template, the checks that GitHub runs, and `CODEOWNERS`: the files that need the owner's approval |
+| `SUPPORT.md`, `GOVERNANCE.md` | Where a user gets help, and who decides |
 | `tests/`, `scripts/`, `justfile` | The checks, and the commands that run them |
 
 ## Rules that always hold
@@ -65,7 +67,7 @@ To remove a skill, delete its whole folder, with the files that git ignores.
 
 ## Run the checks
 
-There is no CI. Run these yourself.
+GitHub runs the guards, the manifest checks and the contracts on each pull request (`.github/workflows/checks.yml`). Run the rest yourself.
 
 ```bash
 just check       # guards, hooks, manifests and contracts. Before you ask for a merge
@@ -118,7 +120,7 @@ Do steps 1 to 5 on `dev`.
 1. Check the docs against the code with `document-release`.
 2. Run `just check`, `just selftest` and `just evalgate`. The last one needs three kinds of case for each changed skill: `core-fire`, `core-nofire` and `core-behaviour`.
 3. Run every eval in two parts: the cases that write files, and the rest. Then check that no case was missed: `bash scripts/check-eval-discovery.sh --union <result> <result>`.
-4. Write `docs/releases/v<X-Y-Z>.md` for users: at most 300 words and one picture. The changelog stays the full record: one or two plain sentences for each change that a user would notice.
+4. Write `docs/releases/v<X-Y-Z>.md` for users: at most 300 words and one picture. The changelog stays the full record: one or two plain sentences for each change that a user would notice. Name everyone who helped since the last release, with code or without.
 5. Set the version everywhere: `./scripts/bump-version.sh <version>`. `.version-bump.json` lists each place. Never edit one by hand.
 6. `git switch main && git merge --ff-only dev`. If it fails, someone changed `main` directly. Find out why.
 7. Tag `v<version>` on `main`, and run `bash scripts/build-dist.sh v<version>`. Then push all four together, so that no user gets the new version with the old files: `git push --atomic origin main dev dist v<version>`.

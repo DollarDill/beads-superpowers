@@ -1,8 +1,8 @@
-<!-- Send this to the `dev` branch. `main` holds releases, and a script writes `dist`. -->
+<!-- Send this to the `dev` branch. One change for each pull request. -->
 
 ## What changes for a user, and why
 
-<!-- One to three sentences. Add "Closes #123" if there is an issue. -->
+<!-- One to three sentences. Add "Closes #123" for the issue that got the yes. A small fix needs no issue. -->
 
 ## Who wrote it
 
@@ -10,25 +10,10 @@
 
 - [ ] A person has read the whole diff
 
-## Checks
+## Before you send it
 
-<!-- Paste the last lines of `just check`. Name each check that said SKIP. -->
-
-- [ ] The base branch is `dev`
-- [ ] `just check` passes
 - [ ] `CHANGELOG.md` says what a user will notice, under `[Unreleased]`
+- [ ] If a skill now behaves differently, its cases in `evals/<skill>/` cover that
+- [ ] If the plugin needs a new file outside `skills/`, it is on the list in `scripts/build-dist.sh`
 
-## If you changed a skill
-
-- [ ] Its Iron Laws, Red Flags and tables of excuses are still there
-- [ ] Its cases in `evals/<skill>/` cover the new behavior, or I say below why not
-
-<!-- Did you run the evals? Paste the result. You do not have to: they cost money. -->
-
-## If you added a file outside `skills/` that the plugin needs
-
-- [ ] It is on the list in `scripts/build-dist.sh`
-
-## If this makes a page in `docs/` wrong
-
-<!-- Name the page. You do not have to fix it. -->
+<!-- GitHub runs the checks for you. Does this make a page in docs/ wrong? Name the page. You do not have to fix it. -->

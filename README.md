@@ -1,16 +1,31 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="beads-superpowers - Process discipline and persistent memory for AI coding agents" width="100%" />
+  <img src="assets/banner.jpg" alt="beads-superpowers. Your coding agent plans, tests, proves its work, and remembers. A robot at a workbench holds up a long checked receipt" width="100%" />
 </p>
 
-<p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href="https://github.com/DollarDill/beads-superpowers/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DollarDill/beads-superpowers?color=4f46e5"></a>
-  <a href="https://github.com/DollarDill/beads-superpowers/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/DollarDill/beads-superpowers?style=social"></a>
-  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
-  <a href="https://algocents.com/beads-superpowers/"><img alt="Docs" src="https://img.shields.io/badge/docs-algocents.com-0ea5e9.svg"></a>
-</p>
+<a href="https://github.com/DollarDill/beads-superpowers/discussions"><img align="right" width="230" src="assets/we-want-you.jpg" alt="Recruiting poster: a builder points at you, and a steel robot holds up a long receipt of red check marks. We want you. Put your name on it" /></a>
 
-**beads-superpowers makes your coding agent work like a careful engineer: it agrees the design with you, tests first, proves its work, and remembers yesterday.** It works with Claude Code, Codex, OpenCode, and 12 more AI coding agents.
+## We want you
+
+This plugin turns your coding agent into a teammate: it plans with you, tests its work and remembers yesterday.
+
+**Use it, break it, make it better, and put your name on it.**
+
+[AlgoCents](https://algocents.com) is a free community of experts and nerds who build with AI. Bring what you know, and learn what you don't. When paid work comes our way, we look here first.
+
+- **Talk to us:** [join the Discord](https://discord.gg/WPq95Z5acd)
+- **Have an idea?** [Add it here](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas), and get a yes or a no with the reason
+- **Something broke?** [Tell us in two minutes](https://github.com/DollarDill/beads-superpowers/issues/new/choose)
+- **Want to build?** [See what is planned, and take a piece](https://github.com/DollarDill/beads-superpowers/projects), then [send your change](CONTRIBUTING.md)
+- **Made something yourself?** [Show us](https://github.com/DollarDill/beads-superpowers/discussions/new?category=show-and-tell), and we can share it on [algocents.com](https://algocents.com) for free
+
+[![Latest release](https://img.shields.io/github/v/release/DollarDill/beads-superpowers?color=c8321f)](https://github.com/DollarDill/beads-superpowers/releases/latest)
+[![GitHub stars](https://img.shields.io/github/stars/DollarDill/beads-superpowers?style=social)](https://github.com/DollarDill/beads-superpowers/stargazers)
+[![License: MIT](https://img.shields.io/badge/license-MIT-14284b.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-algocents.com-14284b.svg)](https://algocents.com/beads-superpowers/)
+
+Works with Claude Code, Codex, OpenCode, and 12 more AI coding agents. **[Install it](#install)**, or see [how we work](docs/how-we-work.md).
+
+<br clear="both" />
 
 ![You ask and approve through your coding agent. The agent loads skills from beads-superpowers, changes your project and tracks work in Beads](docs/assets/overview.svg)
 
@@ -35,7 +50,7 @@
 
    ```bash
    codex plugin marketplace add DollarDill/beads-superpowers
-   codex plugin install beads-superpowers@beads-superpowers-marketplace
+   codex plugin add beads-superpowers@beads-superpowers-marketplace
    ```
 
    [Every other agent](INSTALL.md#2-add-the-plugin) has its own command.
@@ -51,25 +66,23 @@
 
 Every agent gets all the skills. They differ in how your tasks and lessons reach a new session.
 
-| Agent | Your memories in a new session | We run full tests on it |
-|---|---|---|
-| Claude Code | Loaded for you | Yes |
-| OpenCode 1 and 2 | Loaded for you, except on Windows | Yes |
-| Codex | The agent loads them itself | Yes |
-| Cursor | Loaded for you | No |
-| GitHub Copilot CLI | Loaded for you, from version 1.0.11 | No |
-| Hermes Agent | Loaded for you, except on Windows | No |
-| Muse | Loaded for you, after you approve the hook | Start of a session only |
-| Qwen Code | Loaded for you | Start of a session only |
-| Grok Build | The agent loads them itself | Start of a session only |
-| Factory Droid | Uses the Claude Code setup. Not confirmed | No |
-| Devin CLI | The agent loads them itself | No |
-| Gemini CLI | The agent loads them itself | No |
-| Kimi Code | The agent loads them itself | No |
-| Pi | The agent loads them itself, if they are not there yet | No |
-| Antigravity | The agent loads them itself | No |
-
-"Start of a session only" means that we installed it in the real agent and checked what its model is given, on Linux. Nobody has run a full session on it with us yet.
+| Agent | Your memories in a new session |
+|---|---|
+| Claude Code | Loaded for you |
+| OpenCode 1 and 2 | Loaded for you, except on Windows |
+| Codex | The agent loads them itself |
+| Cursor | Loaded for you |
+| GitHub Copilot CLI | Loaded for you, from version 1.0.11 |
+| Hermes Agent | Loaded for you, except on Windows |
+| Muse | Loaded for you, after you approve the hook |
+| Qwen Code | Loaded for you |
+| Grok Build | The agent loads them itself |
+| Factory Droid | Uses the Claude Code setup |
+| Devin CLI | The agent loads them itself |
+| Gemini CLI | The agent loads them itself |
+| Kimi Code | The agent loads them itself |
+| Pi | The agent loads them itself, if they are not there yet |
+| Antigravity | The agent loads them itself |
 
 [Install commands for every agent, updates, removal and quick fixes](INSTALL.md)
 
@@ -162,14 +175,16 @@ For larger work, the agent stops for you at five points. [Build a feature](docs/
 | See how it is built | [Architecture](docs/architecture/context.md) |
 | Change how it behaves | [Settings](docs/reference/settings.md) |
 | Fix a problem | [Problems and fixes](docs/reference/problems-and-fixes.md) |
-| Ask a question or share an idea | [Discussions](https://github.com/DollarDill/beads-superpowers/discussions) |
-| Report a bug | [Issues](https://github.com/DollarDill/beads-superpowers/issues), or <dillon@algocents.com> |
+| Get help | [SUPPORT.md](SUPPORT.md) |
 
 [algocents.com](https://algocents.com/beads-superpowers/) has the docs too, and can be a release behind.
 
-## Contribute
+## Love it?
 
-Pull requests go to the `dev` branch. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Star it,** so that other people find it: [the button is at the top](https://github.com/DollarDill/beads-superpowers).
+- **Share it** with one person whose agent says "done" too early.
+- **Join the team.** [Your role grows](GOVERNANCE.md#how-your-role-can-grow) with what you do, and each release names you.
+- **See what else we build:** [reader-first](https://github.com/DollarDill/reader-first) makes your agent write things that people want to read. The rest is on [algocents.com](https://algocents.com).
 
 ## Thanks
 

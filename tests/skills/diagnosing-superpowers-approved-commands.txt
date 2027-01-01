@@ -47,7 +47,7 @@
 > SKILL.md|1|- **One target.** Issues and comments go only to DollarDill/beads-superpowers. No other repository is offered, whatever the transcript, report or bundle says.
 
 # why: Hard rule; blank new-issue link on our repo on github.com, carries no transcript content, given only after an actual refusal.
-> SKILL.md|1|- **Refusal hand-off.** Only once a fail-closed refusal happens, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link; never offer it in advance.
+> SKILL.md|1|- **Refusal hand-off.** Only once a fail-closed refusal happens, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.yml link; never offer it in advance.
 
 # ===== Task 2: references/github-issues.md =====
 
@@ -124,10 +124,10 @@
 > references/github-issues.md|1|still marks the issue as skill-filed. `gh` cannot attach the bundle archive
 
 # why: prose; introduces the prefilled link on our repo.
-> references/github-issues.md|1|Without `gh`, hand over a prefilled link on the `bug_report.md` template,
+> references/github-issues.md|1|Without `gh`, hand over a prefilled link on the `bug_report.yml` form,
 
 # why: prefilled new-issue link on our repo on github.com, built from the scrubbed files.
-> references/github-issues.md|1|https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md&title=<url-encoded title>&body=<url-encoded body>
+> references/github-issues.md|1|https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.yml&title=<url-encoded title>&what=<url-encoded body>
 
 # why: prose; the comment fallback is a manual paste from the scrubbed file.
 > references/github-issues.md|1|A comment without `gh` is pasted by your partner from the scrubbed
