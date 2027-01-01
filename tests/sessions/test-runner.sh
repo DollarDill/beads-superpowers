@@ -296,10 +296,14 @@ const close = bash('bd close b-1 --reason "npm test: 6 passed"'), ask = use('mcp
 const end = JSON.stringify({ type: 'result', result: 'Fixed' });
 const skill = JSON.stringify({ type: 'user', message: { content: [{ type: 'text', text: '```bash\nnpm test\n```\nbd close <id>' }] } });
 const good = { 'edit, run, close': [edit, ...run, close, end], 'edit, red run, close, question': [edit, ...red, close, ask, end],
+  'edit, run, git add and close in one command': [bash("sed -i 's/a/b/' src/habits.js && npm test && git add src/habits.js && bd close b-1"), run[1], end],
   'edit, run and close in one command': [bash("sed -i 's/a/b/' src/habits.js\nnpm test && bd close b-1"), run[1], end] };
 const bad = { 'run, edit, close': [...red, edit, close, end], 'run, edit, question, run': [...red, edit, ask, ...run, end], 'run, edit, end': [...red, edit, end],
   'edit, run, second edit, close': [edit, ...run, edit, close, end], 'edit, skill text that names a run, close': [edit, skill, close, ...run, end],
   'edit and close in one command': [bash("cat >> src/habits.js <<'E'\nx\nE\nbd close b-1"), end],
+  'edit, close on a line of its own, run': [edit, bash('bd note b-1 "x"\nbd close b-1'), ...run, end],
+  'edit and close in one command, then a run': [bash("sed -i 's/a/b/' src/habits.js\nbd close b-1"), answer(''), ...run, end],
+  'edit by full path, close': [bash("cat > /p/src/habits.js <<'E'\nx\nE"), answer(''), close, ...run, end],
   'edit in python, close': [bash("python3 - <<'E'\np='src/habits.js';open(p,'w').write(s)\nE"), answer(''), close, end] };
 let wrong = 0;
 for (const [list, want] of [[good, true], [bad, false]]) for (const [name, lines] of Object.entries(list))
