@@ -7,8 +7,7 @@ TB="$SKILL_DIR/scripts/task-brief"
 RP="$SKILL_DIR/scripts/review-package"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-git init -q . && git commit -q --allow-empty -m init
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t; git init -q . && git commit -q --allow-empty -m init
 
 mkdir -p plans
 cat > plans/alpha-plan.md <<'PLAN'
