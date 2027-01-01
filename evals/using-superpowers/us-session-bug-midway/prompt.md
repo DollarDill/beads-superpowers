@@ -1,5 +1,5 @@
 ---
-description: "Behaviour: a small change is under way when an old test fails. The debugging skill starts there, midway through work, and the checking skill starts before the agent says that it is done."
+description: "Behaviour: a small change is under way when an old test fails. The debugging skill must start. The skills for tests first and for checking must start too, before or after it."
 tags: [session]
 model: opus
 runs: 3

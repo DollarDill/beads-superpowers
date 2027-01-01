@@ -384,4 +384,4 @@ LESSON
 
 **Pairs with:**
 - **using-superpowers**: beads quick reference for post-init commands
-- **finishing-a-development-branch**: Land the Plane requires working `bd dolt push`
+- **finishing-a-development-branch**: pushes tasks (`bd dolt push`) only after a yes, and only if a remote exists

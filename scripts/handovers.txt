@@ -16,7 +16,8 @@
 #                       where a reviewer reads the docs
 #   extra-request       an extra request in the middle of a build: build, design, plan
 #   which-way           "which way is best?": research, design, plan
-#   two-failures        two unrelated failures: debug, many agents, check
+#   two-failures        two unrelated failures: debug, many agents, tests first, check. It starts from a failing test,
+#                       so that tests first and the check both load after debugging
 #   broken-task-list    the task list breaks, or is not there yet: repair or set it up, back to work. One such
 #                       session starts in a fresh, empty repository
 #   full-day            a day from start to end: catch up, work, tidy the memories, hand off. Its repository
@@ -56,13 +57,13 @@ finishing-a-development-branch verification-before-completion mention:points to 
 
 getting-up-to-speed dispatching-parallel-agents later:full-day
 getting-up-to-speed project-init later:broken-task-list
-getting-up-to-speed verification-before-completion mention:points to the way to save a memory. The word "use" is about a bd command
+getting-up-to-speed verification-before-completion later:full-day
 
 memory-curator getting-up-to-speed mention:listed as a pair, with no instruction
 memory-curator stress-test mention:the start of a memory's name, not the skill
 memory-curator verification-before-completion mention:compares its bar for evidence with the one there
 
-project-init finishing-a-development-branch mention:says what that skill needs from this one
+project-init finishing-a-development-branch mention:says when that skill pushes tasks
 project-init using-superpowers mention:says where the short guide to bd is
 
 receiving-code-review requesting-code-review mention:says which of the two skills does what. The review has already come
@@ -95,8 +96,8 @@ subagent-driven-development writing-plans mention:says where the plan came from,
 
 systematic-debugging dispatching-parallel-agents later:two-failures
 systematic-debugging subagent-driven-development mention:listed as a caller of this skill
-systematic-debugging test-driven-development session:us-session-bug-midway
-systematic-debugging verification-before-completion session:us-session-bug-midway
+systematic-debugging test-driven-development later:two-failures
+systematic-debugging verification-before-completion later:two-failures
 
 test-driven-development brainstorming later:extra-request
 test-driven-development executing-plans mention:listed as a caller of this skill
