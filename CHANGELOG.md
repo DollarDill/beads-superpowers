@@ -51,6 +51,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - The design talk now follows superpowers 7.1.0. It asks fewer questions, uses your words, and can end in the first reply when nothing is open.
 - The agent picks the model that reviews each task by the size and risk of the change. The strongest model still reads all of the work at the end.
+- When an old test was already failing before the change, the agent now asks whether you want it fixed.
+- The agent finds the cause of a failing test before it changes code, even when the fix looks like one line.
 - The docs show each command in a code block that you can copy, and no longer in a table.
 - The pictures have fewer marks. Parts have letters only on pages that use them.
 - **Your memories load by themselves in Claude Code, Copilot, Cursor, Hermes, Muse, OpenCode and Qwen Code.** A new session gets every name that fits, and full texts while there is room, so [you no longer have to tidy first](docs/understand/memory.md).
