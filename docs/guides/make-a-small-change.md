@@ -8,7 +8,7 @@ description: Ask for a small change to code you already have, approve a short de
 
 Use this for a change to code that you already have: a new flag, a small endpoint, a fix in one file. You end with tested code, and the proof that it works.
 
-![You ask for a change. The agent shows a short design in the chat and waits for your yes. It writes a failing test, then the code, runs all of the tests, and asks how to finish. If the work is bigger, it moves to the longer flow](../assets/guides/make-a-small-change.svg)
+![Five steps. You start a session and get a report. You ask, and the agent shows a short design in the chat. After your yes, it writes a failing test, then the code, and runs all of your tests. Then you choose how to finish](../assets/guides/make-a-small-change.svg)
 
 1. Start a session, and run `getting-up-to-speed`. On Claude Code:
 
@@ -20,10 +20,9 @@ Use this for a change to code that you already have: a new flag, a small endpoin
 
    > Add a `--json` flag to the export command, so that our nightly script can read the output
 
-3. Read the short design in the chat (B). It names the approach, the files and the tests.
-4. Say yes, or say what to change. The agent writes no code before your yes.
-5. Wait while it writes a failing test (C), then the code (D). Then it runs all of your tests (E).
-6. Choose how to finish (F): merge, open a pull request, or keep the branch.
+3. Read the short design in the chat. It names the approach, the files and the tests. Say yes, or say what to change. The agent writes no code before your yes.
+4. Wait. The agent writes a test that fails, then the code that makes it pass. Then it runs all of your tests, and shows you the result.
+5. Choose how to finish: merge, open a pull request, or keep the branch.
 
 ## If it is not small
 
@@ -34,7 +33,7 @@ The agent says which kind of work it sees, such as "this looks bounded", its wor
 - A typo or a rename needs no design.
 - A bug starts with its cause. Paste the error, and the agent finds the cause before it changes code.
 
-## Check it worked
+## Make sure that it worked
 
 The agent shows you the test command and its result. "It should work" is not proof: ask for the output.
 
