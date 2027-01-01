@@ -10,14 +10,18 @@ This plugin turns your coding agent into a teammate: it plans with you, tests it
 
 **Use it, break it, make it better, and put your name on it.**
 
-**[I'm in](https://github.com/DollarDill/beads-superpowers/discussions)**
+- **Talk to us:** [join the Discord](https://discord.gg/WPq95Z5acd)
+- **Have an idea?** [Add it here](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas), and get a yes or a no with the reason
+- **Something broke?** [Tell us in two minutes](https://github.com/DollarDill/beads-superpowers/issues/new/choose)
+- **Want to build?** [See what is planned, and take a piece](https://github.com/DollarDill/beads-superpowers/projects), then [send your change](CONTRIBUTING.md)
+- **Made something yourself?** [Show us](https://github.com/DollarDill/beads-superpowers/discussions/new?category=show-and-tell), and we can share it on [algocents.com](https://algocents.com) for free
 
 [![Latest release](https://img.shields.io/github/v/release/DollarDill/beads-superpowers?color=c8321f)](https://github.com/DollarDill/beads-superpowers/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/DollarDill/beads-superpowers?style=social)](https://github.com/DollarDill/beads-superpowers/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14284b.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-algocents.com-14284b.svg)](https://algocents.com/beads-superpowers/)
 
-It works with Claude Code, Codex, OpenCode, and 9 more AI coding agents. [Install it](#install), or see [what you get](#what-you-get).
+Works with Claude Code, Codex, OpenCode, and 9 more AI coding agents. **[Install it](#install)**, or see [how we work](docs/how-we-work.md).
 
 <br clear="both" />
 
@@ -169,16 +173,6 @@ For larger work, the agent stops for you at five points. [Build a feature](docs/
 | Get help | [SUPPORT.md](SUPPORT.md) |
 
 [algocents.com](https://algocents.com/beads-superpowers/) has the docs too, and can be a release behind.
-
-## Have an idea?
-
-| You want to | Go here |
-|---|---|
-| Share an idea | [Ideas](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas). You get a yes or a no, with the reason |
-| Talk it over | [Discord](https://discord.gg/WPq95Z5acd) |
-| Say that something broke | [The two-minute form](https://github.com/DollarDill/beads-superpowers/issues/new/choose) |
-| See what is planned, or take a piece of work | [The board](https://github.com/DollarDill/beads-superpowers/projects), and [how we work](docs/how-we-work.md) |
-| Send a change | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ## Love it?
 
