@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.17.2] - 2027-01-02
+
+[What's new in 0.17.2](docs/releases/v0-17-2.md) is the short version, with the steps to upgrade.
+
 ### Added
 
 - **It is easier to join in.** [SUPPORT.md](SUPPORT.md) says where to get help, and [GOVERNANCE.md](GOVERNANCE.md) says who decides and how your role can grow. [How we work](docs/how-we-work.md) shows how an idea becomes a release, and what each word on our board means.
