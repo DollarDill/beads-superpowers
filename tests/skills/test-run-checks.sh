@@ -46,6 +46,13 @@ for sign in INT HUP; do
   for f in "$T"/nap-*; do if kill -0 "$(cat "$f")" 2>/dev/null; then kill "$(cat "$f")"; left=$((left+1)); fi; done
   if [ "$left" = 0 ]; then echo "   ok:   a runner stopped by $sign leaves no check behind"; else echo "   FAIL: stopped by $sign, and $left checks go on"; fail=1; fi
 done
+# nohup asks for a run that outlives its window.
+# shellcheck disable=SC2016
+printf '%s\n' 'nap|echo $$ > "$T/hup"; sleep 1.5' >"$T/naps"
+nohup python3 -I "$ROOT/scripts/run-checks.py" <"$T/naps" >"$T/out" 2>&1 & runner=$!
+for _ in $(seq 1 100); do [ -s "$T/hup" ] && break; sleep 0.05; done
+kill -HUP "$runner"; wait "$runner"; rc=$?
+if [ "$rc" = 0 ] && grep -q '1 of 1 checks pass' "$T/out"; then echo "   ok:   nohup still protects a run"; else echo "   FAIL: nohup: exit $rc"; fail=1; fi
 row "a name for --alone that no check has" 1 "no check has the name gone" "--alone gone" "one|true"
 # shellcheck disable=SC2016
 row "two checks that measure time run one by one" 0 "3 of 3 checks pass" "--jobs 3 --alone m1 --alone m2" \

@@ -7,7 +7,7 @@ Usage: run-checks.py [--limit <seconds>] [--jobs <n>] [--alone <name>] [--say-ev
 
 --alone names a check that measures time, and can be given again. Those run first, one by one.
 A frozen check once held everything for 80 minutes, and nobody saw it. So each one has a limit, and a long wait
-says what it waits for. A child that starts a session of its own is out of reach of the limit. The output of a check goes to a file: in a pipe, a child that is left behind holds it open.
+says what it waits for. A child in a session or a process group of its own is out of reach of the limit. The output of a check goes to a file: in a pipe, a child that is left behind holds it open.
 """
 import argparse
 import os
@@ -19,7 +19,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-running, lock, stopping = {}, threading.Lock(), threading.Event()
+running, lock, stopping = {}, threading.RLock(), threading.Event()
 
 
 def stop(group):
@@ -59,7 +59,7 @@ def run(name, command, limit):
 def stop_all(*_):
     """Each check has a process group of its own, so Ctrl-C does not reach it."""
     stopping.set()
-    with lock:          # only the pools take it besides, never the main thread, which runs this
+    with lock:          # the main thread runs this, and a second signal can come while it holds the lock
         groups = list(running)
     for group in groups:
         stop(group)
@@ -87,7 +87,8 @@ def main():
 
     threading.Thread(target=say, daemon=True).start()
     for sign in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        signal.signal(sign, stop_all)
+        if sign != signal.SIGHUP or signal.getsignal(sign) != signal.SIG_IGN:      # nohup ignores it on purpose
+            signal.signal(sign, stop_all)
     checks.sort(key=lambda check: check[0] not in o.alone)
     alone = sum(check[0] in o.alone for check in checks)
     found = []
