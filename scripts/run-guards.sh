@@ -3,9 +3,9 @@
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT" || exit
-rc=0
-run() { echo "── $1"; shift; if "$@"; then echo "   PASS"; else echo "   FAIL"; rc=1; fi; }
+run() { local name=$1; shift; printf '%s|%s\n' "$name" "$*"; }
 
+{
 run "todowrite gate"        bash scripts/check-todowrite.sh
 run "todowrite gate (.claude)" bash scripts/check-todowrite.sh .claude/skills
 run "agent bead stamp"      bash scripts/check-agent-bead-stamp.sh
@@ -35,4 +35,4 @@ run "secret echo"           bash scripts/check-secret-echo.sh
 run "eval scaffolds"        bash scripts/check-eval-scaffolds.sh
 run "question evals"        python3 -I scripts/check-question-evals.py
 run "handovers"             python3 -I scripts/check-handovers.py
-exit "$rc"
+} | python3 -I scripts/run-checks.py

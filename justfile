@@ -14,24 +14,14 @@ hooks:
     bash scripts/run-hook-tests.sh
 
 manifests:
-    bash tests/manifests/test-manifest-validation.sh
-    bash tests/manifests/test-agent-guides.sh
+    bash scripts/run-manifests.sh
 
 contracts:
     bash scripts/run-contracts.sh
 
 # Guard-the-guards: mutations that must FAIL (added in Task 7)
 selftest:
-    bash tests/selftest.sh
-    bash tests/manifests/selftest.sh
-    bash tests/skills/selftest-doctrine-floor.sh
-    bash tests/skills/selftest-skill-size.sh
-    bash tests/skills/selftest-skill-references.sh
-    bash tests/skills/selftest-secret-echo.sh
-    bash tests/skills/selftest-eval-gate.sh
-    bash tests/skills/selftest-eval-scaffolds.sh
-    bash tests/skills/selftest-eval-discovery.sh
-    bash scripts/check-convention-sync.sh --self-test
+    bash scripts/run-selftests.sh
 
 # Release eval gate: every skill changed since origin/main has core-fire,
 # core-nofire and core-behaviour cases, and every handover between skills has a

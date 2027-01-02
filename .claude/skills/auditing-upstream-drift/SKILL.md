@@ -54,7 +54,7 @@ git grep -hoE 'https://beads\.gascity\.com[^") >`]*' -- docs INSTALL.md AGENTS.m
   while read -r url; do echo "$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 10 "$url") $url"; done
 ```
 
-Run the independent parts of `just check` side by side, about four at once. Test the exit code, never the last line of output. A check that says SKIP did not run: name it in the report.
+`just check` runs its parts side by side, and stops a frozen one. Test the exit code, never the last line of output. A check that says SKIP did not run: name it in the report.
 
 **Done when:** each part passes, or its failure is a finding.
 
