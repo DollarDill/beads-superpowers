@@ -28,7 +28,7 @@ The first two fixes come with v0.18.0.
 
 ![The skill before hands over to this skill, which hands over to the skill after. Question 1: does it start, when it must and with nobody naming it? Question 2: does it do its job, and ask you what is yours to decide? Question 3: does it call the right next one, with nothing dropped?](pictures/three-questions.svg)
 
-The plugin has 22 skills. On 2 January 2027, a session has proven every handover of one of them. The goal is all 21 that an agent can start by itself.
+On 2 January 2027, sessions have proven every handover of one skill. The goal is every skill that an agent can start by itself.
 
 ## What changes
 
