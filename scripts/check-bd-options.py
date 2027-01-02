@@ -5,7 +5,8 @@ check-bd-options.py [<root>] [--list <file>]
 
 bd explains itself: name the command, and send the agent to its help. A copy goes out of date when
 bd changes. So the list only gets shorter: a line that nothing uses must go too. It also holds the
-fields of bd's own JSON files. It cannot see an option that the text names without its command.
+fields of bd's own JSON files that an edge or a parent needs. It cannot see another field, an option
+that the text names without its command, or one after a title in single quotes that holds ; | or &.
 """
 import argparse
 import pathlib
@@ -18,8 +19,8 @@ p.add_argument("root", nargs="?", type=pathlib.Path, default=HERE.parent)
 p.add_argument("--list", type=pathlib.Path, default=HERE / "bd-options.txt")
 args = p.parse_args()
 
-OPTION = r"(?<![\w-])(--[a-z][a-z-]+|-[a-zA-Z])(?![\w-])"
-COMMAND = re.compile(r"\bbd (?:-\S+ (?:[^\s`-]\S* )?)?([a-z][a-z-]*)(?![\w.])([^`|;&]*)")
+OPTION = r"(?<![\w-])(--[a-z][a-z-]+|-[a-zA-Z])(?![a-zA-Z_-])"
+COMMAND = re.compile(r"\bbd (?:(-\S+) (?:[^\s`-]\S* )?)?([a-z][a-z-]*)(?![\w.])([^`|;&]*)")
 FIELD = re.compile(r'"(issue_type|depends_on_id|parent_key|parent_id|from_key|to_key|from_id|to_id)"')
 
 used, seen = {}, 0
@@ -33,8 +34,11 @@ for folder in ("skills", "hooks", "example-workflow"):
         text = re.sub(r"(?:.*\\\n)+.*", lambda m: m[0].replace("\\\n", " ") + "\n" * m[0].count("\\\n"), text)
         for n, line in enumerate(text.split("\n"), 1):
             found = [f"file {field}" for field in FIELD.findall(line)]
-            # A title in quotes can hold any sign, and is no option.
-            for command, rest in COMMAND.findall(re.sub(r'"[^"]*"', '""', line)):
+            # A title in quotes or a <placeholder> can hold any sign. But a flow chart puts a whole command in quotes.
+            line = re.sub(r"<[^<>]*>", "<>", line)
+            texts = [re.sub(r'"[^"]*"', '""', line)] + [q for q in re.findall(r'"([^"]*)"', line) if "bd " in q]
+            for before, command, rest in (c for t in texts for c in COMMAND.findall(t)):
+                found += [f"global {before}"] if before else []
                 found += [f"{command} {o}" for o in re.findall(OPTION, rest) if o not in ("--help", "-h")]
             for item in found:
                 used.setdefault(item, f"{f.relative_to(args.root)}:{n}")

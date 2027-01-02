@@ -607,8 +607,8 @@ mkdir -p "$SB25/skills/demo" "$SB25/hooks"
 CHECK25=(python3 -I "$REPO_ROOT/scripts/check-bd-options.py" "$SB25")
 skill25() { printf '%s\n' "$@" > "$SB25/skills/demo/SKILL.md"; }
 list25() { printf '%s\n' "$@" > "$SB25/list.txt"; }
-list25 '# a comment' 'create --parent' 'file parent_key'
-ALLOWED25=('Run `bd create "x" --parent <id>`.' '{"parent_key": "epic"}')
+list25 '# a comment' 'create --parent' 'file parent_key' 'global -C'
+ALLOWED25=('Run `bd create "x" --parent <id>`.' '{"parent_key": "epic"}' 'Run `bd -C x ready`.')
 skill25 "${ALLOWED25[@]}" 'See `bd create --help`. Then `bd ready; git push --force` and `bd show | head -n 3`.' 'Write "bd create" --loud here.'
 expect_green "bd options: only what the list holds (control)" "${CHECK25[@]}" --list "$SB25/list.txt"
 skill25 "${ALLOWED25[@]}" 'Run `bd create "x" --labels y`.'
@@ -619,11 +619,19 @@ skill25 "${ALLOWED25[@]}" 'bd create "a" \' '  --parent p \' '  --labels y'
 expect_red "bd options: on the third line of a command" "${CHECK25[@]}" --list "$SB25/list.txt"
 skill25 "${ALLOWED25[@]}" 'Run `bd -C .worktrees/x create "x" --labels y`.'
 expect_red "bd options: after a global option" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" '"bd close <id> --suggest-next" [shape=box];'
+expect_red "bd options: in quotes, as a flow chart writes it" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" 'Run `bd create "x" --parent <a|b> --labels y`.'
+expect_red "bd options: after a placeholder with a choice" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" 'Run `bd --readonly ready`.'
+expect_red "bd options: a global option" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" 'Run `bd create "x" -p2`.'
+expect_red "bd options: with its value joined on" "${CHECK25[@]}" --list "$SB25/list.txt"
 skill25 "${ALLOWED25[@]}" '{"from_key": "b"}'
 expect_red "bd options: one field of a file too many" "${CHECK25[@]}" --list "$SB25/list.txt"
 skill25 "${ALLOWED25[@]}"; echo 'bd prime --hook-json' > "$SB25/hooks/session-start"
 expect_red "bd options: one too many in a hook" "${CHECK25[@]}" --list "$SB25/list.txt"
-rm -f "$SB25/hooks/session-start"; list25 'create --parent' 'file parent_key' 'close --force'
+rm -f "$SB25/hooks/session-start"; list25 'create --parent' 'file parent_key' 'global -C' 'close --force'
 expect_red "bd options: a line that nothing uses" "${CHECK25[@]}" --list "$SB25/list.txt"
 rm -f "$SB25/skills/demo/SKILL.md"; list25 '# empty'
 expect_red "bd options: no file to read" "${CHECK25[@]}" --list "$SB25/list.txt"

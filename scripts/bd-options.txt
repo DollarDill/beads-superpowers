@@ -30,6 +30,7 @@ export -o
 file from_key
 file parent_key
 file to_key
+global -C
 init --discard-remote
 init --force
 init --non-interactive
@@ -51,6 +52,9 @@ migrate --dry-run
 migrate --force
 migrate --yes
 prime --export
+prime --global
+prime --hook-json
+prime --remove
 query -n
 ready --claim
 ready --explain
