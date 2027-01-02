@@ -9,13 +9,13 @@ Execute the plan yourself, task by task, in this session: no implementer subagen
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan inline."
 
-**Why inline:** beads-superpowers:subagent-driven-development pays for a fresh implementer and reviewer on every task, each re-reading the codebase from zero. Inline gives up a fresh context and a second pair of eyes per task, and recovers both: the brief is the spec, beads are your memory, TDD is the per-task gate, and the final reviewer is the second pair of eyes. A fully specified plan runs well on the standard capability tier; the final review is where the most capable tier earns its cost. Tell your human partner so when they choose inline.
+**Why inline:** beads-superpowers:subagent-driven-development pays for a fresh implementer and reviewer on every task, each re-reading the codebase from zero. Inline gives that up: TDD is the gate for each task, and the final reviewer is the second pair of eyes. A fully specified plan runs well on the standard capability tier; the final review is where the most capable tier earns its cost.
 
 **Core principle:** The plan already did the thinking. Execute it exactly, prove each step with a test you watched fail and then pass, and leave a record in beads.
 
-**Narration:** between tool calls, narrate at most one short line. Beads and the tool results carry the record.
+**Narration:** between tool calls, at most one short line. Beads and the tool results carry the record.
 
-**Continuous execution:** Do not pause to check in between tasks. Your human partner chose inline to spend less, not to answer "should I continue?" after every task. Execute all tasks from the plan without stopping; only the stops below stop you.
+**Continuous execution:** Do not pause to check in between tasks. Your human partner chose inline to spend less, not to answer "should I continue?" Execute all tasks; only the stops below stop you.
 
 ## Rulings and Escalation
 
@@ -43,8 +43,8 @@ escalate. Fill-or-fail, not a judgment call.
 ## Setup
 
 1. **REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development before any other tool call. A plan whose steps already say "write the failing test first" does not exempt you from reading it.
-2. Isolated workspace: use beads-superpowers:using-git-worktrees before your first edit. Run `git branch --show-current`: on `main` or `master`, this is your next action. "Implement it" is not consent to commit there. Never start on a main/master branch without your human partner's explicit consent.
-3. Plan workspace: `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` prints this plan's git-ignored directory under `.internal/sdd/`. Briefs, review packages and test logs live there. Run every script here by its absolute path, from the worktree you build in. Another plan's directory is never yours to read or write.
+2. Isolated workspace: invoke the Skill tool for beads-superpowers:using-git-worktrees before your first edit, also when you are on a branch already. Already in this plan's worktree? Stay there, and do not ask. Run `git branch --show-current`: on `main` or `master`, this is your next action. "Implement it" is not consent to commit there.
+3. Plan workspace: `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` prints this plan's git-ignored directory under `.internal/sdd/`. Briefs, reviews and test logs live there. Run every script here by its absolute path, from the worktree you build in. Another plan's directory is never yours to read or write.
 4. Find or create the ledger. Locate an existing epic by its `Plan:` anchor, which lives in the description (`bd search` matches titles only): `bd list -t epic --status open --desc-contains "Plan: <plan file path>"`. **Resuming:** first `bd list --parent <epic-id> --status in_progress`. A task interrupted mid-flight is still claimed, and `bd ready` excludes it. Check its commits against `git log` before redoing anything, then finish it through the Task Loop from step 2. Then `bd ready --parent <epic-id>` is the remaining work. A closed child's completion line names its commit range: check it against `git log` before touching anything, and trust bd and git over your recollection.
    **Read `references/ledger-setup.md` (in this skill's directory) before creating a fresh ledger**: one file and one `bd create --graph` make the epic, every task and their order.
 
@@ -73,7 +73,7 @@ The plan's steps are already in RED-GREEN order; follow them under beads-superpo
 Every step that runs a command has an `Expected:` line. Run it, read the output, compare. Three outcomes:
 
 - **Matches.** Next step.
-- **The code is wrong.** Use beads-superpowers:systematic-debugging. Find the cause; never patch the symptom to make the output match.
+- **The code is wrong.** Invoke the Skill tool for beads-superpowers:systematic-debugging before you change anything. Find the cause; never patch the symptom to make the output match.
 - **The plan is wrong.** A step contradicts the spec, an interface from an earlier task does not match what this task consumes, or a command cannot work. If the spec settles it, rule on the smallest change that satisfies the spec and ledger it: `bd update <epic-id> --append-notes "Task <N>: Ruling: <what>; settled by <spec §>; <cost if wrong>"`. Otherwise escalate via the blocker table. Later tasks read the ruling from the epic.
 
 Commit as the plan's commit steps say, with the task bead id in the message. A task that spans several commits is fine; BASE is what the review range is cut from, never `HEAD~1`.
@@ -87,7 +87,7 @@ Before a task closes, all of the following are true, with evidence in this sessi
 - Every `Expected:` line in the brief was compared against real output.
 - Every deviation from the brief has a `Ruling:` line in the epic's notes, or an escalation.
 
-**REQUIRED SUB-SKILL:** beads-superpowers:verification-before-completion governs the claim. If any item is missing, the task is not complete: finish it.
+**REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:verification-before-completion before the first `bd close` of this run. This list does not replace it. If any item is missing, the task is not complete: finish it.
 
 ### 4. Complete the task
 
@@ -111,11 +111,11 @@ Run `bash ../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_
 - the plan's `## Review Focus` section verbatim if it has one: the input classes and failure modes the plan's tests do not exercise (the reviewer checks each deliberately)
 - a pointer to the epic's notes, so it can weigh the rulings you made
 
-Name the tier explicitly; an omitted tier inherits the session's. This is the one fresh context the whole run buys. Do not skip it, and do not replace it with your own read of the diff.
+Name the tier; an omitted tier inherits the session's. This is the one fresh context the whole run buys. Never skip it, or read the diff yourself in its place.
 
 **Without a subagent tool:** read `code-reviewer.md` and perform that review yourself as a separate pass after the last close. Ledger `Final review: self-review (no subagent tool)` and say so in your final message: a self-review by the author is weaker than a fresh reviewer, and your human partner decides whether that is enough before merge. A Critical or security fix needs a fresh-context re-review this path cannot provide: it escalates to your human partner before merge.
 
-Sort the findings before you act. The reviewer's severity labels are advice; the gate is yours.
+**Is there a Critical or Important finding, by its grade or yours?** Then invoke the Skill tool for beads-superpowers:receiving-code-review before you change code. The reviewer's severity labels are advice; the gate is yours.
 
 Its `### Declined to judge` list is yours too. Every line there is a ruling you make and ledger, exactly like a plan conflict: `Final: Ruling: <behavior set aside>; settled by <spec §>; <effect on a reasonable person>; <cost if wrong>`. The effect is what a reasonable person using this software gets, and why that stands or is now a finding. Where the spec does not settle it (no citable spec §), it is an escalation.
 
@@ -132,7 +132,7 @@ Before you delete anything, collect from the epic's notes every line containing 
 
 When the final review is clean and its fixes are committed, delete this plan's workspace directory: git and beads are the record now. Sibling directories belong to other plans; leave them alone. Then:
 
-- **REQUIRED SUB-SKILL:** Use beads-superpowers:finishing-a-development-branch. It owns the **Land the Plane** session close (`bd close` → `bd dolt push` → `git push` → `git status`).
+- **REQUIRED SUB-SKILL:** Use beads-superpowers:finishing-a-development-branch. It owns the **Land the Plane** session close (`bd close`, then only a push your partner approved, `git status`).
 
 ## When to Stop and Ask for Help
 
@@ -141,10 +141,10 @@ The stops above are the only reasons to stop the run; a blocker on a single task
 | Blocker type | Action | Command |
 |---|---|---|
 | **Time-based** (waiting on deploy, external process) | Defer the task for later | `bd defer <task-id> --until="<date>"` |
-| **Missing work** (prerequisite not built yet) | Create the missing task and wire dependency | `bd create "Missing: <title>" -t task --parent <epic-id>` then `bd dep add <blocked-id> <new-id>` |
+| **Missing work** (prerequisite not built yet) | Create it | `bd create "Missing: <title>" -t task --parent <epic-id> --deps "blocks:<blocked-id>"` |
 | **Human decision needed** (not spec-settled, security-sensitive, ruling budget tripped) | Flag for human input | `bd label add <task-id> human` |
 
-> **Discovered-work bead stamp:** `bd create "[spec] <title>" -t task --parent <epic-id> --notes "Severity:/Confidence:/Evidence:"`. See `verification-before-completion` → Agent-Filed Bead Discipline.
+> **Discovered-work bead stamp:** `bd create "[spec] <title>" -t task --parent <epic-id> --notes "Severity:/Confidence:/Evidence:"`. Two or more: one file, as in ledger setup. See `verification-before-completion` → Agent-Filed Bead Discipline.
 
 **Ask for clarification rather than guessing.**
 
@@ -170,7 +170,7 @@ The stops above are the only reasons to stop the run; a blocker on a single task
 | "Three rulings already, but this one is small" | The budget is the stop. Surface them; your partner decides whether the plan still holds. |
 | "I read my own diff carefully; the final reviewer is redundant" | Same author, same blind spots. The reviewer is the only fresh context this run buys. |
 | "Tests should pass, the change was trivial" | "Should" is not evidence. The contract requires the command and its logged output. |
-| "Subagents are slow and expensive, I'll skip the final review too" | Inline already removed the per-task reviewers. One review of the whole branch is the floor, not the ceiling. |
+| "Subagents are slow and expensive, I'll skip the final review too" | One review of the whole branch is the floor, not the ceiling. |
 | "The reviewer said Minor, so it's Minor" | The label graded the spec's silence. Grade what the person gets. Re-grade, then gate. |
 | "The fix is obvious, no need for a failing test first" | The failing test is the only proof the finding was real and is now gone. Without it you have a diff and a hope. |
 | "I'll fix the minors too while I'm in there" | Every minor you fix is a test, a fix, and a suite run your partner did not ask for. Ledger them; your partner decides. |

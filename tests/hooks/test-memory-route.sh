@@ -76,11 +76,14 @@ class Session:
         args += self.plain
         p = subprocess.Popen([bash, str(self.hook), *args], cwd=self.ws, env={k: str(v) for k, v in self.env.items()},
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        p.stdin.write(json.dumps({"session_id": self.id, "source": source}).encode()); p.stdin.close()
+        p.stdin.write(json.dumps({"session_id": self.id, "source": source}).encode()); p.stdin.close(); p.stdin = None
         return p
 
     def end(self, p):
-        out = p.stdout.read().decode(); self.err = p.stderr.read().decode()
+        # Both pipes at once: a hook that waits for room in the one that nobody reads never ends. macOS can give a pipe only 512 bytes.
+        try: out, err = p.communicate(timeout=60)
+        except subprocess.TimeoutExpired: p.kill(); raise
+        out = out.decode(); self.err = err.decode()
         assert p.wait() == 0, "exit %d: %s" % (p.returncode, self.err[:300])
         assert "CANARY" not in out + self.err, "the output of bd leaked"
         self.raw = out
@@ -158,6 +161,9 @@ def no_awk():
         first = Session(a, path=p).first(); whole(first); has(first, "bd ready"); eq(first.count(UNREAD), 1); lacks(first, "probe")
 def no_other_tool():  # bd alone on the path: the first text is still whole
     for a in [*AGENTS, *PLAIN]: first = Session(a, path=limited_path()).first(); whole(first); has(first, "bd ready")
+def many_errors():  # a hook that fills the pipe of its errors still ends, as we read both pipes at once
+    hook = tmp / "loud"; hook.write_text("printf '%200000s' x >&2; echo text\n")
+    eq(Session(next(iter(PLAIN)), hook=hook).first(), "text")
 def no_program_file():  # an install without the awk file
     hook = plugin(); (hook.parent / "memory-text.awk").unlink()
     eq(Session("claude", hook=hook).second(), UNREAD)

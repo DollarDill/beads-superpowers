@@ -44,6 +44,10 @@ rm -rf "$MUT3"
 # them masquerade as red.
 assert_scratch_bead_absent() {  # assert_scratch_bead_absent <mutation-label> <scratch-bead-id>
   local label="$1" bead_id="$2" real_ids
+  # With no task database here, nothing can leak into it. Any other error of bd still fails below.
+  if grep -qF 'no beads database found' < <(cd "$REPO_ROOT" && bd list --limit 1 2>&1); then
+    echo "SELFTEST ok: '$label' (this repository has no task database)"; return
+  fi
   if ! real_ids=$(cd "$REPO_ROOT" && bd list --label kb --status all --limit 0 --json 2>/dev/null | jq -r '.[].id'); then
     echo "SELFTEST FAIL: '$label' — 'bd list --label kb --status all --limit 0 --json' failed; cannot verify no leak"; rc=1
     return
@@ -599,5 +603,121 @@ expect_red "picture letters: drawn, never named" bash "$REPO_ROOT/scripts/check-
 echo '![x](plain.svg) Install bd (A).' > "$SB24/page.md"
 expect_red "picture letters: named, not drawn" bash "$REPO_ROOT/scripts/check-picture-letters.sh" "$SB24/page.md"
 rm -rf "$SB24"
+
+# Mutation 25: check-question-evals.py fails when a question with choices has no eval, or its eval misses a choice.
+SB25=$(mktemp -d)
+mkdir -p "$SB25/skills/demo" "$SB25/evals/demo/demo-choice/graders"
+printf '```json\n{"questions": [{"header": "Review", "options": [{"label": "Test it (Recommended)"}, {"label": "Go on"}]}]}\n```\n' > "$SB25/skills/demo/SKILL.md"
+echo 'The question "Review" has "Test it" and "Go on".' > "$SB25/evals/demo/demo-choice/graders/every-choice.md"
+expect_green "question evals: every choice named (control)" python3 -I "$REPO_ROOT/scripts/check-question-evals.py" "$SB25"
+echo 'The question "Review" has "Go on".' > "$SB25/evals/demo/demo-choice/graders/every-choice.md"
+expect_red "question evals: a choice is missing" python3 -I "$REPO_ROOT/scripts/check-question-evals.py" "$SB25"
+rm -f "$SB25/evals/demo/demo-choice/graders/every-choice.md"
+expect_red "question evals: no eval" python3 -I "$REPO_ROOT/scripts/check-question-evals.py" "$SB25"
+rm -rf "$SB25"
+
+# Mutation 26: check-handovers.py fails when a handover is not on the list, or its line on the list is wrong.
+# It also fails when a skill that an agent can start is in no session, even if it hands over to nobody.
+SB26=$(mktemp -d)
+mkdir -p "$SB26/skills/alpha" "$SB26/skills/beta" "$SB26/skills/gamma-ray" "$SB26/scripts" "$SB26/evals/alpha/demo/graders"
+handovers() { python3 -I "$REPO_ROOT/scripts/check-handovers.py" "$SB26" "$@"; }
+list26() { printf '%s\n' "$@" > "$SB26/scripts/handovers.txt"; }
+# A longer word, a path, and a plain name with no hyphen are no handover.
+printf 'Invoke beads-superpowers:beta now.\nSee my-gamma-ray, gamma-ray-x, gamma-rays, x/gamma-ray and gamma-ray/x.md.\n' > "$SB26/skills/alpha/SKILL.md"
+echo '**Called by:** **alpha**' > "$SB26/skills/beta/SKILL.md"
+echo 'Unlike beta, this one waits.' > "$SB26/skills/gamma-ray/SKILL.md"
+echo 'tags: [demo, session]' > "$SB26/evals/alpha/demo/prompt.md"
+echo 'input_match: "alpha"' > "$SB26/evals/alpha/demo/graders/first.md"
+echo 'input_match: "beta"' > "$SB26/evals/alpha/demo/graders/second.md"
+good26=('alpha beta session:demo' 'beta alpha mention:listed as a caller' 'gamma-ray alone session:demo')
+echo 'input_match: "gamma-ray"' > "$SB26/evals/alpha/demo/graders/third.md"
+list26 "${good26[@]}"
+expect_green "handovers: a session, and a mention with a reason (control)" handovers --release
+expect_red "handovers: an argument that is not known" handovers --relase
+list26 'alpha beta session:demo' "${good26[2]}"
+expect_red "handovers: a pair with no line" handovers
+list26 "${good26[@]}" 'beta gamma-ray later:a-day'
+expect_red "handovers: a line with no pair" handovers
+list26 "${good26[@]}" 'alpha beta session:demo'
+expect_red "handovers: a line that is there twice" handovers
+list26 'alpha beta sesion:demo' "${good26[@]:1}"
+expect_red "handovers: a kind that is misspelled" handovers
+list26 'alpha beta session:demo' 'beta alpha mention:' "${good26[2]}"
+expect_red "handovers: a mention with no reason" handovers
+list26 'alpha beta later:' "${good26[@]:1}"
+expect_red "handovers: later with no session" handovers
+list26 'alpha beta later:a-day' "${good26[@]:1}"
+expect_green "handovers: later, before a release (control)" handovers
+expect_red "handovers: later, at a release" handovers --release
+list26 "${good26[@]:0:2}"
+expect_red "handovers: a skill that is in no session" handovers
+list26 "${good26[@]:0:2}" 'gamma-ray alone later:a-day'
+expect_green "handovers: a skill alone, before a release (control)" handovers
+expect_red "handovers: a skill alone, at a release" handovers --release
+list26 "${good26[@]:0:2}" 'gamma-ray alone mention:it is small'
+expect_red "handovers: a skill alone needs a session, not a reason" handovers
+list26 "${good26[@]}" 'delta alone later:a-day'
+expect_red "handovers: a line for a skill that is gone" handovers
+list26 "${good26[@]:0:2}"
+printf -- '---\nname: gamma-ray\ndisable-model-invocation: true\n---\nUnlike beta, this one waits.\n' > "$SB26/skills/gamma-ray/SKILL.md"
+expect_green "handovers: a skill that only the user starts needs no session (control)" handovers
+echo 'Unlike beta, this one waits.' > "$SB26/skills/gamma-ray/SKILL.md"
+list26 "${good26[@]}"
+echo 'Run gamma-ray first.' >> "$SB26/skills/beta/SKILL.md"
+expect_red "handovers: a name with a hyphen, in plain text" handovers
+echo '**Called by:** **alpha**' > "$SB26/skills/beta/SKILL.md"
+echo 'See `beta`.' >> "$SB26/skills/gamma-ray/SKILL.md"
+expect_red "handovers: a name in backticks" handovers
+echo 'Unlike beta, this one waits.' > "$SB26/skills/gamma-ray/SKILL.md"
+echo 'tags: [session-handoff]' > "$SB26/evals/alpha/demo/prompt.md"
+expect_red "handovers: the eval is not a session" handovers
+echo 'tags: [session]' > "$SB26/evals/alpha/demo/prompt.md"
+printf 'input_match: "beta"\nmin: 0\nmax: 0\n' > "$SB26/evals/alpha/demo/graders/second.md"
+expect_red "handovers: the session only checks that the next skill never starts" handovers
+rm -f "$SB26/evals/alpha/demo/graders/second.md"
+expect_red "handovers: the session does not name both skills" handovers
+# An empty skills/ and an empty list: only the check for that can fail.
+mv "$SB26/skills" "$SB26/old-skills"
+mkdir "$SB26/skills"
+list26 ''
+expect_red "handovers: no skill to read" handovers
+rm -rf "$SB26"
+
+# Mutation 27: check-bd-options.py fails on an option of bd, or a field of its files, that the list does not
+# hold, and on a line of the list that no skill uses. Help, and the options of other commands, never count.
+SB27=$(mktemp -d)
+mkdir -p "$SB27/skills/demo" "$SB27/hooks"
+CHECK27=(python3 -I "$REPO_ROOT/scripts/check-bd-options.py" "$SB27")
+skill27() { printf '%s\n' "$@" > "$SB27/skills/demo/SKILL.md"; }
+list27() { printf '%s\n' "$@" > "$SB27/list.txt"; }
+list27 '# a comment' 'create --parent' 'file parent_key' 'global -C'
+ALLOWED27=('Run `bd create "x" --parent <id>`.' '{"parent_key": "epic"}' 'Run `bd -C x ready`.')
+skill27 "${ALLOWED27[@]}" 'See `bd create --help` and `bd help --doc create`. Then `bd ready; git push --force` and `bd show | head -n 3`.' 'Write "bd create" --loud here.'
+expect_green "bd options: only what the list holds (control)" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd create "x" --labels y`.'
+expect_red "bd options: one option too many" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'bd create "a; b | c" \' '  --labels y'
+expect_red "bd options: on the next line, after a title with signs in it" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'bd create "a" \' '  --parent p \' '  --labels y'
+expect_red "bd options: on the third line of a command" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd -C .worktrees/x create "x" --labels y`.'
+expect_red "bd options: after a global option" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" '"bd close <id> --suggest-next" [shape=box];'
+expect_red "bd options: in quotes, as a flow chart writes it" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd create "x" --parent <a|b> --labels y`.'
+expect_red "bd options: after a placeholder with a choice" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd --readonly ready`.'
+expect_red "bd options: a global option" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd create "x" -p2`.'
+expect_red "bd options: with its value joined on" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" '{"from_key": "b"}'
+expect_red "bd options: one field of a file too many" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}"; echo 'bd prime --hook-json' > "$SB27/hooks/session-start"
+expect_red "bd options: one too many in a hook" "${CHECK27[@]}" --list "$SB27/list.txt"
+rm -f "$SB27/hooks/session-start"; list27 'create --parent' 'file parent_key' 'global -C' 'close --force'
+expect_red "bd options: a line that nothing uses" "${CHECK27[@]}" --list "$SB27/list.txt"
+rm -f "$SB27/skills/demo/SKILL.md"; list27 '# empty'
+expect_red "bd options: no file to read" "${CHECK27[@]}" --list "$SB27/list.txt"
+rm -rf "$SB27"
 
 exit "$rc"

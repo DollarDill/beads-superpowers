@@ -19,7 +19,7 @@ never from memory.
 ## Workflow
 
 **Id shapes.** Before first use, a session or bead id must wholly match `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`; one that fails is never used and is reported.
-Track the steps in beads: once step 2 fixes the session id and workspace, one `bd create --graph` makes the session bead `diagnosing-superpowers <session-id>` and its step beads (the file format is in the ledger setup of `beads-superpowers:executing-plans`): `1 Problem intake`, `2 Locate`, `3 Triage`, `4 Report` up front; `5 GitHub issues`, `6 Export`, `7 Similar sessions` when their condition fires. Steps 5–7 run only on their stated condition.
+Track the steps in beads: once step 2 fixes the session id and workspace, one `bd create --graph` makes the session bead `diagnosing-superpowers <session-id>` and its step beads (what goes in the file is in the ledger setup of `beads-superpowers:executing-plans`): `1 Problem intake`, `2 Locate`, `3 Triage`, `4 Report` up front; `5 GitHub issues`, `6 Export`, `7 Similar sessions` when their condition fires. Steps 5–7 run only on their stated condition.
 Close a step bead with reason `done` or `skipped: condition not met`. A bead's description is exactly the workspace path (as `~/…`) when under `~/.beads-superpowers/`, else `partner-named location, see case file`.
 Without bd (missing, no `.beads`, no shell, or a `BEADS_*` variable set: run step 2's check before any bd), keep the steps as a checklist in your response, as `beads-superpowers:getting-up-to-speed` does.
 

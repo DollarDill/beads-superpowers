@@ -61,7 +61,7 @@ When a decision is hard to reverse, surprising without context, and a genuine tr
 
 - One bead owner per plan: the session by default; implementers and reviewers never touch beads. A WHOLE plan may be delegated to one orchestrator subagent (where the harness supports nested subagents), which then owns its beads until it returns; the session touches none meanwhile.
 
-Include bead IDs in commit messages. If beads context wasn't injected, run `bd prime`. Session close = land the plane: `bd close` → `bd dolt push` → `git push`.
+Two or more new beads: one `bd create --graph` (ledger setup in executing-plans). Include bead IDs in commit messages. No beads context? Run `bd prime`. Session close = land the plane: `bd close`, then `bd dolt push` and `git push` once your partner says yes.
 
 ## Skill Name Resolution
 

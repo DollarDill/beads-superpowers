@@ -6,7 +6,7 @@ RUN apt-get update -qq && apt-get install -y -qq jq python3 >/dev/null && userad
 USER tester
 WORKDIR /home/tester
 ENV NPM_CONFIG_PREFIX=/home/tester/.npm-global PATH=/home/tester/.npm-global/bin:/home/tester/.local/bin:/usr/local/bin:/usr/bin:/bin
-RUN npm install -g --silent --allow-scripts=@beads/bd @beads/bd@1.4.2 \
+RUN npm install -g --silent --allow-scripts=@beads/bd @beads/bd@1.5.1 \
   && git config --global user.email test@example.com && git config --global user.name test && git config --global init.defaultBranch main \
   && for p in proj other; do mkdir $p && cd $p && git init -q && echo hi >README.md && git add . && git commit -qm init \
      && bd init --skip-agents </dev/null >/dev/null 2>&1 \
@@ -30,3 +30,12 @@ RUN a=$(uname -m | sed 's/aarch64/arm64/;s/x86_64/x64/') && mkdir -p .local/bin 
 FROM base AS muse
 # Meta's installer has no pinned version. The first run prints the version.
 RUN curl -fsSL https://dev.meta.ai/install.sh -o /tmp/muse.sh && { MUSE_NO_MODIFY_PATH=1 bash /tmp/muse.sh || true; } && muse --version
+# tests/sessions/run.sh plays whole sessions here. bubblewrap and socat are the
+# sandbox of Claude Code. It hides the home folder, so bd is in /usr/local too.
+FROM claude AS sessions
+USER root
+RUN apt-get update -qq && apt-get install -y -qq bubblewrap socat >/dev/null \
+  && NPM_CONFIG_PREFIX=/usr/local npm install -g --silent --allow-scripts=@beads/bd @beads/bd@1.5.1 \
+  && mkdir -p /home/tester/.claude /work && chown tester /home/tester/.claude /work && chmod 700 /home/tester/.claude
+ENV CLAUDE_CONFIG_DIR=/home/tester/.claude TMPDIR=/work DISABLE_AUTOUPDATER=1
+USER tester

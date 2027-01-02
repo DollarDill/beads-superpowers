@@ -77,7 +77,7 @@ When a skill **files a bead for discovered/follow-up work** (not planned work), 
 When verification cannot run because no verification command exists, or you cannot run it (no test suite, CI down, external dependency unavailable, no shell in this session):
 
 1. **Record the gap instead of closing:** say in your reply that verification could not run and give the exact command that would verify, then `bd note <id> "verification blocked: <reason>"` (e.g. `"verification blocked: no shell in this session"`). With no shell, hand your partner that `bd note` line, never a `bd close` for a result you have not seen.
-2. **Create a blocker:** `bd create "Set up verification for <feature>" -t task` and `bd dep add <current-task> <new-task>`
+2. **Create a blocker:** `bd create "Set up verification for <feature>" -t task --deps "blocks:<current-task>"`
 3. **Document partial verification:** Note what WAS verifiable (e.g., "linter passes, manual smoke test done, but no automated test suite exists")
 4. **Never silently skip:** A bead closed without verification evidence AND without a documented gap is worse than a bead left open
 

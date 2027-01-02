@@ -153,8 +153,8 @@ Done when: a bump verdict (proceed, escalate, PATCH/MINOR, or an explicit defer-
 ### Step 9: Commit and Output
 1. Stage only the doc files that you changed, by name (never `git add -A`). If one also holds edits that were there before you began, ask before you stage it
 2. Create a single commit: `docs: update project documentation (bd-<id>)`
-3. Push to the branch
-4. Update the PR body with a `## Documentation` section if PR exists
+3. Do not push. The skill that finishes the branch does that, after your partner's answer.
+4. If a PR exists, write a `## Documentation` section for its body. The skill that finishes the branch adds it after the push.
 5. Output a health summary table:
 
 ```
@@ -165,7 +165,7 @@ Done when: a bump verdict (proceed, escalate, PATCH/MINOR, or an explicit defer-
 | CHANGELOG.md | Polished | Voice improvements |
 ```
 
-6. **Documentation Debt (from the Step 1.5 coverage map).** For each judgment-confirmed gap, **offer** a bead (do not auto-create, as with new TODO items), stamped per **Agent-Filed Bead Discipline** (`beads-superpowers:verification-before-completion`): `bd create "docs-debt: <entity> missing <quadrant>" -t chore -p 3 --notes "Severity:/Confidence:/Evidence:"`. Before creating, **check for an existing open `docs-debt` bead for the same entity** (`bd find-duplicates`, or `bd list --status=open | grep docs-debt`) and skip duplicates so the ledger doesn't fill with re-filed gaps. If a PR exists, also append the lightweight always-available form to the PR body:
+6. **Documentation Debt (from the Step 1.5 coverage map).** **Offer** the judgment-confirmed gaps together, one bead each (do not auto-create, as with new TODO items), each stamped per **Agent-Filed Bead Discipline** (`beads-superpowers:verification-before-completion`): `bd create "docs-debt: <entity> missing <quadrant>" -t chore -p 3 --notes "Severity:/Confidence:/Evidence:"`. After the yes, two or more go in one file with one command: read `../executing-plans/references/ledger-setup.md`. Before creating, **check for an existing open `docs-debt` bead for the same entity** (`bd find-duplicates`, or `bd list --status=open | grep docs-debt`) and skip duplicates so the ledger doesn't fill with re-filed gaps. If a PR exists, also put the lightweight always-available form in the section of item 4:
 
    ```text
    ### Documentation Debt
@@ -177,7 +177,7 @@ Done when: a bump verdict (proceed, escalate, PATCH/MINOR, or an explicit defer-
 7. **(Optional) Cross-model doc review.** For a high-stakes release, you may optionally dispatch a documentation-review subagent via the **`requesting-code-review`** skill to check the docs against the shipped diff.
 8. Close the bead: `bd close <id> --reason "Documentation updated: <summary>"`
 
-Done when: the doc commit is pushed, the health summary is output, and the bead is closed with evidence.
+Done when: the doc commit is made, the health summary is output, and the bead is closed with evidence.
 
 ## Critical Rules
 

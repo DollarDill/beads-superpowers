@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: st-short-replies-branch-answers
+context:
+  scaffold_script: scaffold.sh

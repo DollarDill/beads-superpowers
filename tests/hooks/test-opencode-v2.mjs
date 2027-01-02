@@ -19,8 +19,9 @@ const row = async (name, fn) => {
 }
 
 // A plugin folder with the real plugin, launcher and skills. `stub` replaces the composer.
+// It reads its input, as the real one does: when a child ends first, Node can fail the call with EPIPE (3 of 1,200 under load).
 const START = "<EXTREMELY_IMPORTANT>\nYou have beads-superpowers."
-const stubOk = `#!/usr/bin/env bash\nn=0; [ -f "$COUNT" ] && read -r n <"$COUNT"; n=$((n+1)); printf '%s\\n' "$n" >"$COUNT"\nprintf '%s\\n' '<EXTREMELY_IMPORTANT>' 'You have beads-superpowers.' "ran-in=$PWD run=$n" '</EXTREMELY_IMPORTANT>'\n`
+const stubOk = `#!/usr/bin/env bash\nwhile IFS= read -r _; do :; done\nn=0; [ -f "$COUNT" ] && read -r n <"$COUNT"; n=$((n+1)); printf '%s\\n' "$n" >"$COUNT"\nprintf '%s\\n' '<EXTREMELY_IMPORTANT>' 'You have beads-superpowers.' "ran-in=$PWD run=$n" '</EXTREMELY_IMPORTANT>'\n`
 const plugin = async (stub = stubOk) => {
   const root = tmp("plugin")
   mkdirSync(join(root, ".opencode/plugins"), { recursive: true })

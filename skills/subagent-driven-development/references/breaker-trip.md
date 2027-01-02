@@ -39,8 +39,9 @@ breaker as evidence of a clean task.
 
 ## Trip procedure
 
-1. **File every unresolved finding** as a child bead on the epic, stamped
-   Severity / Confidence / Evidence per Agent-Filed Bead Discipline.
+1. **File every unresolved finding** as a child bead on the epic, each with its own
+   Severity / Confidence / Evidence stamp per Agent-Filed Bead Discipline. Two or more
+   go in one file with one command: `../../executing-plans/references/ledger-setup.md`.
    **Preserve each finding's severity: never flatten it** (see below).
 2. **Set the task bead `blocked`** and record the round count on it
    (`bd note <task-id> "fix rounds: N"`). Those counts are how the five-round cap

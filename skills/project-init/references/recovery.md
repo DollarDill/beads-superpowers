@@ -36,7 +36,7 @@ database (a provably safe same-version case auto-migrates; anything else stops).
 - **The user is the designated migrator** (one machine per team, by agreement): explain, confirm the
   backup exists (`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-migrate.jsonl ]; then mv -f ~/.beads-recovery/pre-migrate.jsonl ~/.beads-recovery/pre-migrate-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-migrate.jsonl`;
   `--all` includes memories, so the backup goes in a private dir, never the repo root; back up with
-  the old bd: on 1.4.0 `bd export` refuses an unmigrated store, so copy `.beads/` into `~/.beads-recovery/`
+  the old bd: the new one's `bd export` refuses an unmigrated store, so copy `.beads/` into `~/.beads-recovery/`
   while nothing writes to it), then
   hand the user the command: `bd migrate schema`; only if the remote-migrate gate refuses, `bd migrate schema --force`
   (the CLI twin of `BD_ALLOW_REMOTE_MIGRATE=1`), then `bd dolt push`. The agent never runs either.

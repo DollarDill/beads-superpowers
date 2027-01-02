@@ -13,7 +13,7 @@ Write the test first. Watch it fail. Write minimal code to pass.
 
 **Violating the letter of the rules is violating the spirit of the rules.**
 
-**Spec-backed:** implementation starts from an approved plan. Before the first edit, print this line on its own, with the path of the file you are working from: `Working from: <plan path>`. An approved spec but no plan? Run writing-plans first. A spec is never a `Working from:` target, not even for a one-function change. Nothing approved yet? Run brainstorming first. A plan task, a completed root-cause investigation, or a typo/comment/rename already satisfies this. So does **a bead that carries an approved design**, cited as `Working from: <bead-id> (short design, approved <date>)`, and so does a change that you showed whole and your partner approved, cited as `Working from: the change approved in chat`. Neither has a spec file (see Size the Work in beads-superpowers:brainstorming). What is never acceptable is starting with nothing approved at all.
+**Spec-backed:** implementation starts from an approved plan. Before the first edit, print this line on its own, with the path of the file you are working from: `Working from: <plan path>`. An approved spec but no plan? Run writing-plans first. A spec is never a `Working from:` target, not even for a one-function change. Nothing approved yet? Run brainstorming first. A plan task, a completed root-cause investigation, or a typo/comment/rename already satisfies this. So does **a bead that carries an approved design**, cited as `Working from: <bead-id> (short design, approved <date>)`, and so does a change that you showed whole and your partner approved, cited as `Working from: the change approved in chat` (not a bug fix: that starts with beads-superpowers:systematic-debugging). Neither has a spec file (see Size the Work in beads-superpowers:brainstorming). What is never acceptable is starting with nothing approved at all.
 
 ## When to Use
 
@@ -186,7 +186,7 @@ Confirm:
 
 **Test fails?** Fix code, not test.
 
-**Other tests fail?** Fix now.
+**Other tests fail?** Your change broke them: use beads-superpowers:systematic-debugging, and fix them now. They failed before it: ask your partner whether to fix them now or leave them. After a yes, use beads-superpowers:systematic-debugging before you change any code, even when the fix looks like one line.
 
 **"Other tests" means the project's suite, not just your file.** A
 green run of the test you wrote is not a green suite. Before you call

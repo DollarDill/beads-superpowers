@@ -13,7 +13,7 @@ Use this when you move to bd 1.4 or 1.5 from an older one, or when you see "bd r
 > [!WARNING]
 > The change is one-way. Only a backup takes you back.
 
-If you use Gas City, stop here and follow [its steps](https://github.com/gastownhall/beads/releases/tag/v1.4.0) first. An older Gas City cannot use the new database.
+If you use Gas City, stop here and follow [its steps](https://github.com/gastownhall/beads/releases/tag/v1.5.0) first. An older Gas City cannot use the new database: bd 1.5 needs Gas City 1.6.0.
 
 ## On one machine
 
@@ -49,6 +49,9 @@ If you use Gas City, stop here and follow [its steps](https://github.com/gastown
 ## On your other machines
 
 Change the database on one machine only. Then run `bd dolt push` there.
+
+> [!WARNING]
+> Does this machine have tasks that it never pushed? The steps below leave them out. On bd 1.4, run `bd dolt pull` with the old bd, then install the new bd, and skip the steps. On an older bd, stop: keep `.beads` as it is, and [ask for help](../../SUPPORT.md).
 
 On each other machine, install the new bd. Then take a new copy in each project:
 

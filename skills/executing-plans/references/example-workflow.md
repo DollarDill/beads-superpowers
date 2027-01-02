@@ -6,6 +6,7 @@ Read this when you want a worked end-to-end transcript of an inline run: setup, 
 You: I'm using the executing-plans skill to implement this plan inline.
 
 [test-driven-development loaded]
+[using-git-worktrees loaded: this plan has a worktree of its own]
 [Setup: feature branch verified; workspace .internal/sdd/feature-plan/ resolved; sibling plan directories left alone]
 [No open epic anchored "Plan: .internal/plans/feature-plan.md", so fresh: epic, 5 tasks and their order created from one file]
 [Read plan once; spec read]
@@ -20,6 +21,7 @@ Task 1: Hook installation script
 [Step 4: run it. PASS 1/1. Matches Expected.]
 [Step 5: commit d4e5f6a]
 [Contract: tests ran, output read, no deviations]
+[verification-before-completion loaded, before the first bd close]
 [npm test -- hooks → task-1-tests.log, 1/1 pass; bd close: complete (commits a1b2c3d..d4e5f6a, tests: npm test -- hooks → 1/1 pass; rulings: 0)]
 
 Task 2: Recovery modes
@@ -36,6 +38,7 @@ Task 2: Recovery modes
 
 [No open children under the epic: review-package plan MERGE_BASE HEAD, completion lines appended; dispatch code-reviewer on the most capable tier]
 Reviewer: One Important finding: progress reporting interval hardcoded. Two Minor.
+[receiving-code-review loaded, before any change to the code]
 [Re-grade by effect: Important stands; minors → epic notes as deferred]
 [Fix pass: test_progress_interval_configurable RED → extract PROGRESS_INTERVAL → GREEN; suite 12/12; commit]
 [Epic notes: Final: fixed hardcoded interval; test_progress_interval_configurable RED→GREEN, suite 12/12]

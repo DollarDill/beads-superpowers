@@ -37,6 +37,7 @@ Before defining tasks, map out which files will be created or modified and what 
 - Design units with clear boundaries and well-defined interfaces. Each file should have one clear responsibility.
 - You reason best about code you can hold in context at once, and your edits are more reliable when files are focused. Prefer smaller, focused files over large ones that do too much.
 - Files that change together should live together. Split by responsibility, not by technical layer.
+- **Found a bug in code that the plan builds on?** Then invoke the Skill tool for beads-superpowers:systematic-debugging before you plan a fix or a way around it. Stop at the root cause: its failing test and its fix are a task of the plan.
 - In existing codebases, follow established patterns. If the codebase uses large files, don't unilaterally restructure - but if a file you're modifying has grown unwieldy, including a split in the plan is reasonable.
 
 This structure informs the task decomposition. Each task should produce self-contained changes that make sense independently.
@@ -50,7 +51,7 @@ deliverable needs them; split only where a reviewer could meaningfully
 reject one task while approving its neighbor. Each task ends with an
 independently testable deliverable.
 
-In beads terms, a right-sized task is one bead (`bd create -t task --parent <epic-id>`): claimable, verifiable, and closeable on its own.
+In beads terms, a right-sized task is one bead: claimable, verifiable, and closeable on its own.
 
 ## Step Granularity
 
@@ -68,7 +69,7 @@ In beads terms, a right-sized task is one bead (`bd create -t task --parent <epi
 ```markdown
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use beads-superpowers:subagent-driven-development or beads-superpowers:executing-plans (the method is chosen at the Execution Handoff) to implement this plan task-by-task. Each Task becomes a bead (`bd create -t task --parent <epic-id>`). Steps within tasks use checkbox (`- [ ]`) syntax for human readability.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use beads-superpowers:subagent-driven-development or beads-superpowers:executing-plans (the method is chosen at the Execution Handoff) to implement this plan task-by-task. Each Task becomes a bead, all from one `bd create --graph`. Steps within tasks use checkbox (`- [ ]`) syntax for human readability.
 
 **Goal:** [One sentence describing what this builds]
 
@@ -155,11 +156,11 @@ git commit -m "add specific feature"
 ```
 ````
 
-**Beads integration:** When executing this plan, the executing skill creates an epic bead for the plan and a child task bead for each Task N. The `- [ ]` checkboxes remain in the markdown for human readability, but task-level tracking uses beads (`bd create`, `bd update --claim`, `bd close --reason`). Dependencies between tasks should be declared with `bd dep add`.
+**Beads integration:** When executing this plan, the executing skill creates an epic bead for the plan and a child task bead for each Task N. The `- [ ]` checkboxes remain in the markdown for human readability, but task-level tracking uses beads (`bd create`, `bd update --claim`, `bd close --reason`). Dependencies between tasks go in the same file as the tasks.
 
-**Atomic creation:** the executing skill creates the epic, its tasks and their order from one file with `bd create --graph`. It does not create them one by one in a loop. The exact format is in `executing-plans/references/ledger-setup.md`.
+**Atomic creation:** the executing skill creates the epic, its tasks and their order from one file with `bd create --graph`. It does not create them one by one in a loop. What goes in that file is in `executing-plans/references/ledger-setup.md`.
 
-**Required bead-body sections:** `bd lint` (Self-Review step 0) requires `## Success Criteria` in the epic bead's description and `## Acceptance Criteria` in each task bead's description. Include them at creation time: embed them in each bead's `description` in that file (or use the `acceptance_criteria` field). The epic's Success Criteria derive from the plan's **Goal**; each task's copy from its **Acceptance Criteria** block.
+**Required bead-body sections:** `bd lint` requires `## Success Criteria` in the epic bead's description and `## Acceptance Criteria` in each task bead's description. Include them at creation time: embed them in each bead's `description` in that file (or use the `acceptance_criteria` field). The epic's Success Criteria derive from the plan's **Goal**; each task's copy from its **Acceptance Criteria** block.
 
 ## What a Step Contains
 
@@ -192,13 +193,7 @@ catches both.
 
 After writing the complete plan, look at the spec with fresh eyes and check the plan against it. This is a checklist you run yourself, not a subagent dispatch.
 
-**0. Deterministic checks:** Run these commands and fix anything they flag before proceeding to the judgment checks below:
-
-```bash
-bd lint <epic-id>                                                    # required-section check on the epic
-bd list --parent <epic-id> --json -n 0 | jq -r '.[].id' | xargs -n1 bd lint   # same check on each child task
-bd ready --parent <epic-id> --explain                                # confirm dependency ordering
-```
+**0. Bead text:** the plan has a Goal for the epic's Success Criteria, and each task has its Acceptance Criteria. The beads do not exist yet: the executing skill makes them, and checks them with `bd lint`.
 
 **1. Spec coverage:** Skim each requirement in the spec. Every one MUST map to a task: point to it. A requirement with no task is either added as a task or surfaced to the user as an explicit, acknowledged cut. Silent omission is a plan failure.
 

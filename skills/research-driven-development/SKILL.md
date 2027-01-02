@@ -238,6 +238,8 @@ Confidence: <Confirmed|Speculative>
 Evidence: <file:line / source / repro | none>"
 ```
 
+Two or more go in one file with one command, each with its own stamp: read `../executing-plans/references/ledger-setup.md`.
+
 ## Red Flags / Anti-Rationalization
 
 | Thought | Reality |

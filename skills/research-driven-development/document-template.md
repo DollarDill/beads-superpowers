@@ -49,9 +49,9 @@ Filled in by the dispatching agent at Step 5.
 
 ## Recommended Beads
 
-[If research reveals follow-up work, list as bd create commands]
+[If research reveals follow-up work, list each item. No commands]
 
-- `bd create "Title" -t <type> -p <priority> --notes "Severity:/Confidence:/Evidence:"`: [Why]
+- <Title> (type: <type>, priority: <priority>). Severity: <...>, Confidence: <...>, Evidence: <...>. [Why]
 
 ## Open Questions
 

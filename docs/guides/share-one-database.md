@@ -51,10 +51,13 @@ Anyone who can read your code can see this address. They cannot open the reposit
 
 Do not run `bd init` here. It starts a second, separate database.
 
+> [!WARNING]
+> Use the same version of bd as your other machines. A newer bd changes its copy of the tasks, and prints `auto-applying`. If you then push, your other machines cannot open the tasks until they have the newer bd too. To go back before a push, install the older bd, move `.beads` away, run `git restore .beads`, and run `bd bootstrap` again. Tasks that you added since are only in the folder that you moved.
+
 ## Each day
 
 - Start with `bd dolt pull`.
-- End with `bd dolt push`. The agent does this when it finishes a piece of work.
+- End with `bd dolt push`. The agent does this when it finishes a piece of work, if you agreed to a push.
 
 If a push or a pull fails, ask your agent to use the `project-init` skill. It backs up before it repairs.
 

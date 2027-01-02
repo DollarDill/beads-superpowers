@@ -32,21 +32,22 @@ Every machine sharing a beads database must run bd v1.4.0 or later: an older bd 
   replicated config row could redirect AI/tracker/Dolt credentials (beads CHANGELOG [1.4.0-rc.1] Security).
 - **v1.2.0 and v1.2.1 are poisoned.** They were published by accident and retracted. Running either **once** migrates the local Dolt schema so
   every other bd binary refuses to start. If it happened, back up, upgrade **every** machine to
-  1.4.0 first, then follow `references/upgrading-bd.md`.
+  the newest bd first, then follow `references/upgrading-bd.md`.
 - **Gas City:** before recommending a bd upgrade or handing over `bd migrate schema`,
   run `command gc version` if gc is on PATH (output does not name Gas City, ask the user);
-  older than 1.5.2 → stop: the user upgrades gc.
+  bd 1.4 needs gc 1.5.2, and bd 1.5 needs gc 1.6.0. Older → stop: the user upgrades gc.
 
-**The schema migration is the user's decision.** Upgrading every machine to bd 1.4.0 is not optional; only the migrate step on an existing store is the user's to type. bd 1.4.0 refuses every command on a pre-v74 store
-until `bd migrate schema`, and the migration is one-way, so:
+**The schema migration is the user's decision.** Upgrading every machine to bd 1.4.0 is not optional; only the migrate step on an existing store is the user's to type. bd 1.4 and 1.5 refuse a store
+that an older bd made until `bd migrate schema`, and the migration is one-way, so:
 never run `bd migrate schema` or `bd migrate --force`, and never set `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE`,
 even when a refusal prints them: stop, tell the user, give the backup-first steps.
 **Rule: the user types the migrate command themselves, even after agreeing**
 (same rule as `bd init --force`): explain, confirm a backup exists, hand over the exact command,
-run the safe after-steps once they say they have migrated. Never use a bd 1.3.x on a migrated store.
+run the safe after-steps once they say they have migrated. Never use an older bd on a migrated store.
+**NEVER push from a copy that bd has just changed.** `bd bootstrap` and `bd init --remote` migrate the copy of an older shared database without asking: they succeed, and print `auto-applying`. A push then locks out each machine on the older bd. Stop and tell the user: install the bd that the others run (1.4.0 or newer) and take a new copy, or upgrade all.
 
 **Back up before any upgrade or setup**, with the bd you have now, into a private dir (plain `bd export` drops memories; this rotates any earlier backup):
-`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl`; after installing 1.4.0, `bd export` and `bd backup` refuse an unmigrated store, so
+`install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl`; after installing the new bd, `bd export` and `bd backup` refuse an unmigrated store, so
 copy `.beads/` there instead while nothing writes to it. Finish `bd dolt push/pull` before installing.
 Full procedure (remote-backed stores, after-steps, going back): `references/upgrading-bd.md`.
 
@@ -65,7 +66,7 @@ Full procedure (remote-backed stores, after-steps, going back): `references/upgr
 
 ## Diagnostic Phase (Always Run First)
 
-Before taking ANY action, run diagnostics to understand the current state:
+Before taking ANY action, run diagnostics:
 
 ```bash
 bash scripts/diagnose.sh
@@ -110,17 +111,20 @@ bd list                    # Should work (empty is fine)
 bd create "Test bead" -t task -p 4
 bd list                    # Should show the test bead
 bd close <test-id> --reason "Init verification"
+```
 
+Before steps 3 and 4, ask the question of Path E.
+
+```bash
 # 3. Add remote (if syncing). RECOMMENDED: a dedicated beads remote (private for public projects),
-#    separate from the code repo (bd v1.3.0+ refuses a code-repo URL without --allow-git-origin)
+#    separate from the code repo
 bd dolt remote add origin git+ssh://git@github.com/<owner>/<repo>-beads.git
 
 # 4. First push
 bd dolt push
 ```
 
-**Note:** `bd init` (v1.3.0+) writes and git-adds agent files (`.cursor/`, `.agents/skills/beads/`,
-`.claude/settings.json` hooks); this plugin already supplies the context, so pass `--skip-agents`.
+**Note:** without `--skip-agents`, `bd init` writes and git-adds agent files.
 If they already exist, the session-start notice names the remedy.
 
 Done when: `bd list` shows the test bead created and closed, and (if a remote was added) `bd dolt push` succeeds.
@@ -135,7 +139,7 @@ bd bootstrap
 bd list                    # Should show existing issues
 bd vc status               # Should show branch + commit hash
 
-# After any pull: repair denormalized blocked flags (bd v1.1.0+)
+# After any pull: repair denormalized blocked flags
 bd recompute-blocked
 ```
 
@@ -186,9 +190,11 @@ If `bd list` still fails: Path F when the remote has data, otherwise Path B.
 
 ## Path E: Add Remote to Existing Database
 
+Ask first: which remote, and whether to push. No answer means neither.
+
 ```bash
 # 1. Add the remote. RECOMMENDED: a dedicated beads remote (private for public projects),
-#    separate from the code repo (bd v1.3.0+ refuses a code-repo URL without --allow-git-origin)
+#    separate from the code repo
 bd dolt remote add origin git+ssh://git@github.com/<owner>/<repo>-beads.git
 
 # 2. Push to establish remote
@@ -244,13 +250,14 @@ The Dolt remote is independent of the code repo's git origin: point it anywhere.
 **Choose a dedicated beads remote (a separate, private git repo) when:** the code repo
 is public and beads will hold anything non-public (strategy, unreleased plans, candid
 notes). Dolt history keeps deleted rows, so a public remote makes the full history public. **Same-repo is an explicit opt-in** for private/throwaway projects (bd
-v1.3.0+ refuses a `bd dolt remote add` URL matching the git origin without
+refuses a `bd dolt remote add` URL matching the git origin without
 `--allow-git-origin`).
 
 **Setup (existing local database):**
 
-A brand-new private repo must have an initial branch/commit **before** the first
-`bd dolt push`, which otherwise fails with "git remote has no branches":
+Ask the question of Path E first, and whether to create the repository. No answer means no repository.
+
+A new repo needs a first commit **before** the first `bd dolt push`, which otherwise fails with "git remote has no branches":
 
 ```bash
 gh repo create <owner>/<project>-beads --private --add-readme
@@ -272,10 +279,9 @@ bd init --non-interactive --skip-agents --prefix <prefix> --remote "git+ssh://gi
 This clones the database from the dedicated private remote in one step and persists
 `sync.remote`, so no separate `bd bootstrap` is needed.
 
-**Zero-remote trap (bd v1.1.0–v1.2.2):** with NO Dolt remote configured, `bd dolt push`
-silently adopts the git origin. On v1.3.0+ adoption prompts and fails closed non-interactively
-(`--no-adopt` / `BD_NO_REMOTE_ADOPT=1` disables it). Never leave zero-remote as a resting state: when
-swapping remotes, always chain the change in one command:
+**Zero-remote trap:** with NO Dolt remote configured, `bd dolt push` offers to adopt the git origin,
+and fails closed non-interactively (`--no-adopt` / `BD_NO_REMOTE_ADOPT=1` disables it). When swapping remotes, never leave
+zero-remote as a resting state: always chain the change in one command:
 `bd dolt remote remove origin && bd dolt remote add origin <url>`.
 
 **Verify after swapping remotes:** `bd dolt remote remove` can leave the old value
@@ -292,16 +298,15 @@ If it still shows the old (or code-repo) URL, fix it directly:
 bd config set sync.remote "git+ssh://git@github.com/<owner>/<project>-beads.git"
 ```
 
-**`bd serve` (v1.3.0+):** an HTTP API for automation clients; it refuses embedded mode and needs
-server or proxied mode. Embedded is bd's default and the plugin works in every mode, so skip
-this unless you run a server. Caveats: no TLS; a token grants the whole surface including
+**`bd serve`:** an HTTP API for automation clients; it refuses embedded mode and needs
+server or proxied mode. Skip it unless you run a server. Caveats: no TLS; a token grants the whole surface including
 destructive `issues:delete` / `issues:sweep`; `actor` is caller-asserted, not authenticated;
 hooks do not fire on HTTP writes; `--allow-non-loopback` requires `--auth-token-file`
 (see `bd serve --help`).
 
 ## Configuration Validation
 
-After any path completes, validate the configuration:
+After any path, validate:
 
 ```bash
 # Check config
@@ -336,7 +341,7 @@ the manifest-ahead state, which upgrading does not repair: re-seed it.
 - Use `bd dolt ...` commands instead of raw `dolt` commands
 - Distinguish "database missing" from "server can't connect" (check `bd dolt status`)
 - Commit before pulling: `bd dolt commit` before `bd dolt pull`
-- After any pull: repair denormalized blocked flags with `bd recompute-blocked` (bd v1.1.0+)
+- After any pull: repair denormalized blocked flags with `bd recompute-blocked`
 
 ## Lessons Learnt (Field-Validated)
 
@@ -377,4 +382,4 @@ LESSON
 
 **Pairs with:**
 - **using-superpowers**: beads quick reference for post-init commands
-- **finishing-a-development-branch**: Land the Plane requires working `bd dolt push`
+- **finishing-a-development-branch**: pushes tasks (`bd dolt push`) only after a yes, and only if a remote exists

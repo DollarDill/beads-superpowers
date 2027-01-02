@@ -84,7 +84,7 @@ NOTICE='do NOT run `bd migrate schema`'
 PERSON='Back up first, then run'
 # Exact fixed copy (brief, "Exact copy"), written out here on purpose so a
 # hook-side edit to the text is caught.
-FULL_NOTICE='bd is installed but refuses this project'"'"'s beads database until bd'"'"'s one-way schema migration (v74) runs. That is the user'"'"'s decision: do NOT run `bd migrate schema` or `bd migrate --force`, and do NOT set `BD_ALLOW_MIGRATE` / `BD_ALLOW_REMOTE_MIGRATE`. Tell the user, and use the project-init skill for the backup-first upgrade steps.'
+FULL_NOTICE='bd is installed but refuses this project'"'"'s beads database until bd'"'"'s one-way schema migration runs. That is the user'"'"'s decision: do NOT run `bd migrate schema` or `bd migrate --force`, and do NOT set `BD_ALLOW_MIGRATE` / `BD_ALLOW_REMOTE_MIGRATE`. Tell the user, and use the project-init skill for the backup-first upgrade steps.'
 FULL_PERSON='beads: bd refuses this project'"'"'s database until its one-way schema migration runs. Back up first, then run `bd migrate schema` yourself if you choose to upgrade (project-init has the steps).'
 
 fail() { echo "FAIL: $*"; exit 1; }
@@ -151,6 +151,12 @@ case "$OUT" in *"$NOTICE"*) fail "no bd: notice present" ;; esac
 ( BSP_SOURCED=1 . "$HOOK"
   bsp_is_schema_refusal "$(cat "$TMP/refusal-json")" || exit 11
   bsp_is_schema_refusal "$(cat "$TMP/refusal-text")" || exit 12
+  # The same two forms from bd 1.5.1, on a store that 1.4 made
+  bsp_is_schema_refusal 'This database is at schema v74; this bd release uses schema v75.
+  To upgrade this database (one-way; older bd releases cannot read it):
+      bd migrate schema' || exit 15
+  bsp_is_schema_refusal '{"error": "database schema is at v74; this bd requires v75 (1 pending migration(s))",
+  "migrate_consent": {"human_decision_required": true, "options": [{"commands": ["bd migrate schema"]}]}}' || exit 16
   ! bsp_is_schema_refusal "Error: no beads database found" || exit 13
   ! bsp_is_schema_refusal "bd migrate schema" || exit 14 ) \
   || fail "bsp_is_schema_refusal unit check (exit $?)"

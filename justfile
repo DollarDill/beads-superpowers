@@ -34,9 +34,10 @@ selftest:
     bash scripts/check-convention-sync.sh --self-test
 
 # Release eval gate: every skill changed since origin/main has core-fire,
-# core-nofire and core-behaviour cases. Release-time only — not part of check.
+# core-nofire and core-behaviour cases, and every handover between skills has a
+# session. Release-time only — not part of check. Both checks always run.
 evalgate:
-    bash scripts/check-eval-gate.sh
+    rc=0; bash scripts/check-eval-gate.sh || rc=$?; python3 -I scripts/check-handovers.py --release || rc=1; exit $rc
 
 # Baseline eval: one skill's cases against <ref> (snapshot) and the working tree,
 # per-case with-arm pass rates side by side. Spends API credit. EVALBASE_RUNS=<n> sets runs.
@@ -60,3 +61,9 @@ shells:
 # Name one to run it alone: just agents muse. Needs Docker.
 agents *NAMES:
     bash tests/agents/run.sh {{NAMES}}
+
+# Play whole sessions in a container. Alone, it runs the free test of the runner. Needs Docker.
+# --free loads the real cases with a fake model. --paid <label> --runs <n> spends money: ask first.
+[positional-arguments]
+sessions *ARGS:
+    if [ $# = 0 ]; then bash tests/sessions/test-runner.sh; else bash tests/sessions/run.sh "$@"; fi

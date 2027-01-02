@@ -46,7 +46,7 @@ How-to and workflow live in the **skills**: flag such an item for a skill, and d
 
 Reference-class memories (`research`/`design`/`decision`) live as **deferred knowledge-beads**, not in the memory store. A deferred bead is never auto-injected at session start, so pointers stay out of every session's context but keep persistence and Dolt sync.
 
-- **Bead:** `status=deferred` with a far-future `--defer 2099-01-01`, never `closed` (closed beads are GC-deleted at 90d). `issue_type` matches the subtype (`research`/`design`/`decision`). Every knowledge-bead also carries the class-marker label `kb` plus 1–3 topic labels from the controlled vocabulary (`scripts/kb-label-vocab.txt`).
+- **Bead:** `status=deferred` with a far-future `--defer 2099-01-01`, never `closed` (`bd gc` deletes closed beads after 90 days). `issue_type` matches the subtype (`research`/`design`/`decision`). Every knowledge-bead also carries the class-marker label `kb` plus 1–3 topic labels from the controlled vocabulary (`scripts/kb-label-vocab.txt`).
 - **Body:** the research doc / ADR stays on disk as the source of truth; the bead is the queryable index/pointer via `metadata.doc` (display-only), with a distilled summary as the description:
 
   ```bash
@@ -57,7 +57,7 @@ Reference-class memories (`research`/`design`/`decision`) live as **deferred kno
 
 - **Retrieval:** `bd list --label <topic> --status all` (topic) and `bd search "<kw>" --status all` (keyword). Never use metadata filters (broken in `bd`) or `find-duplicates`.
 - **Lifecycle:** `bd supersede <old> --with <new>` on replacement. The superseded bead closes and decays, and the live pointer stays deferred.
-- **Move-out invariant (curator route step):** write the deferred knowledge-bead → **verify** (`bd show <id>` returns it) → **then** forget the memory (forget block). Never forget first. Existence-check before writing (idempotent re-run). Run the secret/PII scan on the body first: **flag for removal, never relocate** a secret into a bead.
+- **Move-out invariant (curator route step):** write the deferred knowledge-bead → **verify** (`bd show <id>` returns it) → **then** forget the memory (forget block). Never forget first. Several notes go in one file with one command (`../executing-plans/references/ledger-setup.md`): then `bd show` each new ID before you forget its memory. Existence-check before writing (idempotent re-run). Run the secret/PII scan on the body first: **flag for removal, never relocate** a secret into a bead.
 - **Aging path:** a memory that is now only background can retire into a deferred knowledge-bead too, not just a tombstone. The same move-out invariant applies (write → verify → forget): never leave a copy in both stores.
 
 ## The sweep

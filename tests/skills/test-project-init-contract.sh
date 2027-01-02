@@ -11,7 +11,7 @@ U="$R/references/upgrading-bd.md"
 pin '## Version floor: bd v1.4.0 minimum. NEVER install v1.2.0 or v1.2.1'
 pin '**Minimum supported: bd v1.4.0.**'
 pin '[1.4.0-rc.1] Security'
-pin 'clone to 1.4.0 *first*' "$U"
+pin 'clone to the newest bd *first*' "$U"
 pin '1. Run `bd recompute-blocked` once per workspace' "$U"
 absent '1. Then run' "$U"
 absent '**Minimum supported: bd v1.3.1.**'
@@ -26,9 +26,22 @@ pin '**The schema migration is the user'"'"'s decision.**'
 pin 'never run `bd migrate schema` or `bd migrate --force`, and never set `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE`'
 pin '**Rule: the user types the migrate command themselves, even after agreeing**'
 pin 'even when a refusal prints them'
-pin 'Never use a bd 1.3.x on a migrated store'
+pin 'Never use an older bd on a migrated store'
 pin 'Upgrading every machine to bd 1.4.0 is not optional'
 pin 'before recommending a bd upgrade'
+# Path E sends the tasks to a remote: the question comes before its first command
+PATHE="$(awk '/^## Path E:/{on=1; next} /^## /{on=0} on && NF' "$F")"
+[ "$(head -n1 <<<"$PATHE")" = 'Ask first: which remote, and whether to push. No answer means neither.' ] || { echo "FAIL: Path E does not start with the question"; fail=1; }
+# Path A and the private remote point to that question, before their first command that makes or uses a remote
+asks_first() { # section heading, the question, the first such command
+  awk -v h="$1" -v q="$2" -v c="$3" 'index($0, h)==1{on=1; next} /^## /{on=0} on && index($0, q)==1{asked=1} on && index($0, c)==1{found=1; if (!asked) bad=1} END{exit !(asked && found && !bad)}' "$F" \
+    || { echo "FAIL: no question before '$3' in: $1"; fail=1; }
+}
+asks_first '## Path A:' 'Before steps 3 and 4, ask the question of Path E.' 'bd dolt remote add'
+asks_first '## Multi-Repo' 'Ask the question of Path E first, and whether to create the repository. No answer means no repository.' 'gh repo create'
+# "No answer means neither" leaves a project with no remote: only a swap must not stop there
+pin 'When swapping remotes, never leave'
+absent 'Never leave zero-remote as a resting state'
 # I2 — the rotating pre-upgrade backup chain stays inline in SKILL.md
 pin 'install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl'
 # final-fix1 I1/I2 (k115b) — Gas City gate covers the migrate handover too; `command gc version` bypasses aliases
@@ -39,23 +52,31 @@ absent 'check `gc version`'
 pin 'run `command gc version`' "$U"
 pin 'output does not name Gas City, ask the user whether they use Gas City' "$U"
 absent 'and older than 1.5.2, stop' "$U"
-pin '**Gas City 1.5.1 or older:** migrate nothing' "$U"
+pin '**Gas City too old for this bd:** migrate nothing' "$U"
 pin 'the user stops the city (`gc stop`)' "$U"
-pin 'goes back to bd 1.3.4 on the still-unmigrated store' "$U"
+pin 'goes back to the old bd on the still-unmigrated store' "$U"
 # final-fix1 I3 — Path C backup has the raw-copy fallback bd 1.4.0 needs
-pin 'on 1.4.0 `bd export` refuses an unmigrated store, so copy `.beads/` into `~/.beads-recovery/`' "$REC"
+pin 'the new one'"'"'s `bd export` refuses an unmigrated store, so copy `.beads/` into `~/.beads-recovery/`' "$REC"
 # final-fix1 M4 — re-bootstrap moves the local store aside first (export refuses)
 pin 'moves its local `.beads/` aside first (a raw copy' "$U"
 absent 'or re-bootstraps from the remote' "$U"
-pin 'older than 1.5.2'
-pin 'after installing 1.4.0, `bd export` and `bd backup` refuse an unmigrated store'
+pin 'bd 1.4 needs gc 1.5.2, and bd 1.5 needs gc 1.6.0'
+pin 'bd 1.4 needs gc 1.5.2, and bd 1.5 needs gc 1.6.0' "$U"
+pin 'after installing the new bd, `bd export` and `bd backup` refuse an unmigrated store'
 pin 'references/upgrading-bd.md'
 pin 'use the same target your hooks already use' "$U"
 pin 'Running `bd migrate schema` is the consent' "$U"
 pin 'exactly one clone migrates and runs `bd dolt push`' "$U"
-pin 'Going back from a 1.4.0 migration means restoring the backup' "$U"
-pin 'the user upgrades gc to 1.5.2 by gc'"'"'s own guide' "$U"
-pin 'https://github.com/gastownhall/beads/releases/tag/v1.4.0' "$U"
+pin 'Going back means restoring the backup' "$U"
+pin 'the user upgrades gc by its own guide' "$U"
+pin 'https://github.com/gastownhall/beads/releases' "$U"
+# A newer bd that copies an older shared database changes the copy without a question (seen on 1.5.1).
+pin 'NEVER push from a copy that bd has just changed'
+pin 'auto-applying'
+# Below 1.4 no pull was tried, so the agent stops, as docs/guides/upgrade.md tells the user.
+pin '**A clone below 1.4 has work that it never pushed?** Stop' "$U"
+# Work that was never pushed comes through with a pull by the old bd (1.4.2 to 1.5.1, tried with four clones).
+pin 'The pull merges that work' "$U"
 pin 'Add `--beads` only if hooks already live in `.beads/hooks/`' "$U"
 pin 'Every refused command first prints a misleading "Smart gate (BD_SMART_GATE)' "$U"
 pin 'schema version mismatch: database is at v65' "$U"

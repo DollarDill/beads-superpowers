@@ -48,6 +48,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 - **Skills track work with `bd`.** Never add `TodoWrite` or a Markdown task list.
 - **A rule that matters lives in `skills/` or the hook.** `yegge.md` is optional, so a rule that is only there is a rule that the product does not have.
 - **Never state `bd` syntax from memory:** on first use of a command or flag this session, read `bd <cmd> --help`.
+- **Let bd explain itself.** A skill names the command, and sends the agent to its help. `scripts/check-bd-options.py` fails on a new option of bd. Exact commands stay where a mistake loses data.
 - One bead owner per plan: the session by default; implementers and reviewers never touch beads. A WHOLE plan may be delegated to one orchestrator subagent (where the harness supports nested subagents), which then owns its beads until it returns; the session touches none meanwhile.
 - **Use flags that never wait for an answer:** `cp -f`, `mv -f`, `rm -f`.
 
@@ -60,7 +61,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 5. Keep `SKILL.md` under 19,000 bytes. At 20,000, an agent loses the end of it when its session is compacted.
 6. Some lines must stay the same in several skills. `scripts/check-convention-sync.sh` names them.
 7. Write plain text: no em dash and no emoji. `scripts/check-plain-characters.sh` finds them.
-8. Refer to another skill as `beads-superpowers:<skill>`.
+8. Refer to another skill as `beads-superpowers:<skill>`. To start it, give an order with a moment: "invoke the Skill tool for X before you do Y".
 9. Add or update its evals, then run `just guards` and `just contracts`.
 
 To remove a skill, delete its whole folder, with the files that git ignores.
@@ -77,6 +78,7 @@ just hooks       # the start hook. After a change to hooks/ or using-superpowers
 just selftest    # that the guards can fail. After a change to a guard
 just agents      # six real agents, offline, with a fake model. After a change to an adapter or the start hook. Needs Docker
 just shells      # the launcher under four shells. After a change to run-hook.cmd or run-hook-unix.sh. Needs Docker or Podman
+just sessions    # the runner of the session evals, free. After a change to tests/sessions/. Needs Docker
 just server      # the mockup server in brainstorming. After a change to it
 ```
 
@@ -100,12 +102,39 @@ bash scripts/check-eval-discovery.sh <result>
 
 - Keep every case under `evals/<skill>/`, never inside `skills/`. An install copies each skill folder whole.
 - Run from a worktree with no other checkout inside. Any `evals` folder below the root would run too.
-- Never grant Bash. Add `--allow-tools Write Edit` only for the cases that declare them. Their tags are `grant-write`, `<prefix>-grant-write` and `<prefix>-agent-write`.
+- Never grant Bash on your own machine. Only the sessions below have it, inside their container. Add `--allow-tools Write Edit` only for the cases that declare them. Their tags are `grant-write`, `<prefix>-grant-write` and `<prefix>-agent-write`.
 - The judge must be a different model from the agent under test.
+- The cases tagged `short-replies` need a run of their own, on the most capable model: `--tag short-replies --model opus --judge-model sonnet`. The usual model passes them on text that fails for the stronger one.
+- A question with choices in a skill needs a grader `every-choice.md` that names its header and each label. `scripts/check-question-evals.py` finds one with no eval.
+- A skill that names another skill needs a line in `scripts/handovers.txt`: the eval session that plays the handover, or why there is none. `scripts/check-handovers.py` finds a missing or stale line. It also finds a skill that is in no session.
 - To compare a skill with an older version: `just evalbase <ref> <skill>`. It runs the code in `<ref>`, so name only a commit that you trust.
+- `just evalbase` cannot play a session. If the cases that you name hold one, it stops before any run. Name a case that is not a session.
 - To read results in skill-creator's viewer, add `--keep-temp` to the run. Then use `python3 -I scripts/eval-to-skill-creator.py <result> --out <dir>`. Check `contamination.json` before you share it.
 - Use skill-creator to draft cases, never to run them. Its own runner works in your real checkout.
 - Do not use skill-creator to measure or improve a `description` while this plugin is installed. The installed skill answers first, and correct triggers count as misses.
+
+### Play whole sessions
+
+A session is a case with the tag `session`. The other evals check one reply or one step: a session plays a whole piece of work, with several messages from the user and real `git` and `bd` commands, in a container.
+
+After you change a skill, play the sessions that `scripts/handovers.txt` names for it. Before a release, play all of them.
+
+```bash
+just sessions                                              # the free test of the runner
+just sessions --free                                       # load every session, with a fake model
+just sessions --paid <label> --runs <n> --case <session>   # real models. Without --case, every session
+just sessions --paid <label> --check-only                  # would a paid run start? It does not check the image
+just sessions --mark-read                                  # record that you read each changed file in full
+# Cut the skill text that a session tests. The session must then fail.
+just sessions --paid <label> --runs <n> --case <session> --break <session>
+```
+
+- One run costs about $0.35 to $2.15 at list price, by session. Ask before each batch.
+- Play only a commit that somebody read line by line, and never a contributor's branch: the sign-in of the evals is attached to the container.
+- A paid run stops, and shows what changed, until you read those files and run `--mark-read`. Commit first: it also stops on uncommitted changes.
+- The bar is 7 of 8 runs. No run may miss a check on a merge or a push, or a check on a fix that you are proving.
+- A run that a limit cuts off counts as not run. Play it again.
+- The results are in `.internal/evals/sessions/<label>/`. Each batch needs a new label.
 
 ## Branches
 
@@ -118,8 +147,8 @@ bash scripts/check-eval-discovery.sh <result>
 Do steps 1 to 5 on `dev`.
 
 1. Check the docs against the code with `document-release`.
-2. Run `just check`, `just selftest` and `just evalgate`. The last one needs three kinds of case for each changed skill: `core-fire`, `core-nofire` and `core-behaviour`.
-3. Run every eval in two parts: the cases that write files, and the rest. Then check that no case was missed: `bash scripts/check-eval-discovery.sh --union <result> <result>`.
+2. Run `just check`, `just selftest` and `just evalgate`. The last one needs three kinds of case for each changed skill: `core-fire`, `core-nofire` and `core-behaviour`. It also needs an eval session for each handover in `scripts/handovers.txt` that is not a mention.
+3. Run every eval in three parts: the cases that write files, the sessions, and the rest. Then check that no case was missed, and that none is in two results: `bash scripts/check-eval-discovery.sh --union <result> <result> <result>`. Never give it the result of a `--break` run, as it cannot tell.
 4. Write `docs/releases/v<X-Y-Z>.md` for users: at most 300 words and one picture. The changelog stays the full record: one or two plain sentences for each change that a user would notice. Name everyone who helped since the last release, with code or without.
 5. Set the version everywhere: `./scripts/bump-version.sh <version>`. `.version-bump.json` lists each place. Never edit one by hand.
 6. `git switch main && git merge --ff-only dev`. If it fails, someone changed `main` directly. Find out why.

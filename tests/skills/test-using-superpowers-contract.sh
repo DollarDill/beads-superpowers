@@ -39,4 +39,7 @@ pin 'If no skill applies, or one turns out wrong for the situation, just answer.
 pin "**A skill's question is your human partner's to answer.** Show every option"
 pin 'NEVER drops an option, and NEVER lets you pick one as "my call"'
 pin 'Only an instruction that names that choice answers it.'
+# Every session reads this line, so it must not order a push that the user did not approve.
+# shellcheck disable=SC2016  # pins are literal shell text, not expansions
+pin 'Session close = land the plane: `bd close`, then `bd dolt push` and `git push` once your partner says yes.'
 [ "$fail" -eq 0 ] && echo "PASS: using-superpowers contract" || exit 1

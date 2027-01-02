@@ -28,7 +28,9 @@ digraph parallel_batch {
     "bd swarm validate <epic-id>" [shape=box];
     "bd ready --parent <epic-id>" [shape=box];
     "How many unblocked?" [shape=diamond];
-    "0: All done → finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+    "0: Is the list of every open status empty?" [shape=diamond];
+    "Final review, then finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+    "Finish the claimed task. Blocked: finish it, or stop and surface it" [shape=box];
     "1: Sequential mode (run in epic worktree)" [shape=box];
     ">1: Parallel batch" [shape=box];
     "Create bd worktree per task (max 5)" [shape=box];
@@ -44,7 +46,10 @@ digraph parallel_batch {
 
     "bd swarm validate <epic-id>" -> "bd ready --parent <epic-id>";
     "bd ready --parent <epic-id>" -> "How many unblocked?";
-    "How many unblocked?" -> "0: All done → finishing-a-development-branch" [label="0"];
+    "How many unblocked?" -> "0: Is the list of every open status empty?" [label="0"];
+    "0: Is the list of every open status empty?" -> "Final review, then finishing-a-development-branch" [label="yes"];
+    "0: Is the list of every open status empty?" -> "Finish the claimed task. Blocked: finish it, or stop and surface it" [label="no"];
+    "Finish the claimed task. Blocked: finish it, or stop and surface it" -> "bd ready --parent <epic-id>" [label="finished"];
     "How many unblocked?" -> "1: Sequential mode (run in epic worktree)" [label="1"];
     "1: Sequential mode (run in epic worktree)" -> "bd ready --parent <epic-id>" [label="after task completes"];
     "How many unblocked?" -> ">1: Parallel batch" [label="2-5+"];
@@ -109,7 +114,7 @@ digraph parallel_batch {
    If fail → invoke systematic-debugging → fix before next batch
 
 9. Re-run bd ready --parent <epic-id>
-   Repeat from step 3 until no tasks remain
+   Repeat from step 3. Nothing ready? See Mode Selection: it can mean done, or blocked
 
 10. If N == 1 at any point:
    Sequential mode: run in epic worktree directly, no per-task worktree needed
@@ -134,7 +139,9 @@ When a parallel task fails review:
 tasks = bd ready --parent <epic-id>
 
 if len(tasks) == 0:
-    All done → invoke finishing-a-development-branch
+    Nothing is ready. Is `bd list --parent <epic-id> --status open,in_progress,blocked,deferred` empty too?
+      Yes: all done, so the final review, then finishing-a-development-branch
+      No:  a task is blocked or still claimed. Finish it, or stop and surface it
 elif len(tasks) == 1:
     Sequential mode (run in epic worktree, existing behavior)
 elif len(tasks) <= 5:

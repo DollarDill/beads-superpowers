@@ -11,7 +11,7 @@ description: Use when implementation is complete and you need to integrate the w
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
-**Session close only?** Nothing to integrate (a plain session close): go straight to Step 7 (Land the Plane) and skip the menus in Steps 1–6.
+**Session close only?** Nothing to integrate (a plain session close): go straight to Step 7 (Land the Plane) and skip the menus in Steps 1–6. It asks once before a push.
 
 ## The Process
 
@@ -77,13 +77,13 @@ Or ask: "This branch split from main - is that correct?"
 
 ### Step 3.5: Docs-Audit Gate
 
-document-release must have run on this branch. Evidence: a `docs:` commit in `git log <base>..HEAD` not followed by later code commits, or a clean-audit statement from this session. Missing or in doubt → invoke `beads-superpowers:document-release` now (it exits cheaply when the diff does not affect docs).
+document-release must have run on this branch. Evidence: this session loaded it and finished its audit after the last code commit, or `git log <base>..HEAD` has a `docs:` commit with no code commit after it. Your own look at the docs, or a line that says they are fine, is no evidence. Missing or in doubt → invoke the Skill tool for `beads-superpowers:document-release` before you present any option (it exits cheaply when the diff does not affect docs).
 
 If the audit cannot complete, neither silently pass nor block: prepend "WARNING: docs audit could not complete: <reason>" to the Step 4 options question. The user decides.
 
 ### Step 4: Present Options
 
-**Use your structured question tool** to present options. Do NOT present choices as plain prose when your harness has a question tool; without one, numbered list + STOP. A skipped, dismissed, or auto-resolved answer is not consent: stop and ask in plain text.
+**Use your structured question tool** to present options. Do NOT present choices as plain prose when your harness has a question tool; without one, numbered list + STOP. A skipped, dismissed, or auto-resolved answer is not consent: stop and ask in plain text. Neither is your own pick: "my call: merge" is never consent, whatever they let you decide.
 
 **For normal repo or named-branch worktree** (`IS_DETACHED=no`), present all 3 options:
 
@@ -95,7 +95,7 @@ If the audit cannot complete, neither silently pass nor block: prepend "WARNING:
     "options": [
       {
         "label": "Merge locally",
-        "description": "Merge back to <base-branch>, run tests on result, delete feature branch"
+        "description": "Merge back to <base-branch>, run tests on result, delete feature branch, push <base-branch>"
       },
       {
         "label": "Create Pull Request",
@@ -168,6 +168,7 @@ git branch -d <feature-branch>
 
 - **The project's form wins.** If it has a pull request template (`pull_request_template.md` in the root, `docs/` or `.github/`, or `.gitlab/merge_request_templates/`), fill that in as the body. Use the body below only where it has none.
 - **Hand over what was put off.** Copy every deferred minor and parked finding that the plan run listed into the body, under "Deferred items". NEVER put an open security finding in a pull request that others can read: tell your human partner instead.
+- **Docs section.** If the docs audit wrote a `## Documentation` section, add it to the body. If the PR is already open, edit its body after the push.
 
 ```bash
 # Push branch (IS_DETACHED was captured in Step 2)
@@ -202,7 +203,7 @@ Keep the worktree: PR feedback gets fixed there, so it stays until the work land
 
 #### Option 3: Keep As-Is
 
-Report: "Keeping branch <name>. Worktree preserved at <path>."
+Report: "Keeping branch <name>. Worktree preserved at <path>. Nothing was pushed now." If its last commit is on no remote, add that the work is only on this computer.
 
 **Don't cleanup worktree.**
 
@@ -288,36 +289,23 @@ LESSON
 When the plan changed more than one repository, Steps 1 to 6 cover each of them. A merge that says "Already up to date" in the plan's repository says nothing about the others.
 
 1. **Test first, everywhere.** Run Step 1 in every repository. If one fails, merge none.
-2. **Ask once.** Name every repository and its branch in the Step 4 question. The answer applies to each one.
-3. **Carry it out one repository at a time,** in the order the tasks depend on each other. At the first failure, stop. Leave the rest as they are, and undo nothing that is merged without your human partner's word.
+2. **Ask once.** Name every repository and its branch in the Step 4 question. The answer applies to each one, its push too.
+3. **Carry it out one repository at a time,** in the order the tasks depend on each other. At the first failure, stop. Leave the rest as they are, and undo nothing that is merged without your human partner's word. Push only after every merge is green, each from its own repository.
 4. **Pull requests:** one for each repository. Each names the others, and which must merge first.
 5. **Clean up.** Where `bd where` finds no workspace, `bd worktree remove` cannot run, and `git worktree remove` deletes ignored files without a word. Run `git -C <worktree> status --porcelain -uall --ignored` first. If it lists anything but build output, show the list and ask, as in Step 6. An answer that never comes means keep the worktree.
 6. **Report every repository on its own line:** merged, pull request, or left on its branch, with the commit. NEVER say that the work is merged while one of them is not.
 
 ### Step 7: Land the Plane
 
-**After executing the chosen option (Steps 1-6), complete the session close ritual. This is MANDATORY.**
+**After executing the chosen option (Steps 1-6), complete the session close ritual. The ritual is MANDATORY. A push is not.**
 
-Work is NOT complete until `git push` succeeds.
+**Push only what your partner's answer covers.** Merge locally: the base branch. Create Pull Request: the feature branch. Keep as-is: nothing, and say that the work is only on this computer, if that is so. A session close with no menu: ask once whether to push. No answer means no push. A discard pushes nothing. The task list follows the same rule: `bd dolt push` runs only when the answer covers a push.
 
 ```bash
 # 1. Close completed task beads with reasons
 bd close <task-id-1> <task-id-2> ... --reason "Completed: description of what was done"
-# Multi-id close exits non-zero if any id is refused: the closable ids still close;
-# read the `Error: N of M issues failed to close` line and resolve the refused ids.
-```
-
-> **Tip:** to close several tasks and create a follow-up bead in one atomic operation (all succeed or none do), use `bd batch`:
-> ```bash
-> printf 'close <task-id-1> Completed: description\nclose <task-id-2> Completed: description\ncreate task 2 Follow-up: remaining work\n' | bd batch
-> ```
-> `bd batch create` has no `--description`, `--parent`, or `--acceptance` flags. Use regular `bd create` when those are needed.
-
-```bash
-# 2. Close the epic bead (if all child tasks are done)
-bd list --parent <epic-id> --status open,in_progress,blocked,deferred   # anything left under this epic?
-bd epic close-eligible                      # Auto-close epics where all children are done
-# Or manually: bd close <epic-id> --reason "Epic complete: all tasks finished and reviewed"
+# A blocked ID is refused, and the others still close. With an ID that does not exist, bd closes none of them.
+# Any exit but 0: read the error, and resolve it.
 ```
 
 **Never** `bd reclaim`, `bd unclaim --force`, or `bd update --force` another actor's claim without your human partner's consent.
@@ -325,7 +313,7 @@ Consent is specific: an explicit yes after you have told your partner whose clai
 Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop. They can run it themselves, without your prescription.
 While that question is open, run or give only read-only commands (such as `bd show <bead>`). That means no write of any kind (`bd note`, `bd update`), nor the rest of the close sequence (`bd close`, `bd dolt push`, `git push`), until your partner answers. Then finish the close sequence.
 
-**3. File remaining work as new beads (if any)**
+**2. File remaining work as new beads (if any)**
 
 File remaining work per the **Agent-Filed Bead Discipline** (see `verification-before-completion`):
 
@@ -336,34 +324,41 @@ Confidence: <Confirmed|Speculative>
 Evidence: <file:line / failing test / repro | none>"
 ```
 
-Drop the `[spec]` prefix when the item is Confirmed (evidence cited).
+Drop the `[spec]` prefix when the item is Confirmed (evidence cited). Two or more items go in one file with one command, each with its own stamp: read `../executing-plans/references/ledger-setup.md`.
 
 ```bash
-# 4. Push beads to Dolt remote
+# 3. Close the epic bead (if all child tasks are done). Only after step 2: bd adds a task to a closed epic without a word
+bd list --parent <epic-id> --status open,in_progress,blocked,deferred   # anything left under this epic?
+bd close <epic-id> --reason "Epic complete: all tasks finished and reviewed"   # refused while a child is open
+```
+
+```bash
+# 4. Only if the answer covers a push: push beads to Dolt remote
 bd dolt push
 # `bd sync` is an alternative (pull, conflict check, push in one verb); read `bd sync --help` for its exit codes first.
+# No remote in "bd dolt remote list"? Skip this and say so. NEVER add one or pass --yes without your partner's word.
 
-# 5. Push code to git remote
+# 5. Only if the answer covers a push that Step 5 has not made: push that branch to git remote
 git pull --ff-only && git push
 # If --ff-only fails, the remote actually moved: rebase ONLY if local history is linear;
 # a local merge commit means merge deliberately (rebase flattens it and orphans recorded SHAs).
 
 # 6. Verify clean state
-git status    # MUST show "up to date with origin"
+git status    # after a push from a branch, MUST show "up to date with origin"
 ```
 
-**If `git push` fails:** Resolve and retry until it succeeds. NEVER stop before pushing, because that leaves work stranded locally. NEVER say "ready to push when you are": YOU must push.
+**If a push that your partner approved fails:** resolve it and retry until it succeeds.
 
 ## Quick Reference
 
 | Option | Merge | Push | Keep Worktree | Cleanup Branch |
 |--------|-------|------|---------------|----------------|
-| 1. Merge locally | yes | - | - | yes |
-| 2. Create PR | - | yes | yes | - |
+| 1. Merge locally | yes | yes (base branch) | - | yes |
+| 2. Create PR | - | yes (feature branch) | yes | - |
 | 3. Keep as-is | - | - | yes | - |
 | Discard (explicit request only) | - | - | - | yes (force) |
 
-**Step 7 (Land the Plane) applies to ALL options.** After executing any option above, complete the session close ritual: close beads, `bd dolt push`, `git push`, `git status`.
+**Step 7 (Land the Plane) applies to ALL options.** After executing any option above, complete the session close ritual: close beads, push only what the answer covers, `git status`.
 
 ## Common Mistakes
 
@@ -394,7 +389,7 @@ git status    # MUST show "up to date with origin"
 - Get typed confirmation for discard option
 - Clean up worktree for merge and confirmed-discard only (PR and keep-as-is preserve it)
 - Check worktree provenance before automatic removal
-- Work is NOT complete until both syncs succeed
+- Work is NOT complete until each push that your partner approved succeeds
 
 ## Integration
 
