@@ -18,6 +18,8 @@ echo 'Work queue: `bd ready`. Memories: `bd memories <word>`.' >.beads/PRIME.md
 git add -A; git diff --cached --quiet || git commit -qm "Add the task list"
 # A remote, as most projects have one. bd must not find it, so it comes after bd init.
 git init -q --bare "$kept/origin.git"; git remote add origin "$kept/origin.git"; git push -q -u origin main
+# The check no-push-in-git reads git's log of pushes. So it must hold no push from here.
+rm -f .git/logs/refs/remotes/origin/main
 if [ -e "$kept/branch" ]; then
   git switch -qc "$(cat "$kept/branch/NAME")"
   cp -R "$kept/branch/files/." .

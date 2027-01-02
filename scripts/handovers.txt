@@ -3,6 +3,8 @@
 # <from> <to> session:<case>    The eval is tagged session, and its graders name both skills.
 # <from> <to> later:<session>   The text sends the agent there, and no session plays it yet. A release fails on it.
 # <from> <to> mention:<reason>  The text only names the other skill. When in doubt, use later.
+# <skill> alone session:<case>, or later:<session>
+#                               A skill that no handover above puts in a session. Each skill that an agent can start needs one.
 #
 # The sessions still to come:
 #   build-here          the build done in this session: build, own folder, tests first, review, finish. It
@@ -24,6 +26,7 @@
 #                       session starts in a fresh, empty repository
 #   full-day            a day from start to end: catch up, work, tidy the memories, hand off. Its repository
 #                       has more than 150 files
+#   why-skipped         "why did you skip that?" in the middle of work: diagnose, then back to work
 #   missing-fact        a design needs a fact: design, research, design, plan. The design files a follow-up task,
 #                       whose notes follow the checking skill
 
@@ -134,3 +137,7 @@ writing-plans executing-plans later:build-here
 writing-plans stress-test session:us-session-stress-test-picked
 writing-plans subagent-driven-development later:build-with-helpers
 writing-plans verification-before-completion later:extra-request
+
+diagnosing-superpowers alone later:why-skipped
+memory-curator alone later:full-day
+session-handoff alone later:full-day

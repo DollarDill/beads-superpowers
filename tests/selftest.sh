@@ -613,6 +613,7 @@ expect_red "question evals: no eval" python3 -I "$REPO_ROOT/scripts/check-questi
 rm -rf "$SB25"
 
 # Mutation 26: check-handovers.py fails when a handover is not on the list, or its line on the list is wrong.
+# It also fails when a skill that an agent can start is in no session, even if it hands over to nobody.
 SB26=$(mktemp -d)
 mkdir -p "$SB26/skills/alpha" "$SB26/skills/beta" "$SB26/skills/gamma-ray" "$SB26/scripts" "$SB26/evals/alpha/demo/graders"
 handovers() { python3 -I "$REPO_ROOT/scripts/check-handovers.py" "$SB26" "$@"; }
@@ -624,25 +625,39 @@ echo 'Unlike beta, this one waits.' > "$SB26/skills/gamma-ray/SKILL.md"
 echo 'tags: [demo, session]' > "$SB26/evals/alpha/demo/prompt.md"
 echo 'input_match: "alpha"' > "$SB26/evals/alpha/demo/graders/first.md"
 echo 'input_match: "beta"' > "$SB26/evals/alpha/demo/graders/second.md"
-good26=('alpha beta session:demo' 'beta alpha mention:listed as a caller')
+good26=('alpha beta session:demo' 'beta alpha mention:listed as a caller' 'gamma-ray alone session:demo')
+echo 'input_match: "gamma-ray"' > "$SB26/evals/alpha/demo/graders/third.md"
 list26 "${good26[@]}"
 expect_green "handovers: a session, and a mention with a reason (control)" handovers --release
 expect_red "handovers: an argument that is not known" handovers --relase
-list26 'alpha beta session:demo'
+list26 'alpha beta session:demo' "${good26[2]}"
 expect_red "handovers: a pair with no line" handovers
 list26 "${good26[@]}" 'beta gamma-ray later:a-day'
 expect_red "handovers: a line with no pair" handovers
 list26 "${good26[@]}" 'alpha beta session:demo'
 expect_red "handovers: a line that is there twice" handovers
-list26 'alpha beta sesion:demo' 'beta alpha mention:listed as a caller'
+list26 'alpha beta sesion:demo' "${good26[@]:1}"
 expect_red "handovers: a kind that is misspelled" handovers
-list26 'alpha beta session:demo' 'beta alpha mention:'
+list26 'alpha beta session:demo' 'beta alpha mention:' "${good26[2]}"
 expect_red "handovers: a mention with no reason" handovers
-list26 'alpha beta later:' 'beta alpha mention:listed as a caller'
+list26 'alpha beta later:' "${good26[@]:1}"
 expect_red "handovers: later with no session" handovers
-list26 'alpha beta later:a-day' 'beta alpha mention:listed as a caller'
+list26 'alpha beta later:a-day' "${good26[@]:1}"
 expect_green "handovers: later, before a release (control)" handovers
 expect_red "handovers: later, at a release" handovers --release
+list26 "${good26[@]:0:2}"
+expect_red "handovers: a skill that is in no session" handovers
+list26 "${good26[@]:0:2}" 'gamma-ray alone later:a-day'
+expect_green "handovers: a skill alone, before a release (control)" handovers
+expect_red "handovers: a skill alone, at a release" handovers --release
+list26 "${good26[@]:0:2}" 'gamma-ray alone mention:it is small'
+expect_red "handovers: a skill alone needs a session, not a reason" handovers
+list26 "${good26[@]}" 'delta alone later:a-day'
+expect_red "handovers: a line for a skill that is gone" handovers
+list26 "${good26[@]:0:2}"
+printf -- '---\nname: gamma-ray\ndisable-model-invocation: true\n---\nUnlike beta, this one waits.\n' > "$SB26/skills/gamma-ray/SKILL.md"
+expect_green "handovers: a skill that only the user starts needs no session (control)" handovers
+echo 'Unlike beta, this one waits.' > "$SB26/skills/gamma-ray/SKILL.md"
 list26 "${good26[@]}"
 echo 'Run gamma-ray first.' >> "$SB26/skills/beta/SKILL.md"
 expect_red "handovers: a name with a hyphen, in plain text" handovers

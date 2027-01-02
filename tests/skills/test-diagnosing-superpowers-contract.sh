@@ -390,8 +390,9 @@ PYEOF
 then
   # bin: both hash tools (as available); bin-sha256sum / bin-shasum: one each; bin-none: neither.
   for b in bin bin-sha256sum bin-shasum bin-none; do mkdir -p "$dry/$b"; done
+  # The system's own tools first. A wrapper on PATH, such as a guard for rm, can need the PATH that the dry run takes away.
   for t in cat mkdir mktemp rm rmdir tr; do
-    for b in bin bin-sha256sum bin-shasum bin-none; do ln -s "$(command -v "$t")" "$dry/$b/$t"; done
+    for b in bin bin-sha256sum bin-shasum bin-none; do ln -s "$(PATH="/bin:/usr/bin:$PATH" command -v "$t")" "$dry/$b/$t"; done
   done
   for t in shasum sha256sum; do
     if command -v "$t" >/dev/null 2>&1; then ln -s "$(command -v "$t")" "$dry/bin/$t"; ln -s "$(command -v "$t")" "$dry/bin-$t/$t"; fi

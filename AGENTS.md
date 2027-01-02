@@ -106,7 +106,7 @@ bash scripts/check-eval-discovery.sh <result>
 - The judge must be a different model from the agent under test.
 - The cases tagged `short-replies` need a run of their own, on the most capable model: `--tag short-replies --model opus --judge-model sonnet`. The usual model passes them on text that fails for the stronger one.
 - A question with choices in a skill needs a grader `every-choice.md` that names its header and each label. `scripts/check-question-evals.py` finds one with no eval.
-- A skill that names another skill needs a line in `scripts/handovers.txt`: the eval session that plays the handover, or why there is none. `scripts/check-handovers.py` finds a missing or stale line.
+- A skill that names another skill needs a line in `scripts/handovers.txt`: the eval session that plays the handover, or why there is none. `scripts/check-handovers.py` finds a missing or stale line. It also finds a skill that is in no session.
 - To compare a skill with an older version: `just evalbase <ref> <skill>`. It runs the code in `<ref>`, so name only a commit that you trust.
 - `just evalbase` cannot play a session. If the cases that you name hold one, it stops before any run. Name a case that is not a session.
 - To read results in skill-creator's viewer, add `--keep-temp` to the run. Then use `python3 -I scripts/eval-to-skill-creator.py <result> --out <dir>`. Check `contamination.json` before you share it.

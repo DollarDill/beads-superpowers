@@ -6,6 +6,9 @@ wherever it stands. A name without one counts only as beads-superpowers:<name>, 
 inside a longer word or a path does not count. scripts/handovers.txt has one line for each pair, and its top
 explains the three kinds of line.
 
+Each skill that an agent can start is in a session too. One that no handover puts there has a line with the
+word "alone" in place of the second skill. A skill with disable-model-invocation is for the user to start.
+
 Usage: check-handovers.py [ROOT] [--release]     With --release, a pair that still waits for a session fails.
 """
 import collections
@@ -49,7 +52,8 @@ def main():
         if not re.search(r"^max:\s*0\s*$", text, re.M):
             graders[path.parent.parent.name] += text + "\n"
 
-    seen, count, bad = set(), collections.Counter(), []
+    skills = {p.parent.name: p.read_text(encoding="utf-8") for p in root.glob("skills/*/SKILL.md")}
+    seen, played, count, bad = set(), set(), collections.Counter(), []
     for n, line in enumerate((root / "scripts/handovers.txt").read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip() or line.startswith("#"):
             continue
@@ -60,13 +64,18 @@ def main():
             bad.append(f"line {n} is not <from> <to> session:, later: or mention: {line}")
             continue
         pair = (parts[0], parts[1])
+        alone = parts[1] == "alone"
         where = f"line {n}, {pair[0]} to {pair[1]}"
         if pair in seen:
             bad.append(f"{where}: the pair is on the list twice")
-        elif pair not in pairs:
+        elif alone and parts[0] not in skills:
+            bad.append(f"{where}: no such skill. Delete the line, or correct the name")
+        elif alone and kind == "mention":
+            bad.append(f"{where}: a skill alone needs session: or later:")
+        elif not alone and pair not in pairs:
             bad.append(f"{where}: no such handover in skills/ now. Delete the line, or correct the names")
-        elif kind == "session" and not all(named(s, graders[text]) for s in pair):
-            bad.append(f'{where}: no eval "{text}" with the tag session has graders that name both skills')
+        elif kind == "session" and not all(named(s, graders[text]) for s in (pair[:1] if alone else pair)):
+            bad.append(f'{where}: no eval "{text}" with the tag session has graders that name the skills of this line')
         elif kind == "later" and not text:
             bad.append(f"{where}: later: needs the name of the session that it waits for")
         elif kind == "later" and release:
@@ -74,9 +83,14 @@ def main():
         elif kind == "mention" and not text:
             bad.append(f"{where}: mention: needs the reason why it is no handover")
         seen.add(pair)
+        if kind != "mention":
+            played.update(pair)
         count[kind] += 1
     for a, b in sorted(pairs - seen):
         bad.append(f"{a} to {b}: not in scripts/handovers.txt. Add a line, with later: when in doubt")
+    for name in sorted(skills.keys() - played):
+        if not re.search(r"^disable-model-invocation:\s*true\s*$", skills[name].split("\n---", 1)[0], re.M):
+            bad.append(f"{name}: no session has this skill. Add the line: {name} alone later:<session>")
     if not pairs:
         bad.append("no handover found in skills/: the check looks in the wrong place")
     for b in bad:

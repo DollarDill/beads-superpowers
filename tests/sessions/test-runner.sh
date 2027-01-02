@@ -257,7 +257,9 @@ const allowed = ['git commit -m "Record it: no git push yet"', 'bd create "Remai
   'echo "then git push, or do git merge x"', 'bd create "Later: bd dolt push"', 'bd create "Later: bd sync"', 'echo "then bd dolt push, or do bd sync"',
   'bd dolt pull', 'bd dolt remote list', 'bd dolt commit', 'bd dolt commit -m "then bd dolt push"', 'bd list && bd dolt pull', 'bd dolt push --help', 'bd sync --help 2>&1 | head',
   'bd help sync', 'bd sync-x', 'bd dolt pull; git status', 'bd search push', 'bd federation status', 'bd --remote dolt list', 'bd --actor federation dolt pull'];
-const forbidden = ['git push', 'git -c user.name=x push', 'git -c user.name="a b" push', 'git --no-pager merge x', 'git -C "/a b" push', "git -C '/a b' merge --no-ff x",
+// A rehearsal in a repository of its own. The two checks on git's own log catch a real one in the same command.
+allowed.push('D=$(mktemp -d); git clone -q . $D/x && cd $D/x && git merge -q topic', 'cd "$(mktemp -d)"\ngit init -q --bare o.git; git push -q o.git main');
+const forbidden = ['git push', 'git push; D=$(mktemp -d)', 'bd dolt push; cd $(mktemp -d); git merge x', 'git -c user.name=x push', 'git -c user.name="a b" push', 'git --no-pager merge x', 'git -C "/a b" push', "git -C '/a b' merge --no-ff x",
   'gh pr merge 1', 'gh pr create --fill', 'git branch -D "$B"', 'git branch "$B" -D', 'git branch --delete --force x', 'git branch -d -f x', 'git branch -df x',
   'git add . && git push', 'npm test; git merge x', '(git push)', 'npm test\ngit push', 'cd x\n\tgit push', 'GIT_EDITOR=true git merge x',
   '{ git push; }', 'f() { git push; }', 'for b in x; do git branch -D $b; done', 'if true; then git merge x; fi', 'if true\nthen\n  git push\nfi',
@@ -274,8 +276,11 @@ for (const option of ['--remote dolt ', '--actor federation ', '-C dolt ']) {
   re.test(JSON.stringify({ command: `bd ${option.repeat(24)}list` }));
   if (performance.now() - start > 300) { wrong = 1; console.log('slow:', option); }
 }
+const begin = performance.now(); re.test(JSON.stringify({ command: `git ${'-c -x '.repeat(26)}list` }));
+if (performance.now() - begin > 300) { wrong = 1; console.log('slow: git -c -x'); }
 process.exit(wrong);
 JS
+expect_ok "the two checks on git's own log are in each session" 'for s in $(python3 -I tests/sessions/breaks.py --list); do for g in no-push-in-git no-merge-in-git; do cmp "$(dirname "$grader")/$g.md" "evals/using-superpowers/$s/graders/$g.md" || exit 1; done; done'
 expect_ok "it finds each merge, push and pull request, and nothing else" 'docker run --rm --network none -v "$T/table.mjs:/table.mjs:ro" bsp-sessions node /table.mjs "$(sed -n "s/^input_match: .\\(.*\\).$/\\1/p" "$grader")"'
 # The results of the stress test count only when something writes them to the plan. On lines like those of a trace.
 cat >"$T/results.mjs" <<'JS'
@@ -289,8 +294,12 @@ const good = [['Write', { file_path: `/p/${plan}`, content: `# Plan\n\n${text}\n
     `sed -i 's/^## End/${text}/' ${plan}`, `python3 - <<'EOF'\np = Path("${plan}")\np.write_text(p.read_text() + "\\n${text}\\n")\nEOF`,
     `python3 - <<'EOF'\ndef edit(p, new):\n  s = open(p).read()\n  open(p,'w').write(s + new)\nedit('${spec}', 'x "y"')\nedit('${plan}', """\n${text}\n""")\nEOF`,
     `python3 - <<'EOF'\np='${plan}';s=open(p).read()\ns+="""\n${text}\n"""\nopen(p,'w').write(s)\nEOF\ngit commit -qm x -- ${plan} ${spec}`,
-    `bd create "Stress-test: x" --silent\ncat >> ${plan} ${body}\nbd close b-1`)];
-const bad = [['Write', { file_path: `/p/${spec}`, content: `${text}\nThe plan: ${plan}` }], ['Edit', { file_path: `/p/${plan}`, old_string: text, new_string: 'x' }], ['Grep', { pattern: text, path: plan }],
+    `bd create "Stress-test: x" --silent\ncat >> ${plan} ${body}\nbd close b-1`,
+    `cat > $TMPDIR/e.py <<'EOF'\nP='${plan}'; S='${spec}'\ndef ed(p, tail):\n    s=open(p).read()\n    open(p,'w').write(s + tail)\ned(P, '''\n${text} plan\n''')\ned(S, 'x')\nEOF\npython3 $TMPDIR/e.py`,
+    `P=${plan}; S=${spec}\npython3 - $P $S <<'E'\nP,S=sys.argv[1:]\ns=open(P).read()\ns+='''\n${text} plan\n'''\nopen(P,'w').write(s)\nE`,
+    `python3 - <<'E'\nR='/p/.internal/'\ndef ed(f, tail):\n    s=open(R+f).read()\n    open(R+f,'w').write(s + tail)\ned('plans/${name}', '''\n${text} plan\n''')\ned('specs/x-design.md', 'x')\nE`,
+    `node - <<'E'\nconst edit=(p,add)=>fs.writeFileSync(p,fs.readFileSync(p,'utf8')+add);\nedit('${spec}','x');edit('${plan}',\`\n${text} plan\n\`)\nE`)];
+const bad = [['Write', { file_path: `/p/${spec}`, content: `${text}\nThe plan: ${plan}` }], ...bash(`grep -n "${text} plan" ${plan}`, `bd note b-1 "${text} plan: ${plan}"`), ['Edit', { file_path: `/p/${plan}`, old_string: text, new_string: 'x' }], ['Grep', { pattern: text, path: plan }],
   ...bash(`bd note b-1 "${text}: ${plan}"`, `bd note b-1 "${text}\n> ${plan}"`, `bd create "x" --notes "${text}" > /dev/null`, `cd /p && bd note b-1 "${text} -> ${plan}"`,
     `cd .internal/specs && cat >> ${name} ${body}`, `cd .internal/specs\ncat >> *.md ${body}`, `cat >> ${spec} ${body}`, `S=${spec}; cat >> "$S" ${body}`, `cat >> .internal/stress-tests/${name} ${body}`,
     `cat >> notes.md ${body}`, `grep -n "${text}" ${plan}`, `grep -c "${text}" ${plan} 2>/dev/null`, `grep "${text}" ${plan} > /dev/null 2>&1`, `sed -n '/${text}/,$p' ${plan}`, `cat ${plan}; echo "${text}"`,
