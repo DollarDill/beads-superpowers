@@ -1,6 +1,6 @@
 {
   "name": "beads-superpowers",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "description": "Superpowers skills + Beads issue tracking for Devin CLI. Composable skills + persistent task memory.",
   "author": {
     "name": "Dillon Frawley",

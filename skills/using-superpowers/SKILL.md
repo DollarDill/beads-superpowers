@@ -65,7 +65,7 @@ Include bead IDs in commit messages. If beads context wasn't injected, run `bd p
 
 ## Skill Name Resolution
 
-Cross-skill references use the canonical namespaced form `beads-superpowers:<skill>`. Your list may show them bare or namespaced; they are the same skills. Invoke whichever form it shows, and if a reference errors as unknown, retry with the closest listed name.
+Cross-skill references use the canonical namespaced form `beads-superpowers:<skill>`. Your list may show them bare: invoke the form it shows. On an unknown name, try the closest listed.
 
 ## Platform Adaptation
 
@@ -82,7 +82,9 @@ If your harness is listed, read `references/<file>`:
 
 ## Asking the User
 
-When a skill says to ask the user or present options: use your harness's structured question tool if it has one (offer "Other"); if it doesn't, print the options as a numbered list in plain text and STOP for the user's reply. If the tool errors, or an answer comes back skipped, dismissed, or auto-resolved (headless and auto modes do this), treat it as NO answer, never as consent: fall back to numbered plain text and stop. JSON question blocks in skills show Claude Code's schema: render the same content through your tool's shape.
+When a skill says to ask the user or present options: use your harness's structured question tool if it has one (offer "Other"); if it doesn't, print the options as a numbered list in plain text and STOP for the user's reply. If the tool errors, or an answer comes back skipped, dismissed, or auto-resolved (headless and auto modes do this), treat it as NO answer, never as consent: fall back to numbered plain text and stop. JSON question blocks show Claude Code's schema: render the same content in your tool's shape.
+
+**A skill's question is your human partner's to answer.** Show every option, in few words. A rule such as "keep it short" or "decide the small things yourself" NEVER drops an option, and NEVER lets you pick one as "my call": recommend one, then wait. Only an instruction that names that choice answers it.
 
 ## User Instructions
 
