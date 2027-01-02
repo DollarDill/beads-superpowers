@@ -134,7 +134,9 @@ When a parallel task fails review:
 tasks = bd ready --parent <epic-id>
 
 if len(tasks) == 0:
-    All done → invoke finishing-a-development-branch
+    Nothing is ready. Is `bd list --parent <epic-id> --status open,in_progress,blocked,deferred` empty too?
+      Yes: all done → final review, then finishing-a-development-branch
+      No:  a task is blocked or still claimed. Resolve that first
 elif len(tasks) == 1:
     Sequential mode (run in epic worktree, existing behavior)
 elif len(tasks) <= 5:

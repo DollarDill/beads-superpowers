@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Four more agents: OpenCode 2, Muse, Qwen Code and Grok Build.** [The install page](INSTALL.md#2-add-the-plugin) has the commands. We installed each one in the real agent, and checked what its model is given.
 - OpenCode 2 needs the setting `plugins`, with an "s". Each session gets the memories of its own project, even when one service holds several.
 - **One plan can change several repositories.** The plan names each one. Each gets a branch of the same name, one last review reads them all, and the end reports each one on its own line.
-- **A plan goes into the task list with one command.** The epic, its tasks and their order come from one file. If a link is wrong or a field is unknown, nothing is saved.
+- **A plan goes into the task list with one command.** The epic, its tasks and their order come from one file. If a link is wrong or a field is unknown, nothing is saved. Follow-up tasks go in the same way, and can join work that exists.
 - **A small new tool needs one yes.** If it fits in one file, the agent shows a short design in chat and builds it after your yes, with no spec and no plan. A tool that deletes or overwrites data that you already have, handles secrets or sends anything to another system keeps the longer path.
 - You can design work that is not software, such as a talk or a renovation.
 - The mockup page works with the keyboard: Tab, then Enter or Space.
@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - The agent no longer pushes a branch that you chose to keep as it is: it pushes only what your answer covers. A session that just ends asks before a push, and setup asks before it adds a place for your tasks.
+- Finishing a branch closes only its own epic. It could also close a finished epic that someone else had claimed.
+- A build with helper agents no longer counts as done while a task is blocked or still claimed.
 - OpenCode: a prompt that mentions `EXTREMELY_IMPORTANT` no longer stops the first skill from loading.
 - OpenCode: a helper agent no longer gets the instructions for the agent that leads. It could start the design again.
 - Qwen Code: the first skill loaded twice, with a tool guide that was written for Gemini.

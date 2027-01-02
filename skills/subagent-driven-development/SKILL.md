@@ -85,7 +85,7 @@ digraph process {
 }
 ```
 
-**Checking for remaining tasks:** Use `bd ready --parent <epic-id>` to see remaining unblocked child tasks. For a per-epic view use `bd list --parent <epic-id> --status open,in_progress,blocked,deferred` (`bd epic status` takes no id and reports every epic). When `bd ready` returns no results for the epic, all tasks are complete.
+**Checking for remaining tasks:** `bd ready --parent <epic-id>` shows unblocked child tasks. All tasks are complete only when `bd list --parent <epic-id> --status open,in_progress,blocked,deferred` is empty (`bd epic status` reports every epic).
 
 > **`--claim` consent boundary.** This skill's autonomous take-next / batch-dispatch flow is the one place `bd ready --claim` is legitimate. That autonomous `--claim` is FORBIDDEN wherever the user picks the work (orientation, brainstorming, session close): the consent gate binds even when this skill is not loaded.
 
@@ -168,7 +168,7 @@ Implementer status (BLOCKED, NEEDS_CONTEXT): see `references/breaker-trip.md`.
 
 ## Durable Progress
 
-Conversation memory does not survive compaction, and a controller that loses its place can re-dispatch completed tasks. **Beads is your durable ledger**: it survives compaction and is reloaded by the session hook's composed beads context (or `bd prime` if that context is missing). After any interruption, run `bd ready --parent <epic-id>`: tasks still open are the remaining work. Closed task beads are done, so do not re-dispatch them. Record each task's commit range in its close reason so `git log` recovery works without a separate file, e.g. `bd close <task-id> --reason "Completed: commits <base7>..<head7>, review clean"`. Do **not** keep a separate markdown progress ledger: the beads DB is the single source of truth.
+Conversation memory does not survive compaction, and a controller that loses its place can re-dispatch completed tasks. **Beads is your durable ledger**: it survives compaction and is reloaded by the session hook's composed beads context (or `bd prime` if that context is missing). After any interruption, run `bd list --parent <epic-id> --status open,in_progress,blocked,deferred`: that is the remaining work. Closed task beads are done, so do not re-dispatch them. Record each task's commit range in its close reason so `git log` recovery works without a separate file, e.g. `bd close <task-id> --reason "Completed: commits <base7>..<head7>, review clean"`. Do **not** keep a separate markdown progress ledger: the beads DB is the single source of truth.
 
 **Capture what you learned.** At close, save proven insights that hold next month. Never save guesses, one-offs, or secrets (tokens, keys, PII: every later session reads them). No word such as token or key in the name: the start hides it. Name taken? Nothing is saved: pick another, or merge every fact and run only the second command. Ask before dropping one.
 

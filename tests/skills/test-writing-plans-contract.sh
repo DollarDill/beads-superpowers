@@ -54,4 +54,6 @@ absent 'subagent-driven-development (recommended)'
 pin 'chosen at the Execution Handoff'
 # CHANGE-DETECTOR (convert: plugin-eval handoff case, s9xyx) — only a header naming ONE method pre-selects it
 pin 'a plan header naming only one method'
+# the debugging skill goes on to a fix, and no plan is approved yet: the order says where to stop
+pin 'Stop at the root cause: its failing test and its fix are a task of the plan.'
 [ "$fail" -eq 0 ] && echo "PASS: writing-plans contract" || exit 1

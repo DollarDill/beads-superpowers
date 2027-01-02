@@ -32,9 +32,12 @@ if [ -z "$rl" ] || [ -z "$cl" ] || [ -z "$s3" ] || [ "$cl" -le "$rl" ] || [ "$cl
   echo "FAIL: order: the consent-is-specific rule must follow the never-reclaim rule, before step 3"; fail=1
 fi
 # bd adds an open child to a closed epic and says nothing. So the leftover work is filed before the epic closes.
-ep=$(grep -nF -- 'bd epic close-eligible' "$F" | head -n1 | cut -d: -f1 || true)
+ep=$(grep -nF -- 'bd close <epic-id> --reason' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$ep" ] || [ -z "$s3" ] || [ "$ep" -le "$s3" ]; then echo "FAIL: order: the epic closes before the remaining work is filed"; fail=1; fi
 pin 'With an ID that does not exist, bd closes none of them'
+# It takes no ID, and closes every finished epic in the database, also one that someone else has claimed.
+if grep -rqF 'close-eligible' "$(dirname "$F")/.."; then echo "FAIL: still present: bd epic close-eligible"; fail=1; fi
+pin 'this session loaded it and finished its audit after the last code commit'
 # In a real session the agent wrote "Docs audit: clean" and never loaded the skill, as such a line counted as evidence.
 pin 'Your own look at the docs, or a line that says they are fine, is no evidence.'
 if grep -qF 'clean-audit statement' "$F"; then echo "FAIL: still present: a statement counts as a docs audit"; fail=1; fi

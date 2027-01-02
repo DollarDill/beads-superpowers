@@ -46,7 +46,7 @@ How-to and workflow live in the **skills**: flag such an item for a skill, and d
 
 Reference-class memories (`research`/`design`/`decision`) live as **deferred knowledge-beads**, not in the memory store. A deferred bead is never auto-injected at session start, so pointers stay out of every session's context but keep persistence and Dolt sync.
 
-- **Bead:** `status=deferred` with a far-future `--defer 2099-01-01`, never `closed` (closed beads are GC-deleted at 90d). `issue_type` matches the subtype (`research`/`design`/`decision`). Every knowledge-bead also carries the class-marker label `kb` plus 1–3 topic labels from the controlled vocabulary (`scripts/kb-label-vocab.txt`).
+- **Bead:** `status=deferred` with a far-future `--defer 2099-01-01`, never `closed` (`bd gc` deletes closed beads after 90 days). `issue_type` matches the subtype (`research`/`design`/`decision`). Every knowledge-bead also carries the class-marker label `kb` plus 1–3 topic labels from the controlled vocabulary (`scripts/kb-label-vocab.txt`).
 - **Body:** the research doc / ADR stays on disk as the source of truth; the bead is the queryable index/pointer via `metadata.doc` (display-only), with a distilled summary as the description:
 
   ```bash

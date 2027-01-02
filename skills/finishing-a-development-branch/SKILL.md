@@ -77,7 +77,7 @@ Or ask: "This branch split from main - is that correct?"
 
 ### Step 3.5: Docs-Audit Gate
 
-document-release must have run on this branch. Evidence: this session loaded it after the last code commit, or `git log <base>..HEAD` has a `docs:` commit with no code commit after it. Your own look at the docs, or a line that says they are fine, is no evidence. Missing or in doubt → invoke the Skill tool for `beads-superpowers:document-release` before you present any option (it exits cheaply when the diff does not affect docs).
+document-release must have run on this branch. Evidence: this session loaded it and finished its audit after the last code commit, or `git log <base>..HEAD` has a `docs:` commit with no code commit after it. Your own look at the docs, or a line that says they are fine, is no evidence. Missing or in doubt → invoke the Skill tool for `beads-superpowers:document-release` before you present any option (it exits cheaply when the diff does not affect docs).
 
 If the audit cannot complete, neither silently pass nor block: prepend "WARNING: docs audit could not complete: <reason>" to the Step 4 options question. The user decides.
 
@@ -329,8 +329,7 @@ Drop the `[spec]` prefix when the item is Confirmed (evidence cited). Two or mor
 ```bash
 # 3. Close the epic bead (if all child tasks are done). Only after step 2: bd adds a task to a closed epic without a word
 bd list --parent <epic-id> --status open,in_progress,blocked,deferred   # anything left under this epic?
-bd epic close-eligible                      # Auto-close epics where all children are done
-# Or manually: bd close <epic-id> --reason "Epic complete: all tasks finished and reviewed"
+bd close <epic-id> --reason "Epic complete: all tasks finished and reviewed"   # refused while a child is open
 ```
 
 ```bash

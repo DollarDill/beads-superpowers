@@ -102,6 +102,8 @@ pin 'invoke the Skill tool for beads-superpowers:using-git-worktrees before your
 pin 'invoke the Skill tool for beads-superpowers:verification-before-completion before the first `bd close` of this run'
 pin 'Invoke the Skill tool for beads-superpowers:systematic-debugging before you change anything'
 pin 'invoke the Skill tool for beads-superpowers:receiving-code-review before you change code'
+pin "Already in this plan's worktree? Stay there, and do not ask."
+pin '**Is there a Critical or Important finding, by its grade or yours?**'
 pin '1. **REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development before any other tool call.'
 # iteration 2 — recal i1 grant run: "TDD order: the test goes first." then Write test, Write src, no Skill call
 pin '| "I know TDD, I'"'"'ll write the test first myself" | Load the skill: any file written before that Skill call is the failure. |'
@@ -118,5 +120,14 @@ ll=$(grep -nF -- '[No open epic anchored' "$EW" | head -n1 | cut -d: -f1 || true
 if [ -z "$rl" ] || [ -z "$ll" ] || [ "$rl" -le "$ll" ]; then echo "FAIL: order: example-workflow.md must show the plan read after the ledger step (Setup step 5)"; fail=1; fi
 sl=$(grep -nF -- '[Setup: ' "$EW" | head -n1 | cut -d: -f1 || true)
 if [ -z "$el" ] || [ -z "$sl" ] || [ "$el" -ge "$sl" ]; then echo "FAIL: order: example-workflow.md must show TDD loaded before [Setup: …]"; fail=1; fi
+# the worked example shows each ordered skill at its moment: an example that leaves one out teaches the agent to leave it out
+before() {  # before <line that loads a skill> <line that it must come before>
+  local a b
+  a=$(grep -nF -- "$1" "$EW" | head -n1 | cut -d: -f1 || true); b=$(grep -nF -- "$2" "$EW" | head -n1 | cut -d: -f1 || true)
+  if [ -z "$a" ] || [ -z "$b" ] || [ "$a" -ge "$b" ]; then echo "FAIL: order: example-workflow.md must show '$1' before '$2'"; fail=1; fi
+}
+before '[using-git-worktrees loaded' '[Setup: '
+before '[verification-before-completion loaded' 'bd close: complete'
+before '[receiving-code-review loaded' '[Fix pass: '
 if grep -qF -- '[Read plan once; spec read; test-driven-development loaded]' "$EW"; then echo "FAIL: present in example-workflow.md: old TDD-last setup order"; fail=1; fi
 [ "$fail" -eq 0 ] && echo "PASS: executing-plans contract" || exit 1
