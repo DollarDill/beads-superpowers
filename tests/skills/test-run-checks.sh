@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# tests/skills/test-run-checks.sh: the runner of the checks stops a frozen one, names it, and runs several at once.
+# Run: bash tests/skills/test-run-checks.sh
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+T=$(mktemp -d) || exit 1; trap 'rm -rf "$T"' EXIT
+export T
+fail=0
+# row <name> <exit code> <text that the output holds> <options> <lines...>
+row() {
+  local name=$1 want=$2 text=$3 opts=$4 out rc; shift 4
+  # shellcheck disable=SC2086  # the options are words
+  out=$(printf '%s\n' "$@" | python3 -I "$ROOT/scripts/run-checks.py" $opts 2>&1); rc=$?
+  if [ "$rc" = "$want" ] && [[ $out == *"$text"* ]]; then echo "   ok:   $name"; else echo "   FAIL: $name: exit $rc, want $want and '$text' in: $out"; fail=1; fi
+}
+row "all pass" 0 "2 of 2 checks pass" "" "one|true" "two|echo hello"
+row "the output of a check is shown" 0 "hello" "" "two|echo hello"
+row "one fails, and it is named at the end" 1 "FAIL: two" "" "one|true" "two|exit 3"
+row "a frozen check is stopped and named" 1 "FAIL: ice (stopped after 1 seconds)" "--limit 1" "ice|sleep 300" "one|true"
+# The one that froze on 2027-01-02 was a child of a child, and it held the output open.
+# shellcheck disable=SC2016  # the check expands these, not this script
+row "its children stop too" 1 "stopped after 1 seconds" "--limit 1" 'ice|(trap "" TERM; sleep 301) & echo $! > "$T/child"; wait'
+sleep 0.2
+if kill -0 "$(cat "$T/child")" 2>/dev/null; then echo "   FAIL: a child of the frozen check still runs"; kill -9 "$(cat "$T/child")"; fail=1; else echo "   ok:   no child of the frozen check is left"; fi
+# shellcheck disable=SC2016
+row "a check that leaves a child behind does not hold the others" 0 "1 of 1 checks pass" "--limit 20" 'leaves|sleep 302 & echo $! > "$T/left"'
+kill "$(cat "$T/left")" 2>/dev/null && { echo "   FAIL: a child that was left behind still runs"; fail=1; }
+# Each waits for the file of the other, so they pass only side by side.
+# shellcheck disable=SC2016
+row "several run at once" 0 "2 of 2 checks pass" "--limit 20 --jobs 2" \
+  'a|touch "$T/a"; until [ -e "$T/b" ]; do sleep 0.05; done' 'b|touch "$T/b"; until [ -e "$T/a" ]; do sleep 0.05; done'
+# shellcheck disable=SC2016
+row "a check with a time of its own runs before the others" 0 "2 of 2 checks pass" "--jobs 2 --alone slow" \
+  'other|touch "$T/other"' 'slow|sleep 0.3; [ ! -e "$T/other" ]'
+row "a long wait says what it waits for" 0 "still running: nap" "--say-every 1" "nap|sleep 2.5"
+row "two checks with one name both count" 1 "1 of 2 checks pass" "" "same|false" "same|true"
+# Stop the runner, as Ctrl-C or a harness does: its checks are in groups of their own, so it has to stop them.
+# shellcheck disable=SC2016
+printf '%s\n' 'nap|echo $$ > "$T/nap"; sleep 303' | python3 -I "$ROOT/scripts/run-checks.py" >/dev/null 2>&1 & runner=$!
+for _ in $(seq 1 100); do [ -s "$T/nap" ] && break; sleep 0.05; done
+kill -INT "$(pgrep -P "$runner" python3 2>/dev/null || echo "$runner")" 2>/dev/null; sleep 1
+if kill -0 "$(cat "$T/nap")" 2>/dev/null; then echo "   FAIL: the runner stopped, and its check goes on"; kill "$(cat "$T/nap")"; kill -9 "$runner" 2>/dev/null; fail=1; else echo "   ok:   a stopped runner leaves no check behind"; fi
+row "nothing to check is a failure" 1 "no checks" "" ""
+if [ "$fail" = 0 ]; then echo "test-run-checks: PASS"; else echo "test-run-checks: FAIL"; fi
+exit "$fail"
