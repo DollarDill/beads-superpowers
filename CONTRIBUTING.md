@@ -3,7 +3,7 @@
 You do not need to be an expert, and a person helps you if you get stuck. There are three ways in:
 
 - **A small fix,** such as a typo, a broken link or a clear bug: send it. You do not need to ask first.
-- **Work that is ready to take:** pick one from the Ready column of [the board](https://github.com/DollarDill/beads-superpowers/projects), and write "I'll take this" on its issue. Is the column empty? [Say hello](https://github.com/DollarDill/beads-superpowers/discussions), and we find you something.
+- **Work that is ready to take:** pick one from [Ready to take](https://github.com/users/DollarDill/projects/1/views/7), and write "I'll take this" on its issue. Is the list empty? [Say hello](https://github.com/DollarDill/beads-superpowers/discussions), and we find you something.
 - **Something new,** such as a skill, or a skill that behaves differently: [share the idea](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas) first. We shape it with you before you build it, so that your time counts.
 
 ## Send a change
@@ -17,13 +17,13 @@ You do not need to be an expert, and a person helps you if you get stuck. There 
    ```
 
 2. Make one change. Your coding agent reads the rules in [AGENTS.md](AGENTS.md) by itself.
-3. Try it in a real session:
+3. If you changed a skill or a hook, and you have Claude Code, try it in a real session:
 
    ```bash
    claude --plugin-dir .
    ```
 
-4. Say what a user will notice, in one or two plain sentences, in `CHANGELOG.md` under `[Unreleased]`.
+4. Say what a user will notice, in one or two plain sentences, in `CHANGELOG.md` under `[Unreleased]`. A typo needs no line.
 5. Send it to your fork:
 
    ```bash
@@ -53,7 +53,7 @@ You do not need to be an expert, and a person helps you if you get stuck. There 
 
 ## Run the checks yourself
 
-You can leave this to GitHub. To see a fault sooner, you need bash 4 or newer, Python 3 and jq. The bash that comes with macOS is too old:
+You can leave this to GitHub. To see a fault sooner, you need bash 4 or newer, Python 3 and jq. The bash that comes with macOS is too old. In a container, run them as an ordinary user, as one test fails for root:
 
 ```bash
 bash scripts/run-guards.sh

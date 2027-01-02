@@ -41,6 +41,6 @@ Design pages are in [`design/`](https://github.com/DollarDill/beads-superpowers/
 
 ## Where this comes from
 
-We read how others set their bar, and wrote ours in our own words. [Amazon's leadership principles](https://www.aboutamazon.com/about-us/leadership-principles) shaped the most of it.
+We read how others set their bar, and wrote ours in our own words. [Amazon's leadership principles](https://www.aboutamazon.com/about-us/leadership-principles) shaped most of it.
 
 Next: [how we work](how-we-work.md), from an idea to a release.

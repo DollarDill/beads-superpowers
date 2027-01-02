@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "beads-superpowers",
   "displayName": "beads-superpowers",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "description": "Superpowers skills + Beads issue tracking for Claude Code, Codex, OpenCode, and 12 more AI coding agents. Composable skills + persistent task memory.",
   "compat": {
     "source": "native",

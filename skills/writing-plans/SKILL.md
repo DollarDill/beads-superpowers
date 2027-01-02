@@ -256,7 +256,7 @@ Then immediately ask via your structured question tool (same shape rule):
 ```
 
 Route on the answer:
-- **Approved + stress-test** → invoke the `stress-test` skill with the plan path (`.internal/plans/YYYY-MM-DD-<feature-name>.md`) as the Mode-A artifact; when it completes, proceed to **Execution Handoff**.
+- **Approved + stress-test** → invoke the `stress-test` skill with the plan path (`.internal/plans/YYYY-MM-DD-<feature-name>.md`) as the Mode-A artifact; when it completes, ask the **Execution Handoff** question now: who builds is your partner's choice.
 - **Approved** → proceed to **Execution Handoff** directly.
 - **Needs changes** → make the requested changes and re-run the self-review. Only proceed once approved.
 
