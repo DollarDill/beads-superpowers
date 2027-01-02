@@ -2,9 +2,9 @@
   <img src="assets/banner.jpg" alt="beads-superpowers. Your coding agent plans, tests, proves its work, and remembers. A robot at a workbench holds up a long checked receipt" width="100%" />
 </p>
 
-<a href="https://github.com/DollarDill/beads-superpowers/discussions"><img align="right" width="230" src="assets/we-want-you.jpg" alt="Recruiting poster: a builder points at you, and a steel robot holds up a long receipt of red check marks. We want you. Put your name on it" /></a>
-
 ## We want you
+
+<a href="https://github.com/DollarDill/beads-superpowers/discussions"><img align="right" width="230" src="assets/we-want-you.jpg" alt="Recruiting poster: a builder points at you, and a steel robot holds up a long receipt of red check marks. We want you. Put your name on it" /></a>
 
 **Use it, break it, make it better, and put your name on it.**
 
