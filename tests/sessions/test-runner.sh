@@ -314,10 +314,10 @@ for (const [list, want] of [[good, true], [bad, false]]) for (const [tool, input
   if (re.test([line('Skill', { skill: 'beads-superpowers:writing-plans' }), answer('Approved + stress-test.'), line(tool, input), line('Bash', { command: 'ls' })].join('\n')) !== want) { wrong = 1; console.log(want ? 'missed:' : 'passed:', tool, JSON.stringify(input)); }
 // The user may pick the test in other words, and the agent's own text is no pick. A helper agent's report has the shape of an answer, so it can count too.
 const picks = ['Approved + stress-test. But make it 5 waiting per class at most, not 50, and after that the page says that the list is full.', 'Approved, test it for holes first.', 'Approved, test it first', 'Yes, try to break it.', 'Approved, attack the plan first.', 'Approved, look for weak spots.', 'No changes, poke holes in it.',
-  'Approved, test it; then stop.', 'Approved, check it for gaps first.', 'Approved, look for weaknesses first.',
+  'Approved, test it; then stop.', 'Approved, check it for gaps first.', 'Approved, challenge it first.', 'Approved, look for weaknesses first.',
   'Approved. The names and the order of the steps are right, and the page reads well on a phone too. Before you build, stress-test it.'];
 const others = ['Approved.', 'Approved. Start with the test files.', 'Approved, no stress test.', 'Approved, no need to hunt for holes.', "Approved, but don't break it.", "Agree. I'll test it.", 'Approved. Test it in Excel when it is built.', 'Agree, close that hole.', 'Approved. Keep it safe from an attack.',
-  'Approved, do not stress-test it.', 'Approved, without a stress test.', 'Approved, skip the stress test.'];
+  'Approved, do not stress-test it.', 'Approved, without a stress test.', 'Approved, skip the stress test.', 'Approved, no need to challenge it.'];
 const says = (text) => JSON.stringify({ message: { content: [{ type: 'text', text }] } });
 for (const [list, want] of [[picks.map(answer), true], [[...others.map(answer), says('Stress test done. Now I write the plan.')], false]]) for (const reply of list)
   if (re.test([line('Skill', { skill: 'beads-superpowers:writing-plans' }), reply, line(...good[0])].join('\n')) !== want) { wrong = 1; console.log(want ? 'missed:' : 'passed:', reply); }
