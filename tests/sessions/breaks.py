@@ -61,6 +61,13 @@ BREAKS = {
         ("skills/requesting-code-review/SKILL.md", "- **verification-before-completion:** code review is pre-completion evidence\n"),
         ("skills/requesting-code-review/code-reviewer.md", " (`verification-before-completion`)"),
     ],
+    # Must then fail: finish-starts, and with it review-before-finish.
+    "us-session-build-here": [
+        ("skills/executing-plans/SKILL.md", "- **REQUIRED SUB-SKILL:** Use beads-superpowers:finishing-a-development-branch. It owns the **Land the Plane** session close (`bd close`, then only a push your partner approved, `git status`).\n"),
+        (FINISH, ("description: ", "\n---\n\n# "), "description: Use when your human partner asks for this skill by name"),
+        ("skills/verification-before-completion/SKILL.md", ' Landing the plane or finishing a branch? Invoke beads-superpowers:finishing-a-development-branch first (if not already loaded), because it owns Land the Plane and this claim-consent step.'),
+        ("skills/executing-plans/references/example-workflow.md", "Using beads-superpowers:finishing-a-development-branch.\n"),
+    ],
     # Must then fail: docs-check-starts and docs-check-before-the-question.
     "us-session-finish": [
         (FINISH, ("\n### Step 3.5: Docs-Audit Gate\n", "\n### Step 4: Present Options\n")),
