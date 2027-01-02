@@ -20,7 +20,7 @@ types the migrate command themselves, and v1.2.0/v1.2.1 are never installed. Ups
   clone runs `bd dolt push` with its old bd, so that no work is lost, and the migrating clone pulls it.
   Upgrade every bd that uses the store together (`which -a bd` finds strays).
 
-  After the migrated store is pushed, each other clone installs the new bd and takes a new copy.
+  After the migrated store is pushed, each other clone installs the new bd and takes a new copy. First rule out the two cases below this block.
   `bd bootstrap` alone says there is nothing to do, so it moves its local `.beads/` aside first (a raw copy, since `bd export` refuses an
   unmigrated store):
 
@@ -36,6 +36,9 @@ types the migrate command themselves, and v1.2.0/v1.2.1 are never installed. Ups
   away: run `bd dolt pull` with the old bd, then install the new one. The pull merges that work.
   The old bd cannot read the store after it, and that is expected. With the new bd in place already, the pull is refused:
   the user installs the old one again first.
+
+  **A clone below 1.4 has work that it never pushed?** Stop, and keep its `.beads/` as it is: the new copy would leave that
+  work out. Tell the user, and point them to `SUPPORT.md` in the repository of this plugin.
 - **A new machine** gets the same bd as the others. A newer bd migrates its copy during `bd bootstrap` or
   `bd init --remote`, with no question, and prints `auto-applying`. (A refused command prints that line too, and changes nothing.) Nothing is lost until somebody pushes that copy:
   move `.beads/` aside, install the bd of the others (never one below the version floor), and take a new copy. Tasks that were added since are only in the folder that moved.

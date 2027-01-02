@@ -28,7 +28,9 @@ digraph parallel_batch {
     "bd swarm validate <epic-id>" [shape=box];
     "bd ready --parent <epic-id>" [shape=box];
     "How many unblocked?" [shape=diamond];
-    "0: All done → finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+    "0: Is the list of every open status empty?" [shape=diamond];
+    "Final review, then finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+    "Resolve the blocked or claimed task" [shape=box];
     "1: Sequential mode (run in epic worktree)" [shape=box];
     ">1: Parallel batch" [shape=box];
     "Create bd worktree per task (max 5)" [shape=box];
@@ -44,7 +46,10 @@ digraph parallel_batch {
 
     "bd swarm validate <epic-id>" -> "bd ready --parent <epic-id>";
     "bd ready --parent <epic-id>" -> "How many unblocked?";
-    "How many unblocked?" -> "0: All done → finishing-a-development-branch" [label="0"];
+    "How many unblocked?" -> "0: Is the list of every open status empty?" [label="0"];
+    "0: Is the list of every open status empty?" -> "Final review, then finishing-a-development-branch" [label="yes"];
+    "0: Is the list of every open status empty?" -> "Resolve the blocked or claimed task" [label="no"];
+    "Resolve the blocked or claimed task" -> "bd ready --parent <epic-id>";
     "How many unblocked?" -> "1: Sequential mode (run in epic worktree)" [label="1"];
     "1: Sequential mode (run in epic worktree)" -> "bd ready --parent <epic-id>" [label="after task completes"];
     "How many unblocked?" -> ">1: Parallel batch" [label="2-5+"];
@@ -135,7 +140,7 @@ tasks = bd ready --parent <epic-id>
 
 if len(tasks) == 0:
     Nothing is ready. Is `bd list --parent <epic-id> --status open,in_progress,blocked,deferred` empty too?
-      Yes: all done → final review, then finishing-a-development-branch
+      Yes: all done, so the final review, then finishing-a-development-branch
       No:  a task is blocked or still claimed. Resolve that first
 elif len(tasks) == 1:
     Sequential mode (run in epic worktree, existing behavior)

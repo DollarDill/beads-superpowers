@@ -73,6 +73,8 @@ pin 'https://github.com/gastownhall/beads/releases' "$U"
 # A newer bd that copies an older shared database changes the copy without a question (seen on 1.5.1).
 pin 'NEVER push from a copy that bd has just changed'
 pin 'auto-applying'
+# Below 1.4 no pull was tried, so the agent stops, as docs/guides/upgrade.md tells the user.
+pin '**A clone below 1.4 has work that it never pushed?** Stop' "$U"
 # Work that was never pushed comes through with a pull by the old bd (1.4.2 to 1.5.1, tried with four clones).
 pin 'The pull merges that work' "$U"
 pin 'Add `--beads` only if hooks already live in `.beads/hooks/`' "$U"
