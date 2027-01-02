@@ -30,6 +30,7 @@ run "kb doc reconciliation" bash scripts/check-kb-doc-reconciliation.sh
 run "guardrail floor"       bash scripts/check-guardrail-floor.sh
 run "skill size"            bash scripts/check-skill-size.sh
 run "doctrine floor"        bash scripts/check-doctrine-floor.sh
+run "bd options"          python3 -I scripts/check-bd-options.py
 run "secret echo"           bash scripts/check-secret-echo.sh
 run "eval scaffolds"        bash scripts/check-eval-scaffolds.sh
 run "question evals"        python3 -I scripts/check-question-evals.py

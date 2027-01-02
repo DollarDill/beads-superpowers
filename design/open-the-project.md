@@ -44,8 +44,8 @@ We do not know why people stay silent, as we have not asked them. We do know tha
 
 - [ ] Someone who has never seen the project goes from the README to a pull request that passes its checks, on a clean computer.
 - [ ] A pull request from a fork shows its result, with no secret in its reach.
-- [ ] Every link in the README, CONTRIBUTING, SUPPORT and GOVERNANCE works.
-- [ ] v0.17.2 is out, and it names the people who helped.
+- [x] Every link in the README, CONTRIBUTING, SUPPORT and GOVERNANCE works.
+- [x] v0.17.2 is out, and it names the people who helped.
 
 ## How we will know that it worked
 

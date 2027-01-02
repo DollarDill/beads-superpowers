@@ -664,4 +664,41 @@ list26 ''
 expect_red "handovers: no skill to read" handovers
 rm -rf "$SB26"
 
+# Mutation 27: check-bd-options.py fails on an option of bd, or a field of its files, that the list does not
+# hold, and on a line of the list that no skill uses. Help, and the options of other commands, never count.
+SB27=$(mktemp -d)
+mkdir -p "$SB27/skills/demo" "$SB27/hooks"
+CHECK27=(python3 -I "$REPO_ROOT/scripts/check-bd-options.py" "$SB27")
+skill27() { printf '%s\n' "$@" > "$SB27/skills/demo/SKILL.md"; }
+list27() { printf '%s\n' "$@" > "$SB27/list.txt"; }
+list27 '# a comment' 'create --parent' 'file parent_key' 'global -C'
+ALLOWED27=('Run `bd create "x" --parent <id>`.' '{"parent_key": "epic"}' 'Run `bd -C x ready`.')
+skill27 "${ALLOWED27[@]}" 'See `bd create --help`. Then `bd ready; git push --force` and `bd show | head -n 3`.' 'Write "bd create" --loud here.'
+expect_green "bd options: only what the list holds (control)" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd create "x" --labels y`.'
+expect_red "bd options: one option too many" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'bd create "a; b | c" \' '  --labels y'
+expect_red "bd options: on the next line, after a title with signs in it" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'bd create "a" \' '  --parent p \' '  --labels y'
+expect_red "bd options: on the third line of a command" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd -C .worktrees/x create "x" --labels y`.'
+expect_red "bd options: after a global option" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" '"bd close <id> --suggest-next" [shape=box];'
+expect_red "bd options: in quotes, as a flow chart writes it" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd create "x" --parent <a|b> --labels y`.'
+expect_red "bd options: after a placeholder with a choice" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd --readonly ready`.'
+expect_red "bd options: a global option" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" 'Run `bd create "x" -p2`.'
+expect_red "bd options: with its value joined on" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}" '{"from_key": "b"}'
+expect_red "bd options: one field of a file too many" "${CHECK27[@]}" --list "$SB27/list.txt"
+skill27 "${ALLOWED27[@]}"; echo 'bd prime --hook-json' > "$SB27/hooks/session-start"
+expect_red "bd options: one too many in a hook" "${CHECK27[@]}" --list "$SB27/list.txt"
+rm -f "$SB27/hooks/session-start"; list27 'create --parent' 'file parent_key' 'global -C' 'close --force'
+expect_red "bd options: a line that nothing uses" "${CHECK27[@]}" --list "$SB27/list.txt"
+rm -f "$SB27/skills/demo/SKILL.md"; list27 '# empty'
+expect_red "bd options: no file to read" "${CHECK27[@]}" --list "$SB27/list.txt"
+rm -rf "$SB27"
+
 exit "$rc"
