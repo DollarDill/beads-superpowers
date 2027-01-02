@@ -39,7 +39,9 @@ row "two checks with one name both count" 1 "1 of 2 checks pass" "" "same|false"
 for sign in INT HUP; do
   rm -f "$T"/nap-*
   for n in 1 2 3 4 5 6 7 8; do printf 'nap%s|echo $$ > "$T/nap-%s"; sleep 303\n' "$n" "$n"; done >"$T/naps"
-  python3 -I "$ROOT/scripts/run-checks.py" --jobs 2 <"$T/naps" >/dev/null 2>&1 & runner=$!
+  # Under nohup this test starts with HUP ignored, and the runner keeps that. So give it the usual one back.
+  python3 -I -c 'import os, signal, sys; signal.signal(signal.SIGHUP, signal.SIG_DFL); os.execvp("python3", ["python3", "-I", *sys.argv[1:]])' \
+    "$ROOT/scripts/run-checks.py" --jobs 2 <"$T/naps" >/dev/null 2>&1 & runner=$!
   for _ in $(seq 1 100); do [ -s "$T/nap-2" ] && break; sleep 0.05; done
   # A shell starts a background job with INT ignored. Python then keeps it ignored, unless the runner asks for it.
   kill -"$sign" "$runner"; wait "$runner" 2>/dev/null; sleep 0.5; left=0
