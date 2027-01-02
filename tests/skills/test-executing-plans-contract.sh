@@ -98,6 +98,7 @@ if grep -qiE 'sonnet|opus|haiku|gpt-|claude-' "$F"; then echo "FAIL: model name 
 # with no shell to run those steps
 # In four real sessions, each skill that the text orders as a step started, and each one that it only mentions never did.
 # So these three are orders too: what to invoke, and before which action.
+pin 'invoke the Skill tool for beads-superpowers:using-git-worktrees before your first edit, also when you are on a branch already'
 pin 'invoke the Skill tool for beads-superpowers:verification-before-completion before the first `bd close` of this run'
 pin 'Invoke the Skill tool for beads-superpowers:systematic-debugging before you change anything'
 pin 'invoke the Skill tool for beads-superpowers:receiving-code-review before you change code'
@@ -107,7 +108,7 @@ pin '| "I know TDD, I'"'"'ll write the test first myself" | Load the skill: any 
 st=$(grep -nxF -- '## Setup' "$F" | head -n1 | cut -d: -f1 || true)
 first=$(awk -v s="${st:-0}" 'NR>s && /^[0-9]+\. /{print NR; exit}' "$F")
 tdd=$(grep -nF -- '**REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development' "$F" | head -n1 | cut -d: -f1 || true)
-wt=$(grep -nF -- 'use beads-superpowers:using-git-worktrees' "$F" | head -n1 | cut -d: -f1 || true)
+wt=$(grep -nF -- 'invoke the Skill tool for beads-superpowers:using-git-worktrees' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$st" ] || [ -z "$tdd" ] || [ -z "$wt" ] || [ "$first" != "$tdd" ] || [ "$tdd" -ge "$wt" ]; then echo "FAIL: order: the TDD load must be the first Setup step, ahead of the worktree step"; fail=1; fi
 # fix round 1 — the worked example models the same order: TDD loaded before the setup steps
 EW="$ROOT/skills/executing-plans/references/example-workflow.md"

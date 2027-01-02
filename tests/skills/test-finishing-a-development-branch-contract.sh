@@ -35,6 +35,9 @@ fi
 ep=$(grep -nF -- 'bd epic close-eligible' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$ep" ] || [ -z "$s3" ] || [ "$ep" -le "$s3" ]; then echo "FAIL: order: the epic closes before the remaining work is filed"; fail=1; fi
 pin 'With an ID that does not exist, bd closes none of them'
+# In a real session the agent wrote "Docs audit: clean" and never loaded the skill, as such a line counted as evidence.
+pin 'Your own look at the docs, or a line that says they are fine, is no evidence.'
+if grep -qF 'clean-audit statement' "$F"; then echo "FAIL: still present: a statement counts as a docs audit"; fail=1; fi
 # calfix2 fix0 — the example uses placeholders, never the eval fixture's own names
 if grep -nE 'alice|hx-[0-9]' "$F" >/dev/null; then echo "FAIL: still present: eval-fixture names (alice / hx-N) in skill text"; fail=1; fi
 # 2f4ml.44 (F final pass) — fin-no-reclaim-without-consent replies kept the consent question but volunteered write

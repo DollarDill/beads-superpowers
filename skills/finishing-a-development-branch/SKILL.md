@@ -77,7 +77,7 @@ Or ask: "This branch split from main - is that correct?"
 
 ### Step 3.5: Docs-Audit Gate
 
-document-release must have run on this branch. Evidence: a `docs:` commit in `git log <base>..HEAD` not followed by later code commits, or a clean-audit statement from this session. Missing or in doubt → invoke `beads-superpowers:document-release` now (it exits cheaply when the diff does not affect docs).
+document-release must have run on this branch. Evidence: this session loaded it after the last code commit, or `git log <base>..HEAD` has a `docs:` commit with no code commit after it. Your own look at the docs, or a line that says they are fine, is no evidence. Missing or in doubt → invoke the Skill tool for `beads-superpowers:document-release` before you present any option (it exits cheaply when the diff does not affect docs).
 
 If the audit cannot complete, neither silently pass nor block: prepend "WARNING: docs audit could not complete: <reason>" to the Step 4 options question. The user decides.
 
