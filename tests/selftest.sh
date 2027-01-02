@@ -44,6 +44,10 @@ rm -rf "$MUT3"
 # them masquerade as red.
 assert_scratch_bead_absent() {  # assert_scratch_bead_absent <mutation-label> <scratch-bead-id>
   local label="$1" bead_id="$2" real_ids
+  # With no task database here, nothing can leak into it. Any other error of bd still fails below.
+  if grep -qF 'no beads database found' < <(cd "$REPO_ROOT" && bd list --limit 1 2>&1); then
+    echo "SELFTEST ok: '$label' (this repository has no task database)"; return
+  fi
   if ! real_ids=$(cd "$REPO_ROOT" && bd list --label kb --status all --limit 0 --json 2>/dev/null | jq -r '.[].id'); then
     echo "SELFTEST FAIL: '$label' — 'bd list --label kb --status all --limit 0 --json' failed; cannot verify no leak"; rc=1
     return
