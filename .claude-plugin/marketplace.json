@@ -9,7 +9,7 @@
     {
       "name": "beads-superpowers",
       "description": "Superpowers skills + Beads issue tracking for Claude Code, Codex, OpenCode, and 12 more AI coding agents: TDD, debugging, code review, and persistent task memory.",
-      "version": "0.17.1",
+      "version": "0.17.2",
       "source": {
         "source": "url",
         "url": "https://github.com/DollarDill/beads-superpowers.git",

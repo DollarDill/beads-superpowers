@@ -334,7 +334,7 @@ done
 pin "$S" 'and /Users/|/home/|[A-Z]:\\Users\\. Any hit means not CLEAN: run the loop again. A backstop, not a guarantee.'
 pin "$S" '- **Independent audit.** The auditor is a fresh-context subagent given only BUNDLE and the two lists, never the controller, a fork, or a forked-context agent, which inherit the unscrubbed originals. The scrubber must be able to write files; if it cannot, fail closed. After 3 rounds without CLEAN, stop: show the MISSED descriptions, ask your partner to classify, and send nothing off the machine.'
 pin "$S" '- **No subagents, no export.** Where no subagent can be dispatched, analyse in-session one dimension at a time, but refuse the issue or comment draft and the bundle, and say why: the audit'"'"'s value is its independence.'
-pin "$S" '- **Refusal hand-off.** Only once a fail-closed refusal happens, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md link; never offer it in advance.'
+pin "$S" '- **Refusal hand-off.** Only once a fail-closed refusal happens, give the blank https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.yml link; never offer it in advance.'
 # Fork Red Flags rows (Thought column exact).
 pin "$S" "| \"The draft comes from my own report, it's clean\" |"
 pin "$S" "| \"They're in a hurry, I'll write the summary for them\" |"
@@ -464,7 +464,7 @@ pin "$GI" 'never print the token'
 pin "$GI" 'GH_HOST=github.com gh search issues --repo DollarDill/beads-superpowers'
 pin "$GI" '## Search terms'
 pin "$GI" '`did not fire`, `fired late`, `wrong skill`, `ignored plan`, `repeated work`, `re-read`, `loop`, `slow`, `expensive`, `tokens`, `compaction`, `hook`, `error`, `hang`, `subagent`, `worktree`, `bead`, `install`'
-pin "$GI" 'https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.md&title=<url-encoded title>&body=<url-encoded body>'
+pin "$GI" 'https://github.com/DollarDill/beads-superpowers/issues/new?template=bug_report.yml&title=<url-encoded title>&what=<url-encoded body>'
 pin "$GI" 'GitHub rejects URLs over about 8,000 characters'
 pin "$S" 'github.com/DollarDill/beads-superpowers'
 pin "$GI" 'github.com/DollarDill/beads-superpowers'
@@ -601,7 +601,7 @@ BLOCK_SHA = [
     "360d80435221e93f5b786ada18d86f3348431b8ff5815e3823b02eb7f897b097",
     "009aa15e7a18884f27ff6d6437bbd897643425b6b9c554fe5bc693a6902ea0d0",
     "e33cac36fdeedc0de9706d98ccfce3e91ac3863d84c8031795ab582e4ea33ba9",
-    "af5555df2908fa5c20b670980f0a08835afc72d1188d017cb9ed4ea260e6a16f",
+    "f309f78620c0ba83b9ddc29f736b8e6cb7fd68ded5fa14805167af6fe660beb6",
 ]
 try:
     gtext = open(os.path.join(root, BLOCK_FILE), "rb").read().decode("utf-8")

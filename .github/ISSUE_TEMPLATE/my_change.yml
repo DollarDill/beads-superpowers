@@ -1,0 +1,34 @@
+name: I changed my own copy
+description: Show us what you changed. You do not have to send a pull request.
+labels: ["from-a-fork"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A person looks at it, and tells you if we want the change, and why. Usually within a day.
+        Leave out passwords and keys. Does it fix a security problem? [Tell us in private](https://github.com/DollarDill/beads-superpowers/security/advisories/new).
+  - type: input
+    id: link
+    attributes:
+      label: Where is it?
+      placeholder: A link to your fork, branch or commit
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What did the plugin do that did not suit you?
+      description: One or two sentences. This is the part that helps us most.
+    validations:
+      required: true
+  - type: dropdown
+    id: next
+    attributes:
+      label: What would you like to happen?
+      options:
+        - Take it if you want it
+        - I would like to send it myself
+        - Only telling you
+        - Not sure
+    validations:
+      required: true

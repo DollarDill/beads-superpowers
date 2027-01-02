@@ -10,14 +10,12 @@ Use this for a new project, a new part of a system, or a change that touches man
 
 ![You say what you want. You agree the design, read the spec, read the plan and choose who builds. The agent builds each task with a failing test first, a fresh agent reviews the whole change, and you choose how to finish](../assets/guides/build-a-feature.svg)
 
-1. Start a session, and run `getting-up-to-speed`.
-2. Say what you want, who it is for, and why.
-3. Agree the design (B). Answer one question at a time, pick one of two or three approaches, and approve each part.
-4. Read the spec (C), the file that says what will be built. A second agent has read it first, to find gaps.
-5. Read the plan (D), the list of small tasks.
-6. Choose who builds (E). The agent recommends one.
-7. Let it run (F, G). It does not ask "shall I continue?".
-8. Choose how to finish (H): merge, open a pull request, or keep the branch.
+1. Start a session, and run `getting-up-to-speed`. Then say what you want, who it is for, and why.
+2. Agree the design. Answer one question at a time, pick one of two or three approaches, and approve each part.
+3. Read the spec, the file that says what will be built. A second agent has read it first, to find gaps.
+4. Read the plan, the list of small tasks.
+5. Choose who builds. The agent recommends one, then works alone. It does not ask "shall I continue?".
+6. Choose how to finish: merge, open a pull request, or keep the branch.
 
 Each yes covers only what you just read.
 
@@ -40,7 +38,7 @@ The agent stops for a question that the spec does not settle, a security risk, o
 
 If the session ends halfway, start a new one, run `getting-up-to-speed`, and ask it to continue the plan. Finished tasks stay finished.
 
-## Check it worked
+## Make sure that it worked
 
 The agent shows you the test results, and each decision that it made for you. Read them before you merge.
 

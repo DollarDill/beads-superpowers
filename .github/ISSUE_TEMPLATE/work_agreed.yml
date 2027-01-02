@@ -1,0 +1,38 @@
+name: Agreed work
+description: For work that already got a yes. New idea? Start in Discussions, so that nobody builds something that we then turn down.
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write it so that a stranger can take it and finish it. It then goes on the board, with a priority, a size and a milestone. Is it a feature, or an epic? Change the type after you send it.
+        Leave out passwords and keys, and anything about a security problem that is not fixed.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What does a user get?
+      description: One or two sentences, and a link to where we said yes.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: When is it done?
+      description: Things that someone can check, one on each line.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: start
+    attributes:
+      label: Where do you start?
+      description: The files to read first, and the check to run.
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: What stays out?
+      description: Optional. What this task does not change.
+    validations:
+      required: false

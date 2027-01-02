@@ -24,7 +24,7 @@ for page in sys.argv[1:]:
     prose = re.sub(r"!\[[^\]]*\]\([^)]*\)|```.*?```|`[^`]*`|\]\([^)]*\)", " ", text, flags=re.S)
     prose = re.sub(r"\A---.*?---\n", "", prose, flags=re.S)
     # "D2 is", "(B)", "(F, G)", "| A. Developer", "## B. Plan", "table C"
-    named = set(re.findall(r"\b([A-Z]\d[a-z]?)\b", prose)) - {"C4", "K8", "S3"}
+    named = set(re.findall(r"\b([A-Z]\d[a-z]?)\b", prose)) - {"C4", "K8", "S3", "P0", "P1", "P2", "P3"}    # P0 to P3 are priorities
     named |= set(re.findall(r"^(?:\||#+) *([A-Z])\. ", prose, flags=re.M)) | set(re.findall(r"\btable ([A-Z])\b", prose))
     for group in re.findall(r"\(([A-Z](?:, [A-Z])*)\)", prose):
         named |= set(group.split(", "))

@@ -23,7 +23,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - The agent no longer pushes a branch that you chose to keep as it is: it pushes only what your answer covers. A session that just ends asks before a push, and setup asks before it adds a place for your tasks.
-- **A question to you keeps all its choices.** If you had asked for short replies or let the agent settle small things, it could drop a choice, such as the stress test of a plan, or pick for you, even a merge.
 - OpenCode: a prompt that mentions `EXTREMELY_IMPORTANT` no longer stops the first skill from loading.
 - OpenCode: a helper agent no longer gets the instructions for the agent that leads. It could start the design again.
 - Qwen Code: the first skill loaded twice, with a tool guide that was written for Gemini.
@@ -69,6 +68,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Removed
 
 - The settings `BSP_MEM_NUDGE_AT` and `BSP_MEM_ESCALATE_AT`. The agent now offers a tidy when the names of your memories no longer fit. Copilot, Cursor and Hermes have less room and make no such offer, and nor does a start hook that you added by hand.
+
+
+## [0.17.2] - 2027-01-02
+
+[What's new in 0.17.2](docs/releases/v0-17-2.md) is the short version, with the steps to upgrade.
+
+### Added
+
+- **It is easier to join in.** [SUPPORT.md](SUPPORT.md) says where to get help, and [GOVERNANCE.md](GOVERNANCE.md) says who decides and how your role can grow. [How we work](docs/how-we-work.md) shows how an idea becomes a release, and what each word on our board means.
+- Two short forms: one to say that something broke, and one to show what you changed in your own copy.
+- GitHub checks each pull request by itself, so you no longer have to run every check.
+
+### Fixed
+
+- Codex: the install page now has the commands that Codex knows. They are `codex plugin add` and `codex plugin marketplace upgrade`.
+- The upgrade guide fits bd 1.5 too. Its way back named a bd that cannot open a database from 1.4. The backup now notes the version to go back to.
+- The settings page no longer shows an old version to stay on. It had known security holes.
+- After the stress test of a plan, the agent asks you how to build it: with helper agents, or in the same session. It could forget to ask, and choose for you.
+- If you ask for short replies, or let the agent decide small things, it still shows you every choice of a skill's question, and waits for your answer.
+
+### Changed
+
+- The README has a new banner, and says at the top how you can join in. It links to the work that is ready to take, the board and the roadmap. You can show us anything that you build, related to this plugin or not.
+- The license names Jesse Vincent, as the skills come from Superpowers.
+- The install page shows each command in a block that you can copy.
+- [CONTRIBUTING.md](CONTRIBUTING.md) is shorter, and starts with what you want to do.
+- `diagnosing-superpowers` opens the new form when it hands you a link to report a problem.
 
 ## [0.17.1] - 2026-12-30
 

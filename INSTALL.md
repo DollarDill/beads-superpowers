@@ -19,7 +19,7 @@ If you have an older bd with a database in use, [upgrade it safely](docs/guides/
 
 ## 2. Add the plugin
 
-Find your agent, and run its commands. We test Claude Code, Codex and OpenCode in full. [What we checked on the others](README.md#supported-agents).
+Find your agent, and run its commands.
 
 ### Claude Code
 
@@ -32,7 +32,7 @@ claude plugin install beads-superpowers@beads-superpowers-marketplace
 
 ```bash
 codex plugin marketplace add DollarDill/beads-superpowers
-codex plugin install beads-superpowers@beads-superpowers-marketplace
+codex plugin add beads-superpowers@beads-superpowers-marketplace
 ```
 
 ### OpenCode
@@ -183,7 +183,7 @@ claude plugin update beads-superpowers@beads-superpowers-marketplace
 Codex:
 
 ```bash
-codex plugin marketplace update beads-superpowers-marketplace
+codex plugin marketplace upgrade beads-superpowers-marketplace
 ```
 
 GitHub Copilot CLI:

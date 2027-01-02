@@ -1,0 +1,32 @@
+# The free checks, on each pull request. A change from a fork gets no secrets and a read-only token:
+# keep the event `pull_request`, and never `pull_request_target`, which would run a stranger's code with our rights.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [dev]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  guards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/run-guards.sh
+      - run: bash tests/manifests/test-manifest-validation.sh
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/run-contracts.sh

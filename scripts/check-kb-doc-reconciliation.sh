@@ -16,6 +16,9 @@ DIR=".internal/research"
 ADIR="docs/decisions"
 EXCL="$ADIR/.kb-exclusions"
 [ -d "$DIR" ] || [ -d "$ADIR" ] || { echo "SKIP: no $DIR or $ADIR (local-only)"; exit 0; }
+# A contributor needs neither bd nor our task database. With a database, a query that fails is still an error.
+command -v bd >/dev/null 2>&1 || { echo "SKIP: bd not installed (local-only)"; exit 0; }
+[ -d .beads ] || [ -d "$(git rev-parse --git-common-dir 2>/dev/null)/../.beads" ] || { echo "SKIP: no task database here (local-only)"; exit 0; }
 fail=0
 
 # Query up front so we can distinguish a genuine 'bd' failure (corrupt/locked/
