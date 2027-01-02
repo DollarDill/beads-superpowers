@@ -61,7 +61,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 5. Keep `SKILL.md` under 19,000 bytes. At 20,000, an agent loses the end of it when its session is compacted.
 6. Some lines must stay the same in several skills. `scripts/check-convention-sync.sh` names them.
 7. Write plain text: no em dash and no emoji. `scripts/check-plain-characters.sh` finds them.
-8. Refer to another skill as `beads-superpowers:<skill>`.
+8. Refer to another skill as `beads-superpowers:<skill>`. To start it, give an order with a moment: "invoke the Skill tool for X before you do Y". In four real sessions, each skill that was ordered that way started, and each one that the text only named never did.
 9. Add or update its evals, then run `just guards` and `just contracts`.
 
 To remove a skill, delete its whole folder, with the files that git ignores.

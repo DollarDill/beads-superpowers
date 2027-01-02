@@ -96,6 +96,11 @@ if grep -qiE 'sonnet|opus|haiku|gpt-|claude-' "$F"; then echo "FAIL: model name 
 # beads-superpowers-mixt8 (E T11 calib R1) — with no shell the agent skipped "the bead, worktree and commit
 # steps" and never loaded TDD (it sat at Setup step 5, after them); the load is Setup step 1 and holds even
 # with no shell to run those steps
+# In four real sessions, each skill that the text orders as a step started, and each one that it only mentions never did.
+# So these three are orders too: what to invoke, and before which action.
+pin 'invoke the Skill tool for beads-superpowers:verification-before-completion before the first `bd close` of this run'
+pin 'Invoke the Skill tool for beads-superpowers:systematic-debugging before you change anything'
+pin 'invoke the Skill tool for beads-superpowers:receiving-code-review before you change code'
 pin '1. **REQUIRED SUB-SKILL:** invoke the Skill tool for beads-superpowers:test-driven-development before any other tool call.'
 # iteration 2 — recal i1 grant run: "TDD order: the test goes first." then Write test, Write src, no Skill call
 pin '| "I know TDD, I'"'"'ll write the test first myself" | Load the skill: any file written before that Skill call is the failure. |'

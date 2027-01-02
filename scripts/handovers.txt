@@ -48,6 +48,7 @@ document-release verification-before-completion mention:points to the rule for t
 document-release writing-plans mention:says that plans name the places of docs
 
 executing-plans finishing-a-development-branch later:build-here
+executing-plans receiving-code-review later:build-here
 executing-plans requesting-code-review later:build-here
 executing-plans subagent-driven-development later:build-here
 executing-plans systematic-debugging later:build-here
@@ -136,6 +137,7 @@ writing-plans brainstorming mention:listed as the caller. The word "invokes" is 
 writing-plans executing-plans later:build-here
 writing-plans stress-test session:us-session-stress-test-picked
 writing-plans subagent-driven-development later:build-with-helpers
+writing-plans systematic-debugging later:build-here
 writing-plans verification-before-completion later:extra-request
 
 diagnosing-superpowers alone later:why-skipped

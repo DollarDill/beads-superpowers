@@ -6,6 +6,8 @@ fail=0
 pin() { grep -qF -- "$1" "$F" || { echo "FAIL: missing: $1"; fail=1; }; }
 # CHANGE-DETECTOR (convert: plugin-eval plan-quality case, s9xyx) — template + self-review
 pin '## Review Focus'
+# In three of three real sessions, the agent found a bug while it planned, and planned a fix with no debugging skill.
+pin 'invoke the Skill tool for beads-superpowers:systematic-debugging before you plan a fix or a way around it'
 # The tasks do not exist while the plan is written: the executing skill makes them. So no check here may look them up.
 if grep -qE '^bd (lint|list|ready) ' "$F"; then echo "FAIL: still present: a command that looks up tasks before they exist"; fail=1; fi
 pin '**4. Review Focus:**'
