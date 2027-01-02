@@ -30,7 +30,7 @@ digraph parallel_batch {
     "How many unblocked?" [shape=diamond];
     "0: Is the list of every open status empty?" [shape=diamond];
     "Final review, then finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
-    "Resolve the blocked or claimed task" [shape=box];
+    "Finish the claimed task. Blocked: finish it, or stop and surface it" [shape=box];
     "1: Sequential mode (run in epic worktree)" [shape=box];
     ">1: Parallel batch" [shape=box];
     "Create bd worktree per task (max 5)" [shape=box];
@@ -48,8 +48,8 @@ digraph parallel_batch {
     "bd ready --parent <epic-id>" -> "How many unblocked?";
     "How many unblocked?" -> "0: Is the list of every open status empty?" [label="0"];
     "0: Is the list of every open status empty?" -> "Final review, then finishing-a-development-branch" [label="yes"];
-    "0: Is the list of every open status empty?" -> "Resolve the blocked or claimed task" [label="no"];
-    "Resolve the blocked or claimed task" -> "bd ready --parent <epic-id>";
+    "0: Is the list of every open status empty?" -> "Finish the claimed task. Blocked: finish it, or stop and surface it" [label="no"];
+    "Finish the claimed task. Blocked: finish it, or stop and surface it" -> "bd ready --parent <epic-id>" [label="finished"];
     "How many unblocked?" -> "1: Sequential mode (run in epic worktree)" [label="1"];
     "1: Sequential mode (run in epic worktree)" -> "bd ready --parent <epic-id>" [label="after task completes"];
     "How many unblocked?" -> ">1: Parallel batch" [label="2-5+"];
@@ -141,7 +141,7 @@ tasks = bd ready --parent <epic-id>
 if len(tasks) == 0:
     Nothing is ready. Is `bd list --parent <epic-id> --status open,in_progress,blocked,deferred` empty too?
       Yes: all done, so the final review, then finishing-a-development-branch
-      No:  a task is blocked or still claimed. Resolve that first
+      No:  a task is blocked or still claimed. Finish it, or stop and surface it
 elif len(tasks) == 1:
     Sequential mode (run in epic worktree, existing behavior)
 elif len(tasks) <= 5:
