@@ -13,17 +13,18 @@ concurrency:
 jobs:
   guards:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - run: bash scripts/run-guards.sh
-      - run: bash tests/manifests/test-manifest-validation.sh
+      - run: bash scripts/run-manifests.sh
   contracts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Longer than two frozen checks, one after the other, so that the report comes first.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

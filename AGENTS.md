@@ -82,7 +82,7 @@ just sessions    # the runner of the session evals, free. After a change to test
 just server      # the mockup server in brainstorming. After a change to it
 ```
 
-`just guards`, `contracts`, `hooks` and `selftest` run up to four checks at once. Each has ten minutes: a frozen one is stopped, and fails by its name. Read the end of the output, or the exit code. A new check that measures seconds needs to run alone, as `scripts/run-contracts.sh` shows.
+`just guards`, `hooks`, `manifests`, `contracts` and `selftest` run up to four checks at once. Each has ten minutes: a frozen one is stopped, and fails by its name. Read the end of the output, or the exit code. A new check that measures seconds needs to run alone, as `scripts/run-contracts.sh` shows.
 
 A check says SKIP when a tool is missing. What no test can prove is in [tests/MANUAL-VERIFICATION.md](tests/MANUAL-VERIFICATION.md).
 

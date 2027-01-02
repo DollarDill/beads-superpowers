@@ -14,8 +14,7 @@ hooks:
     bash scripts/run-hook-tests.sh
 
 manifests:
-    bash tests/manifests/test-manifest-validation.sh
-    bash tests/manifests/test-agent-guides.sh
+    bash scripts/run-manifests.sh
 
 contracts:
     bash scripts/run-contracts.sh

@@ -34,12 +34,22 @@ row "a check with a time of its own runs before the others" 0 "2 of 2 checks pas
   'other|touch "$T/other"' 'slow|sleep 0.3; [ ! -e "$T/other" ]'
 row "a long wait says what it waits for" 0 "still running: nap" "--say-every 1" "nap|sleep 2.5"
 row "two checks with one name both count" 1 "1 of 2 checks pass" "" "same|false" "same|true"
-# Stop the runner, as Ctrl-C or a harness does: its checks are in groups of their own, so it has to stop them.
+# Stop the runner, as Ctrl-C or a closed window does: its checks are in groups of their own, so it has to stop them.
+# More checks than jobs: one that waited for its turn must not start now.
+for sign in INT HUP; do
+  rm -f "$T"/nap-*
+  for n in 1 2 3 4 5 6 7 8; do printf 'nap%s|echo $$ > "$T/nap-%s"; sleep 303\n' "$n" "$n"; done >"$T/naps"
+  python3 -I "$ROOT/scripts/run-checks.py" --jobs 2 <"$T/naps" >/dev/null 2>&1 & runner=$!
+  for _ in $(seq 1 100); do [ -s "$T/nap-2" ] && break; sleep 0.05; done
+  # A shell starts a background job with INT ignored. Python then keeps it ignored, unless the runner asks for it.
+  kill -"$sign" "$runner"; wait "$runner" 2>/dev/null; sleep 0.5; left=0
+  for f in "$T"/nap-*; do if kill -0 "$(cat "$f")" 2>/dev/null; then kill "$(cat "$f")"; left=$((left+1)); fi; done
+  if [ "$left" = 0 ]; then echo "   ok:   a runner stopped by $sign leaves no check behind"; else echo "   FAIL: stopped by $sign, and $left checks go on"; fail=1; fi
+done
+row "a name for --alone that no check has" 1 "no check has the name gone" "--alone gone" "one|true"
 # shellcheck disable=SC2016
-printf '%s\n' 'nap|echo $$ > "$T/nap"; sleep 303' | python3 -I "$ROOT/scripts/run-checks.py" >/dev/null 2>&1 & runner=$!
-for _ in $(seq 1 100); do [ -s "$T/nap" ] && break; sleep 0.05; done
-kill -INT "$(pgrep -P "$runner" python3 2>/dev/null || echo "$runner")" 2>/dev/null; sleep 1
-if kill -0 "$(cat "$T/nap")" 2>/dev/null; then echo "   FAIL: the runner stopped, and its check goes on"; kill "$(cat "$T/nap")"; kill -9 "$runner" 2>/dev/null; fail=1; else echo "   ok:   a stopped runner leaves no check behind"; fi
+row "two checks that measure time run one by one" 0 "3 of 3 checks pass" "--jobs 3 --alone m1 --alone m2" \
+  'other|touch "$T/o2"' 'm1|sleep 0.2; [ ! -e "$T/o2" ] && [ ! -e "$T/m2" ]' 'm2|touch "$T/m2"; [ ! -e "$T/o2" ]'
 row "nothing to check is a failure" 1 "no checks" "" ""
 if [ "$fail" = 0 ]; then echo "test-run-checks: PASS"; else echo "test-run-checks: FAIL"; fi
 exit "$fail"

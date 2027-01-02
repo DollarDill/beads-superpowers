@@ -5,9 +5,9 @@ Reads one check from each line of its input: <name>|<command for bash>.
 
 Usage: run-checks.py [--limit <seconds>] [--jobs <n>] [--alone <name>] [--say-every <seconds>]
 
---alone names a check that measures time. It runs first, with nothing beside it.
+--alone names a check that measures time, and can be given again. Those run first, one by one.
 A frozen check once held everything for 80 minutes, and nobody saw it. So each one has a limit, and a long wait
-says what it waits for. The output of a check goes to a file: in a pipe, a child that is left behind holds it open.
+says what it waits for. A child that starts a session of its own is out of reach of the limit. The output of a check goes to a file: in a pipe, a child that is left behind holds it open.
 """
 import argparse
 import os
@@ -19,7 +19,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-running, lock = {}, threading.Lock()
+running, lock, stopping = {}, threading.Lock(), threading.Event()
 
 
 def stop(group):
@@ -35,9 +35,11 @@ def stop(group):
 def run(name, command, limit):
     start = time.monotonic()
     with tempfile.TemporaryFile() as out:
-        child = subprocess.Popen(["bash", "-c", command], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
-                                 start_new_session=True)
         with lock:
+            if stopping.is_set():
+                return "not started"
+            child = subprocess.Popen(["bash", "-c", command], stdin=subprocess.DEVNULL, stdout=out,
+                                     stderr=subprocess.STDOUT, start_new_session=True)
             running[child.pid] = name
         try:
             why = "" if child.wait(timeout=limit) == 0 else f"exit {child.returncode}"
@@ -56,7 +58,10 @@ def run(name, command, limit):
 
 def stop_all(*_):
     """Each check has a process group of its own, so Ctrl-C does not reach it."""
-    for group in list(running):
+    stopping.set()
+    with lock:          # only the pools take it besides, never the main thread, which runs this
+        groups = list(running)
+    for group in groups:
         stop(group)
     os._exit(130)
 
@@ -65,12 +70,14 @@ def main():
     options = argparse.ArgumentParser()
     options.add_argument("--limit", type=int, default=600)
     options.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
-    options.add_argument("--alone", default="")
+    options.add_argument("--alone", action="append", default=[])
     options.add_argument("--say-every", type=int, default=60)
     o = options.parse_args()
     checks = [line.rstrip("\n").split("|", 1) for line in sys.stdin if line.strip()]
     if not checks:
         sys.exit("FAIL: no checks to run")
+    for name in set(o.alone) - {check[0] for check in checks}:
+        sys.exit(f"FAIL: no check has the name {name}")
     done = threading.Event()
 
     def say():
@@ -79,13 +86,14 @@ def main():
                 print("still running: " + ", ".join(running.values()), flush=True)
 
     threading.Thread(target=say, daemon=True).start()
-    for sign in (signal.SIGINT, signal.SIGTERM):
+    for sign in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(sign, stop_all)
-    checks.sort(key=lambda check: check[0] != o.alone)      # the one that runs alone comes first
-    alone = sum(check[0] == o.alone for check in checks)
-    found = [run(*check, o.limit) for check in checks[:alone]]
-    with ThreadPoolExecutor(o.jobs) as pool:
-        found += pool.map(lambda check: run(*check, o.limit), checks[alone:])
+    checks.sort(key=lambda check: check[0] not in o.alone)
+    alone = sum(check[0] in o.alone for check in checks)
+    found = []
+    for jobs, part in (1, checks[:alone]), (o.jobs, checks[alone:]):
+        with ThreadPoolExecutor(jobs) as pool:
+            found += pool.map(lambda check: run(*check, o.limit), part)
     done.set()
     bad = [(check[0], why) for check, why in zip(checks, found) if why]
     print(f"\n{len(checks) - len(bad)} of {len(checks)} checks pass")
