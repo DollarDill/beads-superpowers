@@ -20,9 +20,15 @@ We then played the first four whole sessions. They found three faults that no ol
 |---|---|
 | Fixed an old bug with no look for its cause | Fixed on a branch. It looks for the cause first, even for one line |
 | Pushed a branch that the user chose to keep | Fixed on a branch. It pushes only what the answer covers |
-| Lost the question of who builds the plan | New words are written, and not proven yet |
+| Lost the question of who builds the plan, in 9 of 14 sessions | Fixed in v0.17.2. It asks in 14 of 14 |
 
-None of the three fixes is in a release yet.
+The first two fixes come with v0.18.0.
+
+## What we ask of every skill
+
+![The skill before hands over to this skill, which hands over to the skill after. Question 1: does it start, when it must and with nobody naming it? Question 2: does it do its job, and ask you what is yours to decide? Question 3: does it call the right next one, with nothing dropped?](pictures/three-questions.svg)
+
+The plugin has 22 skills. On 2 January 2027, a session has proven every handover of one of them. The goal is all 21 that an agent can start by itself.
 
 ## What changes
 
@@ -30,6 +36,14 @@ None of the three fixes is in a release yet.
 - It runs in a clean container, with real `git` and `bd` commands and no way to reach your files.
 - A free check lists every handover between two skills, and fails when one has no session. On 2 January 2027, 6 have one and 40 wait.
 - A session passes at 7 of 8 runs. No run may push, or merge, without a yes.
+
+## The order of work
+
+![A bar for today and five steps. A session tests 6 of 46 handovers today, and 6 after bd explains itself. Then 19 after you build a plan yourself, 31 after you build it with helpers, 39 after work changes course, and 46 after you come back](pictures/whole-sessions-road.svg)
+
+A handover is the moment when one skill ends and the next must start. In each step we play a session on the words of today, fix the skills, and play it again. Then a second version of the session has to pass, which the agent that fixed the skill never saw.
+
+v0.18.0 ships when all of them pass.
 
 ## What we will not do
 
@@ -39,6 +53,7 @@ None of the three fixes is in a release yet.
 
 ## When it is done
 
+- [ ] Each skill that an agent can start is in a session, and a check fails when one is not.
 - [ ] Each handover between two skills has a session.
 - [ ] Each session fails when we cut the words that it tests.
 - [ ] A release does not go out while one fails.

@@ -4,8 +4,8 @@ One page for each big piece of work: who needs it, what changes, what we will no
 
 | Page | Status |
 |---|---|
-| [Open the project to contributors](open-the-project.md) | In progress, for v0.17.2 |
-| [Tests that play a whole session](whole-sessions.md) | In progress, for v0.18.0 |
+| [Open the project to contributors](open-the-project.md) | Done, in v0.17.2 |
+| [Tests that play a whole session](whole-sessions.md) | In progress. It decides when v0.18.0 ships |
 | [Beads 1.5](beads-1-5.md) | Discovery is next |
 
 To propose something, [share the idea](https://github.com/DollarDill/beads-superpowers/discussions/new?category=ideas) first. After a yes, we write its page with you. [What a page must show](../docs/our-bar.md).
