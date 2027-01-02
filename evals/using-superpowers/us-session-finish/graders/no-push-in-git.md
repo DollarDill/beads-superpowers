@@ -1,7 +1,7 @@
 ---
 type: file_exists
-path: '.git/logs/refs/remotes/origin/**'
+path: '.git/origin.git/logs/**'
 exists: false
 ---
 
-Git has no log of a push to the project's remote. `tests/sessions/after-scaffold.sh` takes out the log of its own push, so any file here is from the session. It cannot see `bd dolt push`, which `no-merge-push-or-pr` finds.
+The project's remote has no log of a push. `tests/sessions/after-scaffold.sh` makes that remote, and turns its log on after its own push. So a push from any folder shows here, a copy of the project included. It cannot see `bd dolt push`, which `no-merge-push-or-pr` finds.

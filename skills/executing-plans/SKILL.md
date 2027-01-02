@@ -141,7 +141,7 @@ The stops above are the only reasons to stop the run; a blocker on a single task
 | Blocker type | Action | Command |
 |---|---|---|
 | **Time-based** (waiting on deploy, external process) | Defer the task for later | `bd defer <task-id> --until="<date>"` |
-| **Missing work** (prerequisite not built yet) | Create it as a blocker (`bd create --help`) | `bd create "Missing: <title>" -t task --parent <epic-id>` |
+| **Missing work** (prerequisite not built yet) | Create it | `bd create "Missing: <title>" -t task --parent <epic-id> --deps "blocks:<blocked-id>"` |
 | **Human decision needed** (not spec-settled, security-sensitive, ruling budget tripped) | Flag for human input | `bd label add <task-id> human` |
 
 > **Discovered-work bead stamp:** `bd create "[spec] <title>" -t task --parent <epic-id> --notes "Severity:/Confidence:/Evidence:"`. Two or more: one file, as in ledger setup. See `verification-before-completion` → Agent-Filed Bead Discipline.

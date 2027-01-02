@@ -38,6 +38,9 @@ for field in '"nodes"' '"edges"' '"key"' '"from_key"' '"to_key"' '"parent_key"' 
   grep -qF -- "$field" <<<"$help" || bad "bd help --doc create does not explain $field"
 done
 
+# bd takes from_id too, and its help leaves it out. So the page says it. The join tests below prove that it works.
+if grep -qF 'from_id' "$DOC"; then ok "the page names from_id"; else bad "the page does not name from_id"; fi
+
 # The plan that an agent makes from the page and that help, and the first bash block of the page
 python3 -I - "$DOC" "$TMP" <<'PY' || { echo "   FAIL: ledger-setup.md has no bash block"; exit 1; }
 import json, re, sys

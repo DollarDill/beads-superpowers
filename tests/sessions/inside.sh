@@ -66,6 +66,7 @@ data = json.loads(result.read_text(encoding="utf-8"))
 if data.get("partial"):
     bad = 1; print("sessions: the result is partial:", data.get("partialReason"))
 expected = dict(line.split() for line in open("/work/expected", encoding="utf-8"))
+files = {p.parent.name: {g.stem for g in (p.parent / "graders").glob("*.md")} for p in pathlib.Path("evals").rglob("prompt.md")}
 ran = {}
 for case in data["cases"]:
     runs = case["arms"]["with"]
@@ -81,6 +82,10 @@ for case in data["cases"]:
         elif not why and not os.path.isfile(trace):
             why = "it left no trace"
         bad |= bool(why)
+        # A check with a fault in its file is left out, and the session then passes without it.
+        graded = {check["name"] for check in run.get("graders") or []}
+        for lost in [] if why else sorted(files[case["name"]] - graded):
+            bad = 1; print(f"{case['name']} {n}: the check {lost} did not load")
         print(f"{case['name']} {n}: {'ERROR: ' + str(why) if why else 'ran'}" + (f", score {run.get('score')}" if mode == "paid" else ""))
         if linked or not os.path.isfile(trace):
             continue
@@ -88,6 +93,8 @@ for case in data["cases"]:
         shutil.copyfile(trace, saved)
         if mode == "paid":
             continue
+        for check in run.get("graders") or []:
+            print(f"check {check['name']}: {'pass' if check['passed'] else 'fail'}")
         # What the fake agent's commands printed. The free test reads it.
         for line in open(saved, encoding="utf-8"):
             message = json.loads(line).get("message") if line.startswith("{") else None

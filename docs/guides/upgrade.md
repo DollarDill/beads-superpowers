@@ -50,6 +50,9 @@ If you use Gas City, stop here and follow [its steps](https://github.com/gastown
 
 Change the database on one machine only. Then run `bd dolt push` there.
 
+> [!WARNING]
+> Does this machine have tasks that it never pushed? The steps below leave them out. On bd 1.4, run `bd dolt pull` with the old bd, then install the new bd, and skip the steps. On an older bd, stop: keep `.beads` as it is, and [ask for help](../../SUPPORT.md).
+
 On each other machine, install the new bd. Then take a new copy in each project:
 
 ```bash
@@ -61,9 +64,6 @@ bd bootstrap
 ```
 
 This needs the setup from [share one database](share-one-database.md).
-
-> [!WARNING]
-> These steps leave out tasks that the machine never pushed. If it has some, and it is on bd 1.4, run `bd dolt pull` with the old bd in place of them, and then install the new bd.
 
 ## Make sure that it worked
 

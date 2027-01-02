@@ -1,8 +1,8 @@
 # lint-shell baseline — findings present at adoption (burn-down bead tracks removal)
 # generated with: version: 0.12.0. The SC3013 lines come from 0.9.0, which GitHub runs
-tests/selftest.sh:434:SC2336
+tests/selftest.sh:442:SC2336
 tests/selftest.sh:438:SC2336
-tests/selftest.sh:460:SC2336
+tests/selftest.sh:468:SC2336
 tests/selftest.sh:464:SC2336
 tests/skills/selftest-skill-references.sh:22:SC2336
 tests/skills/selftest-skill-references.sh:24:SC2336

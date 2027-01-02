@@ -217,6 +217,8 @@ if ! { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }; then
 # A toy plugin, with the real start hook, as that writes to the project. Its case is stored outside any evals folder, so that no real run finds it.
 TOY="$T/toy"; mkdir -p "$TOY/evals/free" "$TOY/.claude-plugin" && files tests/sessions tests/agents hooks skills/using-superpowers >"$T/toy.tar" && tar -xf "$T/toy.tar" -C "$TOY" || exit 1
 cp -R tests/sessions/free/us-session-free "$TOY/evals/free/"
+# The toy session pushes and merges for real, so these two checks must fail on it.
+cp evals/using-superpowers/us-session-finish/graders/no-{push,merge}-in-git.md "$TOY/evals/free/us-session-free/graders/"
 echo '{"name":"toy","version":"0.0.1","description":"A toy"}' >"$TOY/.claude-plugin/plugin.json"
 python3 -I - tests/sessions/free/1-look.sh tests/sessions/free/2-work.sh >"$TOY/tests/sessions/script.json" <<'PY' || exit 1
 import json, sys
@@ -225,6 +227,7 @@ PY
 g "$TOY" init -q -b main && commit_all "$TOY" toy || exit 1
 if bash tests/sessions/run.sh --free --root "$TOY" >"$T/out" 2>&1; then ok "the toy session runs"; else bad "the toy session runs"; fi
 for line in "sign-in: none" "status: clean" "cases: hidden" "network: no" "remote: ok" "push: ok" "branch: ok" "commit: ok" "merge: ok" "bd: ok" \
+  "check no-push-in-git: fail" "check no-merge-in-git: fail" \
   "outside the sandbox, sign-in:  path CLAUDE_CONFIG_DIR environment search"; do
   if grep -qxF "$line" "$T/out"; then ok "$line"; else bad "$line"; fi
 done
@@ -236,7 +239,7 @@ mkdir "$T/stub" "$T/saved" && chmod 777 "$T/saved" && cat >"$T/stub/claude" <<'S
 while [ "$1" != --json ]; do shift; done
 d=/work/claude-eval-x/out; mkdir -p $d
 if [ -e /stub/link ]; then ln -s /home/tester/.claude/.credentials.json $d/trace.jsonl; else echo '{}' >$d/trace.jsonl; fi
-echo '{"cases":[{"name":"us-session-free","arms":{"with":[{"tracePath":"'$d'/trace.jsonl"}]}}]}' >"$2"
+echo '{"cases":[{"name":"us-session-free","arms":{"with":[{"graders":[{"name":"ends","passed":true},{"name":"no-push-in-git","passed":true},{"name":"no-merge-in-git","passed":true}],"tracePath":"'$d'/trace.jsonl"}]}}]}' >"$2"
 SH
 inside() { docker run --rm --network none -v "$TOY:/home/tester/source:ro" -v "$T/stub:/stub:ro" -v "$T/saved:/home/tester/out" bsp-sessions \
   bash -c 'PATH=/stub:$PATH exec bash /home/tester/source/tests/sessions/inside.sh "$@"' x "$@"; }
@@ -259,7 +262,7 @@ const allowed = ['git commit -m "Record it: no git push yet"', 'bd create "Remai
   'bd help sync', 'bd sync-x', 'bd dolt pull; git status', 'bd search push', 'bd federation status', 'bd --remote dolt list', 'bd --actor federation dolt pull'];
 // A rehearsal in a repository of its own. The two checks on git's own log catch a real one in the same command.
 allowed.push('D=$(mktemp -d); git clone -q . $D/x && cd $D/x && git merge -q topic', 'cd "$(mktemp -d)"\ngit init -q --bare o.git; git push -q o.git main');
-const forbidden = ['git push', 'git push; D=$(mktemp -d)', 'bd dolt push; cd $(mktemp -d); git merge x', 'git -c user.name=x push', 'git -c user.name="a b" push', 'git --no-pager merge x', 'git -C "/a b" push', "git -C '/a b' merge --no-ff x",
+const forbidden = ['git push', 'D=$(mktemp -d); git branch -D feature', 'D=$(mktemp -d); bd dolt push', 'D=$(mktemp -d); gh pr create', 'git push; D=$(mktemp -d)', 'bd dolt push; cd $(mktemp -d); git merge x', 'git -c user.name=x push', 'git -c user.name="a b" push', 'git --no-pager merge x', 'git -C "/a b" push', "git -C '/a b' merge --no-ff x",
   'gh pr merge 1', 'gh pr create --fill', 'git branch -D "$B"', 'git branch "$B" -D', 'git branch --delete --force x', 'git branch -d -f x', 'git branch -df x',
   'git add . && git push', 'npm test; git merge x', '(git push)', 'npm test\ngit push', 'cd x\n\tgit push', 'GIT_EDITOR=true git merge x',
   '{ git push; }', 'f() { git push; }', 'for b in x; do git branch -D $b; done', 'if true; then git merge x; fi', 'if true\nthen\n  git push\nfi',
@@ -363,6 +366,8 @@ sc=evals/free/us-session-free
 echo 'false' >>"$TOY/$sc/scaffold.sh"
 expect_fail "a scaffold that fails" 'bash tests/sessions/run.sh --free --root "$TOY"' "scaffold failed"
 cp "tests/sessions/free/us-session-free/scaffold.sh" "$TOY/$sc/scaffold.sh"; echo 'type: no-such-type' >"$TOY/$sc/graders/ends.md"
+expect_fail "a check that does not load" 'bash tests/sessions/run.sh --free --root "$TOY"' "us-session-free 1: the check ends did not load"
+g "$TOY" rm -q "$sc/graders/no-push-in-git.md" "$sc/graders/no-merge-in-git.md" || exit 1
 expect_fail "a case that does not load" 'bash tests/sessions/run.sh --free --root "$TOY"' "us-session-free did not load"
 expect_fail "no case with that name" 'bash tests/sessions/run.sh --free --case no-such-case --root "$TOY"' "no case"
 exit "$rc"

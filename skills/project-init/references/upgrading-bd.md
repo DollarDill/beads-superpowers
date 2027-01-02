@@ -37,8 +37,8 @@ types the migrate command themselves, and v1.2.0/v1.2.1 are never installed. Ups
   The old bd cannot read the store after it, and that is expected. With the new bd in place already, the pull is refused:
   the user installs the old one again first.
 - **A new machine** gets the same bd as the others. A newer bd migrates its copy during `bd bootstrap` or
-  `bd init --remote`, with no question, and prints `auto-applying`. Nothing is lost until somebody pushes that copy:
-  move `.beads/` aside, install the bd of the others (never one below the version floor), and take a new copy.
+  `bd init --remote`, with no question, and prints `auto-applying`. (A refused command prints that line too, and changes nothing.) Nothing is lost until somebody pushes that copy:
+  move `.beads/` aside, install the bd of the others (never one below the version floor), and take a new copy. Tasks that were added since are only in the folder that moved.
 
 ## The migration (the user's command)
 
