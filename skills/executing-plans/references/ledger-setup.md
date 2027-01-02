@@ -27,4 +27,4 @@ fi
 
 It saves everything or nothing, and prints the ID of each key. The check does not look up real IDs, but the create does: read its result. NEVER create the tasks one at a time to get past an error: fix the file.
 
-**4. Look at the order once:** `bd ready --parent <epic-id>` lists only the tasks that wait for nothing. If it lists a task that should wait, a link is missing or points the wrong way.
+**4. Look at the result once.** `bd ready --parent <epic-id>` lists only the tasks that wait for nothing. If it lists a task that should wait, a link is missing or points the wrong way. For a new plan, run `bd lint <id>` on the epic and on each task: it names a section that is missing.

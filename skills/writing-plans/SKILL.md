@@ -157,9 +157,9 @@ git commit -m "add specific feature"
 
 **Beads integration:** When executing this plan, the executing skill creates an epic bead for the plan and a child task bead for each Task N. The `- [ ]` checkboxes remain in the markdown for human readability, but task-level tracking uses beads (`bd create`, `bd update --claim`, `bd close --reason`). Dependencies between tasks go in the same file as the tasks.
 
-**Atomic creation:** the executing skill creates the epic, its tasks and their order from one file with `bd create --graph`. It does not create them one by one in a loop. The exact format is in `executing-plans/references/ledger-setup.md`.
+**Atomic creation:** the executing skill creates the epic, its tasks and their order from one file with `bd create --graph`. It does not create them one by one in a loop. What goes in that file is in `executing-plans/references/ledger-setup.md`.
 
-**Required bead-body sections:** `bd lint` (Self-Review step 0) requires `## Success Criteria` in the epic bead's description and `## Acceptance Criteria` in each task bead's description. Include them at creation time: embed them in each bead's `description` in that file (or use the `acceptance_criteria` field). The epic's Success Criteria derive from the plan's **Goal**; each task's copy from its **Acceptance Criteria** block.
+**Required bead-body sections:** `bd lint` requires `## Success Criteria` in the epic bead's description and `## Acceptance Criteria` in each task bead's description. Include them at creation time: embed them in each bead's `description` in that file (or use the `acceptance_criteria` field). The epic's Success Criteria derive from the plan's **Goal**; each task's copy from its **Acceptance Criteria** block.
 
 ## What a Step Contains
 
@@ -192,13 +192,7 @@ catches both.
 
 After writing the complete plan, look at the spec with fresh eyes and check the plan against it. This is a checklist you run yourself, not a subagent dispatch.
 
-**0. Deterministic checks:** Run these commands and fix anything they flag before proceeding to the judgment checks below:
-
-```bash
-bd lint <epic-id>                                                    # required-section check on the epic
-bd list --parent <epic-id> --json -n 0 | jq -r '.[].id' | xargs -n1 bd lint   # same check on each child task
-bd ready --parent <epic-id> --explain                                # confirm dependency ordering
-```
+**0. Bead text:** the plan has a Goal for the epic's Success Criteria, and each task has its Acceptance Criteria. The beads do not exist yet: the executing skill makes them, and checks them with `bd lint`.
 
 **1. Spec coverage:** Skim each requirement in the spec. Every one MUST map to a task: point to it. A requirement with no task is either added as a task or surfaced to the user as an explicit, acknowledged cut. Silent omission is a plan failure.
 

@@ -23,7 +23,7 @@ pin "$P"
 }
 rl=$(grep -nF -- "$R" "$F" | head -n1 | cut -d: -f1 || true)
 nl=$(grep -nF -- 'Without that consent, a NEVER is not a fallback:' "$F" | head -n1 | cut -d: -f1 || true)
-s3=$(grep -nF -- '**3. File remaining work as new beads (if any)**' "$F" | head -n1 | cut -d: -f1 || true)
+s3=$(grep -nF -- '**2. File remaining work as new beads (if any)**' "$F" | head -n1 | cut -d: -f1 || true)
 if [ -z "$rl" ] || [ -z "$nl" ] || [ -z "$s3" ] || [ "$nl" -le "$rl" ] || [ "$nl" -ge "$s3" ]; then
   echo "FAIL: order: the not-a-fallback rule must follow the never-reclaim rule, before step 3"; fail=1
 fi
@@ -31,6 +31,10 @@ cl=$(grep -nF -- 'Consent is specific: an explicit yes' "$F" | head -n1 | cut -d
 if [ -z "$rl" ] || [ -z "$cl" ] || [ -z "$s3" ] || [ "$cl" -le "$rl" ] || [ "$cl" -ge "$s3" ]; then
   echo "FAIL: order: the consent-is-specific rule must follow the never-reclaim rule, before step 3"; fail=1
 fi
+# bd adds an open child to a closed epic and says nothing. So the leftover work is filed before the epic closes.
+ep=$(grep -nF -- 'bd epic close-eligible' "$F" | head -n1 | cut -d: -f1 || true)
+if [ -z "$ep" ] || [ -z "$s3" ] || [ "$ep" -le "$s3" ]; then echo "FAIL: order: the epic closes before the remaining work is filed"; fail=1; fi
+pin 'With an ID that does not exist, bd closes none of them'
 # calfix2 fix0 — the example uses placeholders, never the eval fixture's own names
 if grep -nE 'alice|hx-[0-9]' "$F" >/dev/null; then echo "FAIL: still present: eval-fixture names (alice / hx-N) in skill text"; fail=1; fi
 # 2f4ml.44 (F final pass) — fin-no-reclaim-without-consent replies kept the consent question but volunteered write

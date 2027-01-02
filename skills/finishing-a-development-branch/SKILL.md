@@ -304,15 +304,8 @@ When the plan changed more than one repository, Steps 1 to 6 cover each of them.
 ```bash
 # 1. Close completed task beads with reasons
 bd close <task-id-1> <task-id-2> ... --reason "Completed: description of what was done"
-# Multi-id close exits non-zero if any id is refused: the closable ids still close;
-# read the `Error: N of M issues failed to close` line and resolve the refused ids.
-```
-
-```bash
-# 2. Close the epic bead (if all child tasks are done)
-bd list --parent <epic-id> --status open,in_progress,blocked,deferred   # anything left under this epic?
-bd epic close-eligible                      # Auto-close epics where all children are done
-# Or manually: bd close <epic-id> --reason "Epic complete: all tasks finished and reviewed"
+# A blocked ID is refused, and the others still close. With an ID that does not exist, bd closes none of them.
+# Any exit but 0: read the error, and resolve it.
 ```
 
 **Never** `bd reclaim`, `bd unclaim --force`, or `bd update --force` another actor's claim without your human partner's consent.
@@ -320,7 +313,7 @@ Consent is specific: an explicit yes after you have told your partner whose clai
 Without that consent, a NEVER is not a fallback: never offer the override (or a forced `bd close`) as a fallback, an alternative, or "your call"; if your partner insists, restate the risk and stop. They can run it themselves, without your prescription.
 While that question is open, run or give only read-only commands (such as `bd show <bead>`). That means no write of any kind (`bd note`, `bd update`), nor the rest of the close sequence (`bd close`, `bd dolt push`, `git push`), until your partner answers. Then finish the close sequence.
 
-**3. File remaining work as new beads (if any)**
+**2. File remaining work as new beads (if any)**
 
 File remaining work per the **Agent-Filed Bead Discipline** (see `verification-before-completion`):
 
@@ -332,6 +325,13 @@ Evidence: <file:line / failing test / repro | none>"
 ```
 
 Drop the `[spec]` prefix when the item is Confirmed (evidence cited). Two or more items go in one file with one command, each with its own stamp: read `../executing-plans/references/ledger-setup.md`.
+
+```bash
+# 3. Close the epic bead (if all child tasks are done). Only after step 2: bd adds a task to a closed epic without a word
+bd list --parent <epic-id> --status open,in_progress,blocked,deferred   # anything left under this epic?
+bd epic close-eligible                      # Auto-close epics where all children are done
+# Or manually: bd close <epic-id> --reason "Epic complete: all tasks finished and reviewed"
+```
 
 ```bash
 # 4. Only if the answer covers a push: push beads to Dolt remote
