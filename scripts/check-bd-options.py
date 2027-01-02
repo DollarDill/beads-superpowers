@@ -38,6 +38,8 @@ for folder in ("skills", "hooks", "example-workflow"):
             line = re.sub(r"<[^<>]*>", "<>", line)
             texts = [re.sub(r'"[^"]*"', '""', line)] + [q for q in re.findall(r'"([^"]*)"', line) if "bd " in q]
             for before, command, rest in (c for t in texts for c in COMMAND.findall(t)):
+                if command == "help":
+                    continue
                 found += [f"global {before}"] if before else []
                 found += [f"{command} {o}" for o in re.findall(OPTION, rest) if o not in ("--help", "-h")]
             for item in found:

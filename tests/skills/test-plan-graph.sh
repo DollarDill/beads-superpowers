@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The plan file and the command that ledger-setup.md teaches, run against real bd:
+# The command that ledger-setup.md teaches, and the help of bd that it names, run against real bd:
 # a good plan makes the epic, its tasks and their order, and a bad one saves nothing.
 # Then the file that adds tasks to work that exists: its links hold, and a wrong ID saves nothing.
 set -uo pipefail
@@ -28,14 +28,38 @@ TMP=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$TMP"' EXIT
 for v in $(env | sed -nE 's/^((BEADS|BD)_[A-Za-z0-9_]*)=.*/\1/p'); do unset "$v"; done
 export BD_NO_REMOTE_ADOPT=1
 
-# The first json block and the first bash block, as the reader gets them
-python3 -I - "$DOC" "$TMP" <<'PY' || { echo "   FAIL: ledger-setup.md has no json block and bash block"; exit 1; }
+# The page copies no format: it names the help of bd. So that help must go on holding all that an agent needs.
+if grep -q '^```json' "$DOC"; then bad "the page copies the format of bd's file"; else ok "the page copies no format of bd"; fi
+if grep -qF 'bd help --doc create' "$DOC"; then ok "the page names the help that has the format"; else bad "the page does not name the help that has the format"; fi
+# shellcheck disable=SC2016  # the backticks are in the page
+if grep -qF '`from_key` waits for `to_key`' "$DOC"; then ok "the page says which way a link points"; else bad "the page does not say which way a link points"; fi
+help=$(bd help --doc create 2>/dev/null)
+for field in '"nodes"' '"edges"' '"key"' '"from_key"' '"to_key"' '"parent_key"' parent_id to_id '"notes"' '"labels"' '"metadata"' '"defer_until"'; do
+  grep -qF -- "$field" <<<"$help" || bad "bd help --doc create does not explain $field"
+done
+
+# The plan that an agent makes from the page and that help, and the first bash block of the page
+python3 -I - "$DOC" "$TMP" <<'PY' || { echo "   FAIL: ledger-setup.md has no bash block"; exit 1; }
 import json, re, sys
 doc = open(sys.argv[1], encoding="utf-8").read()
-j, b = (re.search(r"^```%s\n(.*?)^```" % k, doc, re.S | re.M) for k in ("json", "bash"))
-if not (j and b):
+b = re.search(r"^```bash\n(.*?)^```", doc, re.S | re.M)
+if not b:
     sys.exit(1)
-plan = json.loads(j.group(1))
+plan = json.loads(r"""
+{
+  "nodes": [
+    {"key": "epic", "type": "epic", "priority": 2, "title": "Epic: <plan-name>",
+     "description": "<goal>\nPlan: <plan file path>\nSpec: <spec file path or 'none reachable'>\n\n## Success Criteria\n- <measurable outcome from the plan's Goal>"},
+    {"key": "t1", "type": "task", "priority": 2, "parent_key": "epic", "title": "Task 1: <title>",
+     "description": "<summary>\n\n## Acceptance Criteria\n- <outcome>"},
+    {"key": "t2", "type": "task", "priority": 2, "parent_key": "epic", "title": "Task 2: <title>",
+     "description": "<summary>\n\n## Acceptance Criteria\n- <outcome>"}
+  ],
+  "edges": [
+    {"from_key": "t2", "to_key": "t1"}
+  ]
+}
+""")
 out = sys.argv[2]
 def save(name, p):
     json.dump(p, open(f"{out}/{name}.json", "w"))
@@ -46,9 +70,20 @@ save("bad-link", variant(lambda p: p["edges"][0].update(to_key="nope")))
 save("loop", variant(lambda p: p["edges"].append({"from_key": p["edges"][0]["to_key"], "to_key": p["edges"][0]["from_key"]})))
 save("unknown-field", variant(lambda p: p["nodes"][1].update(acceptance="x")))
 save("bad-parent", variant(lambda p: p["nodes"][1].update(parent_key="nope")))
-second = re.findall(r"^```json\n(.*?)^```", doc, re.S | re.M)[1:]
-if second:
-    open(f"{out}/join.tmpl", "w").write(second[0])
+open(f"{out}/join.tmpl", "w").write(r"""
+{
+  "nodes": [
+    {"key": "n1", "type": "task", "priority": 2, "parent_id": "<epic-id>", "title": "<title>",
+     "notes": "Severity: Important\nConfidence: Confirmed\nEvidence: <file:line>"},
+    {"key": "n2", "type": "task", "priority": 2, "parent_id": "<epic-id>", "title": "[spec] <title>",
+     "notes": "Severity: Minor\nConfidence: Speculative\nEvidence: none"}
+  ],
+  "edges": [
+    {"from_id": "<blocked-id>", "to_key": "n1"},
+    {"from_key": "n2", "to_id": "<task-id>"}
+  ]
+}
+""")
 open(f"{out}/create.sh", "w").write(b.group(1).replace("<plan workspace>/ledger.json", "$1"))
 PY
 
@@ -78,15 +113,12 @@ for i in $(bd list --status all --json -n 0 | python3 -I -c 'import json,sys; [p
 done
 if [ "$lint" = 0 ]; then ok "bd lint has no complaint"; else bad "bd lint complains"; fi
 
-# Tasks that join work that exists: the second json block of the page
+# Tasks that join work that exists
 old_epic=$(bd create "Old epic" -t epic --silent)
 old_task=$(bd create "Old task" -t task --parent "$old_epic" --silent)
 old_blocked=$(bd create "Old blocked" -t task --parent "$old_epic" --silent)
 ready_now() { bd ready --parent "$old_epic" --json -n 0 2>/dev/null | python3 -I -c 'import json,sys; print("|".join(sorted(x["id"] for x in json.load(sys.stdin) or [])))'; }
-if [ ! -f "$TMP/join.tmpl" ]; then
-  bad "join: the page has no second json block, for tasks that join work that exists"
-else
-  python3 -I - "$TMP" "$old_epic" "$old_task" "$old_blocked" <<'PY' || bad "join: the second json block does not hold parent_id, to_id and from_id"
+  python3 -I - "$TMP" "$old_epic" "$old_task" "$old_blocked" <<'PY' || bad "join: the files were not written"
 import json, sys
 out, epic, task, blocked = sys.argv[1:]
 text = open(f"{out}/join.tmpl", encoding="utf-8").read()
@@ -136,7 +168,6 @@ sys.exit(not any(x["title"] == want["title"] and x.get("notes") == want["notes"]
 import json, sys
 for x in json.load(sys.stdin): print(x["status"], x["defer_until"][:10], x["metadata"]["doc"], ",".join(sorted(x["labels"])))')
   if [ "$said" = "deferred 2099-01-01 docs/a.md kb,topic" ]; then ok "a knowledge note: deferred, with its labels and its document"; else bad "note: $said"; fi
-fi
 
 # One missing task that holds up another: the short command, with its link
 bd create "Missing: x" -t task --parent "$old_epic" --deps "blocks:$old_task" --silent >/dev/null || bad "one link: refused"

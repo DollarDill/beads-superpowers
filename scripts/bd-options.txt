@@ -27,9 +27,6 @@ dolt --force
 dolt --strategy
 export --all
 export -o
-file from_key
-file parent_key
-file to_key
 global -C
 init --discard-remote
 init --force

@@ -692,7 +692,7 @@ skill27() { printf '%s\n' "$@" > "$SB27/skills/demo/SKILL.md"; }
 list27() { printf '%s\n' "$@" > "$SB27/list.txt"; }
 list27 '# a comment' 'create --parent' 'file parent_key' 'global -C'
 ALLOWED27=('Run `bd create "x" --parent <id>`.' '{"parent_key": "epic"}' 'Run `bd -C x ready`.')
-skill27 "${ALLOWED27[@]}" 'See `bd create --help`. Then `bd ready; git push --force` and `bd show | head -n 3`.' 'Write "bd create" --loud here.'
+skill27 "${ALLOWED27[@]}" 'See `bd create --help` and `bd help --doc create`. Then `bd ready; git push --force` and `bd show | head -n 3`.' 'Write "bd create" --loud here.'
 expect_green "bd options: only what the list holds (control)" "${CHECK27[@]}" --list "$SB27/list.txt"
 skill27 "${ALLOWED27[@]}" 'Run `bd create "x" --labels y`.'
 expect_red "bd options: one option too many" "${CHECK27[@]}" --list "$SB27/list.txt"

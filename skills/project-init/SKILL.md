@@ -44,7 +44,7 @@ even when a refusal prints them: stop, tell the user, give the backup-first step
 **Rule: the user types the migrate command themselves, even after agreeing**
 (same rule as `bd init --force`): explain, confirm a backup exists, hand over the exact command,
 run the safe after-steps once they say they have migrated. Never use an older bd on a migrated store.
-**NEVER push from a copy that bd has just changed.** `bd bootstrap` and `bd init --remote` migrate the new copy without asking when the shared database is older: they print `auto-applying`. A push then locks out every machine on the older bd. Stop and tell the user: install the bd that the others run (1.4.0 or newer) and take a new copy, or upgrade them all.
+**NEVER push from a copy that bd has just changed.** `bd bootstrap` and `bd init --remote` migrate the new copy without asking when the shared database is older: they print `auto-applying`. A push then locks out each machine on the older bd. Stop and tell the user: install the bd that the others run (1.4.0 or newer) and take a new copy, or upgrade them all.
 
 **Back up before any upgrade or setup**, with the bd you have now, into a private dir (plain `bd export` drops memories; this rotates any earlier backup):
 `install -d -m 700 ~/.beads-recovery && if [ -e ~/.beads-recovery/pre-upgrade.jsonl ]; then mv -f ~/.beads-recovery/pre-upgrade.jsonl ~/.beads-recovery/pre-upgrade-$(date +%Y%m%d-%H%M%S)-$$.jsonl; fi && bd export --all -o ~/.beads-recovery/pre-upgrade.jsonl`; after installing the new bd, `bd export` and `bd backup` refuse an unmigrated store, so
