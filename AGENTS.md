@@ -48,6 +48,7 @@ Every coding agent reads this file. `CLAUDE.md` is one line that imports it, for
 - **Skills track work with `bd`.** Never add `TodoWrite` or a Markdown task list.
 - **A rule that matters lives in `skills/` or the hook.** `yegge.md` is optional, so a rule that is only there is a rule that the product does not have.
 - **Never state `bd` syntax from memory:** on first use of a command or flag this session, read `bd <cmd> --help`.
+- **Let bd explain itself.** A skill names the command, and sends the agent to its help. `scripts/check-bd-options.py` fails on a new option of bd. Exact commands stay where a mistake loses data.
 - One bead owner per plan: the session by default; implementers and reviewers never touch beads. A WHOLE plan may be delegated to one orchestrator subagent (where the harness supports nested subagents), which then owns its beads until it returns; the session touches none meanwhile.
 - **Use flags that never wait for an answer:** `cp -f`, `mv -f`, `rm -f`.
 

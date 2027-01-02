@@ -600,4 +600,33 @@ echo '![x](plain.svg) Install bd (A).' > "$SB24/page.md"
 expect_red "picture letters: named, not drawn" bash "$REPO_ROOT/scripts/check-picture-letters.sh" "$SB24/page.md"
 rm -rf "$SB24"
 
+# Mutation 25: check-bd-options.py fails on an option of bd, or a field of its files, that the list does not
+# hold, and on a line of the list that no skill uses. Help, and the options of other commands, never count.
+SB25=$(mktemp -d)
+mkdir -p "$SB25/skills/demo" "$SB25/hooks"
+CHECK25=(python3 -I "$REPO_ROOT/scripts/check-bd-options.py" "$SB25")
+skill25() { printf '%s\n' "$@" > "$SB25/skills/demo/SKILL.md"; }
+list25() { printf '%s\n' "$@" > "$SB25/list.txt"; }
+list25 '# a comment' 'create --parent' 'file parent_key'
+ALLOWED25=('Run `bd create "x" --parent <id>`.' '{"parent_key": "epic"}')
+skill25 "${ALLOWED25[@]}" 'See `bd create --help`. Then `bd ready; git push --force` and `bd show | head -n 3`.' 'Write "bd create" --loud here.'
+expect_green "bd options: only what the list holds (control)" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" 'Run `bd create "x" --labels y`.'
+expect_red "bd options: one option too many" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" 'bd create "a; b | c" \' '  --labels y'
+expect_red "bd options: on the next line, after a title with signs in it" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" 'bd create "a" \' '  --parent p \' '  --labels y'
+expect_red "bd options: on the third line of a command" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" 'Run `bd -C .worktrees/x create "x" --labels y`.'
+expect_red "bd options: after a global option" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}" '{"from_key": "b"}'
+expect_red "bd options: one field of a file too many" "${CHECK25[@]}" --list "$SB25/list.txt"
+skill25 "${ALLOWED25[@]}"; echo 'bd prime --hook-json' > "$SB25/hooks/session-start"
+expect_red "bd options: one too many in a hook" "${CHECK25[@]}" --list "$SB25/list.txt"
+rm -f "$SB25/hooks/session-start"; list25 'create --parent' 'file parent_key' 'close --force'
+expect_red "bd options: a line that nothing uses" "${CHECK25[@]}" --list "$SB25/list.txt"
+rm -f "$SB25/skills/demo/SKILL.md"; list25 '# empty'
+expect_red "bd options: no file to read" "${CHECK25[@]}" --list "$SB25/list.txt"
+rm -rf "$SB25"
+
 exit "$rc"
