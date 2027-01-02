@@ -30,7 +30,7 @@ Find what you see, then do what the last column says.
 | `bd: command not found`, or "beads not found" | bd is not installed | [Install bd](../../INSTALL.md#1-install-bd) |
 | "no beads database found" | This project is not set up | [Set it up](#set-up-a-project). On a second machine, [copy the database](../guides/share-one-database.md) instead |
 | "bd refuses this project's database" | The database is older than bd | [Upgrade it](../guides/upgrade.md) |
-| "database is at v74, binary knows up to v66" | bd is older than the database | Install a newer bd |
+| "database is at v75, binary knows up to v74" | bd is older than the database. Somebody else changed it with a newer bd | Install a newer bd |
 | "database is at v65" | bd 1.2.0 or 1.2.1 ran here. Both were released by mistake | Install the newest bd on every machine, then follow [bd's recovery steps](https://beads.gascity.com/recovery/accidental-1-2-1-release) |
 | "bd is installed under your home directory" | Your home folder is a git repository, so bd looks like a part of the project | Set `CLAUDE_PROJECT_DIR` to your project's folder |
 | No memories, and bd is inside the project | The plugin never runs a program from your project | Install bd outside it |

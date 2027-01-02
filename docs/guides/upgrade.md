@@ -13,7 +13,7 @@ Use this when you move to bd 1.4 or 1.5 from an older one, or when you see "bd r
 > [!WARNING]
 > The change is one-way. Only a backup takes you back.
 
-If you use Gas City, stop here and follow [its steps](https://github.com/gastownhall/beads/releases/tag/v1.4.0) first. An older Gas City cannot use the new database.
+If you use Gas City, stop here and follow [its steps](https://github.com/gastownhall/beads/releases/tag/v1.5.0) first. An older Gas City cannot use the new database: bd 1.5 needs Gas City 1.6.0.
 
 ## On one machine
 
@@ -61,6 +61,9 @@ bd bootstrap
 ```
 
 This needs the setup from [share one database](share-one-database.md).
+
+> [!WARNING]
+> These steps leave out tasks that the machine never pushed. If it has some, and it is on bd 1.4, run `bd dolt pull` with the old bd in place of them, and then install the new bd.
 
 ## Make sure that it worked
 
