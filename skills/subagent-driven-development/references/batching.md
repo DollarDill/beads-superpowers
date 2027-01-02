@@ -114,7 +114,7 @@ digraph parallel_batch {
    If fail → invoke systematic-debugging → fix before next batch
 
 9. Re-run bd ready --parent <epic-id>
-   Repeat from step 3 until no tasks remain
+   Repeat from step 3. Nothing ready? See Mode Selection: it can mean done, or blocked
 
 10. If N == 1 at any point:
    Sequential mode: run in epic worktree directly, no per-task worktree needed
