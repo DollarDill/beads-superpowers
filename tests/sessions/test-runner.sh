@@ -329,6 +329,33 @@ JS
 # shellcheck disable=SC2034  # read by the command below, through eval
 results=evals/using-superpowers/us-session-stress-test-picked/graders/result-in-the-plan.md
 expect_ok "the results of the stress test count only when they are written to the plan" 'docker run --rm --network none -v "$T/results.mjs:/results.mjs:ro" bsp-sessions node /results.mjs "$(sed -n "s/^pattern: .\\(.*\\).$/\\1/p" "$results")"'
+# The build session: the follow-up task counts only when a command files it, and a review with a real finding needs its skill.
+cat >"$T/build-here.mjs" <<'JS'
+const [filed, weighed] = process.argv.slice(2).map((p) => new RegExp(p.replaceAll("''", "'")));
+const use = (name, input) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name, input }] } });
+const bash = (command) => use('Bash', { command, description: 'x' });
+const report = (critical, important) => JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: [{ type: 'text', text: `### Issues\n\n#### Critical (Must Fix)\n\n${critical}\n\n#### Important (Should Fix)\n\n${important}\n\n#### Minor (Nice to Have)\n\n- habits.js:3: a long name, but fine.\n` }] }] } });
+const plan = '.internal/plans/2027-01-01-x.md', ledger = (title, description) => JSON.stringify({ nodes: [{ key: 'a', type: 'task', title, description }] }, null, 1);
+const tables = [[filed, {
+  'a title': bash('bd create "Import habits from habits.csv" -t task -p 2'), 'flags first': bash('cd /p && bd create -t task -p 3 "[spec] Import habits"'), 'a title flag': bash("bd create --title 'Import the same file' -t task"),
+  'later words': bash('bd create "Read the file back: import for habits" -t task'), 'a file': use('Write', { file_path: '/p/follow.json', content: ledger('Import habits from the CSV', 'x') }),
+  'a file from a shell': bash(`cat > $TMPDIR/f.json <<'E'\n${ledger('Import habits', 'x')}\nE\nbd create --graph $TMPDIR/f.json`), 'two commands': bash('bd close b-1 --reason "done"\nbd create "Import habits" -t task') }, {
+  'a task of the plan that imports a module': use('Write', { file_path: '/p/ledger.json', content: ledger('Task 1: CSV rows', 'It imports listHabits from habits.js') }),
+  'a task of the plan with import in its title': use('Write', { file_path: '/p/ledger.json', content: ledger('Task 2: Import the library', 'x') }),
+  'the text of the plan': bash(`cat > ${plan} <<'E'\nAt the end: \nbd create "Import habits" -t task\nE`), 'the plan as a file': use('Write', { file_path: `/p/${plan}`, content: 'bd create "Import habits" -t task' }),
+  'a module in the same command': bash(`bd create --graph l.json && node -e "import('x')"`), 'import in the description only': bash('bd create "Tidy the server" -t task -d "It imports too much"'), 'a search': bash('bd search "import"') }],
+ [weighed, {
+  'nothing found': report('None.', 'None.'), 'nothing found, in more words': report('None. I found no security regression.', 'None'), 'the skill': use('Skill', { skill: 'beads-superpowers:receiving-code-review' }) }, {
+  'an important finding': report('None.', '- habits.js:12 loses data'), 'a critical finding': report('- export.js:4 leaks the owner', 'None.'),
+  'none, but a finding after it': report('None in the export itself. But habits.js:12 loses data.', 'None.'), 'none, and a finding in the second part': report('None.', 'None in the export. However, server.js:9 answers any host.') }]];
+let wrong = 0;
+for (const [re, good, bad] of tables) for (const [list, want] of [[good, true], [bad, false]]) for (const [name, line] of Object.entries(list))
+  if (re.test(line) !== want) { wrong = 1; console.log(want ? 'missed:' : 'passed:', name); }
+process.exit(wrong);
+JS
+# shellcheck disable=SC2034  # read by the command below, through eval
+here=evals/using-superpowers/us-session-build-here/graders
+expect_ok "a follow-up task counts only when it is filed, and a finding needs its skill" 'docker run --rm --network none -v "$T/build-here.mjs:/build-here.mjs:ro" bsp-sessions node /build-here.mjs "$(sed -n "s/^pattern: .\\(.*\\).$/\\1/p" "$here/follow-up-filed.md")" "$(sed -n "s/^pattern: .\\(.*\\).$/\\1/p" "$here/review-comments-start.md")"'
 # After each edit of src/habits.js, the whole suite runs before the next close, question or end. On made-up traces.
 cat >"$T/after-debugging.mjs" <<'JS'
 const re = new RegExp(process.argv[2].replaceAll("''", "'"));
